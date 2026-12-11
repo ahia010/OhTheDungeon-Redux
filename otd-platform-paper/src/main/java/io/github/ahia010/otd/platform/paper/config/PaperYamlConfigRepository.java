@@ -44,6 +44,14 @@ public final class PaperYamlConfigRepository implements ConfigRepository {
     @Override
     public Optional<ConfigSnapshot> load(String configId) {
         Path file = resolveFile(configId);
+        if (!Files.isRegularFile(file) && configId.startsWith(WORLD_PREFIX)) {
+            // Read the pre-refactor filename once; the next successful save writes
+            // to the collision-resistant hashed filename.
+            Path legacyFile = resolveLegacyWorldFile(configId.substring(WORLD_PREFIX.length()));
+            if (Files.isRegularFile(legacyFile)) {
+                file = legacyFile;
+            }
+        }
         if (!Files.isRegularFile(file)) {
             return Optional.empty();
         }
@@ -53,8 +61,12 @@ public final class PaperYamlConfigRepository implements ConfigRepository {
             YamlConfiguration yaml = new YamlConfiguration();
             yaml.loadFromString(source);
 
-            int version = yaml.getInt(VERSION_KEY, 0);
+            boolean hasSchemaMarker = yaml.contains(VERSION_KEY);
+            int version = hasSchemaMarker ? yaml.getInt(VERSION_KEY, 0) : yaml.getInt("version", 0);
             yaml.set(VERSION_KEY, null);
+            if (!hasSchemaMarker) {
+                yaml.set("version", null);
+            }
             return Optional.of(new ConfigSnapshot(configId, version, readSection(yaml)));
         } catch (IOException | InvalidConfigurationException | RuntimeException exception) {
             throw new ConfigStorageException("Unable to load configuration " + configId + " from " + file, exception);
@@ -108,6 +120,14 @@ public final class PaperYamlConfigRepository implements ConfigRepository {
                 }
             }
         }
+    }
+
+    private Path resolveLegacyWorldFile(String worldName) {
+        String safeName = worldName.replaceAll("[^a-zA-Z0-9_\\\\-.]", "_");
+        if (safeName.isBlank() || ".".equals(safeName) || "..".equals(safeName)) {
+            safeName = "world";
+        }
+        return worldsDirectory.resolve(safeName + ".yml");
     }
 
     private Path resolveFile(String configId) {
