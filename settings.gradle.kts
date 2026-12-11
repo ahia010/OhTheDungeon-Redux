@@ -3,7 +3,10 @@ rootProject.name = "OhTheDungeon-Redux"
 include(
     ":otd-api",
     ":otd-core",
+    ":otd-config",
+    ":otd-dungeon",
     ":otd-generator",
+    ":otd-loot",
     ":otd-platform-paper",
     ":otd-ui",
     ":otd-plugin",
