@@ -17,6 +17,21 @@ The new otd-config module now provides:
 - InMemoryConfigRepository: a thread-safe reference implementation for tests
   and non-persistent tooling.
 
+## Paper YAML adapter
+
+The Paper platform module now contains PaperYamlConfigRepository. It maps
+`otd:global` to `global.yml` and `otd:world:<world-name>` to a
+collision-resistant filename under `worlds/`. It reads the previous sanitized
+world filename as a compatibility fallback, but writes new snapshots to the
+hashed filename. The schema marker is stored separately as
+`_otd_schema_version`; files without it are treated as legacy and their
+existing global `version` field is used as the schema version.
+
+Writes are staged in a temporary file, parsed again for validation, then
+promoted with an atomic move when the filesystem supports it. This adapter is
+not yet wired into the legacy WorldConfig startup path; that remains gated on
+fixture-based migration parity.
+
 ## Safety guarantees
 
 1. A failed migration never overwrites the stored snapshot.
