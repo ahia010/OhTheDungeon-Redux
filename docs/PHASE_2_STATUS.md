@@ -30,6 +30,8 @@ See [Legacy source inventory](audit/LEGACY_INVENTORY.md),
 - Added a bounded task queue with queue capacity, per-drain execution budget,
   cancellation, shutdown cleanup and exception isolation. Paper schedules one
   queue drain per tick.
+- Fixed Aether/Lich biome exclusions reading Ant-Man settings and restored
+  chunk-seeded Random propagation in Ant-Man and Castle wrappers.
 - Inventoried legacy source families, GUI, NBT helpers and WorldConfig version
   steps.
 
@@ -52,9 +54,9 @@ See [Legacy source inventory](audit/LEGACY_INVENTORY.md),
   biome checks and Bukkit world/chunk interactions. The pure selection and
   spacing calculation has now been extracted; config access, biome validation
   and actual generator invocation still remain in the legacy populator.
-- Aether and Lich Tower currently read Ant-Man biome exclusions; Ant-Man and
-  Castle ignore the provided seeded Random and create fresh Random instances.
-  These findings are recorded in the populator audit and require targeted fixes.
+- The populator audit records the Aether/Lich biome-exclusion and Ant-Man/Castle
+  random-seed defects that were corrected on this branch. Bukkit-level tests for
+  those wrapper methods remain to be added.
 - The legacy `WorldConfig` default version is 14 while the visible updater
   has steps only through 13; the 11→12 transition is inside the world map loop.
 
