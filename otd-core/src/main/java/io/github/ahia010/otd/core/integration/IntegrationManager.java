@@ -16,9 +16,11 @@ import java.util.logging.Level;
 /**
  * Owns optional integrations independently from the dungeon runtime.
  *
- * <p>Providers are registered during plugin startup, then enabled in stable
- * priority/id order. A provider failure is isolated; active providers are
- * disabled in reverse order on shutdown.</p>
+ * <p>Providers registered before activation are enabled in stable priority/id
+ * order. Providers registered later are activated immediately, which supports
+ * optional adapter plugins loaded after OTD. Unregistering a provider releases
+ * its resources immediately. Shutdown disables remaining providers in reverse
+ * activation order.</p>
  */
 public final class IntegrationManager implements IntegrationRegistrar, AutoCloseable {
 
@@ -36,9 +38,6 @@ public final class IntegrationManager implements IntegrationRegistrar, AutoClose
         if (closed) {
             throw new IllegalStateException("Integration manager is closed");
         }
-        if (activationStarted) {
-            throw new IllegalStateException("Integrations have already started; late registration is not supported");
-        }
 
         String id = Objects.requireNonNull(provider.id(), "provider.id()");
         if (id.isBlank()) {
@@ -49,11 +48,51 @@ public final class IntegrationManager implements IntegrationRegistrar, AutoClose
         if (previous != null) {
             throw new IllegalStateException("An integration is already registered with id: " + id);
         }
+
+        if (activationStarted) {
+            activateProvider(provider);
+        }
+    }
+
+    @Override
+    public synchronized void unregister(String integrationId) {
+        if (integrationId == null || integrationId.isBlank()) {
+            throw new IllegalArgumentException("integrationId must not be blank");
+        }
+        IntegrationProvider provider = providers.remove(integrationId);
+        if (provider == null) {
+            return;
+        }
+
+        if (activeProviders.remove(provider)) {
+            try {
+                provider.disable();
+                statuses.add(new IntegrationStatus(
+                        integrationId,
+                        IntegrationStatus.State.DISABLED,
+                        "Unregistered and disabled"
+                ));
+            } catch (Exception | LinkageError exception) {
+                logFailure("Optional integration " + integrationId + " failed to disable during unregister",
+                        exception);
+                statuses.add(new IntegrationStatus(
+                        integrationId,
+                        IntegrationStatus.State.FAILED,
+                        "Unregister disable failed: " + exception.getClass().getSimpleName()
+                ));
+            }
+        } else {
+            statuses.add(new IntegrationStatus(
+                    integrationId,
+                    IntegrationStatus.State.DISABLED,
+                    "Unregistered before activation"
+            ));
+        }
     }
 
     /**
-     * Enables every available provider. This method may only be called once,
-     * after plugins have had an opportunity to register their integrations.
+     * Enables providers that were registered before activation. This method
+     * may only be called once.
      */
     public synchronized List<IntegrationStatus> enableAvailable(IntegrationContext context) {
         Objects.requireNonNull(context, "context");
@@ -76,35 +115,8 @@ public final class IntegrationManager implements IntegrationRegistrar, AutoClose
                 .toList();
 
         for (IntegrationProvider provider : ordered) {
-            String id = provider.id();
-            try {
-                if (!provider.isAvailable(context)) {
-                    statuses.add(new IntegrationStatus(
-                            id,
-                            IntegrationStatus.State.NOT_AVAILABLE,
-                            "Required plugin or capability is unavailable"
-                    ));
-                    continue;
-                }
-
-                provider.enable(context);
-                activeProviders.add(provider);
-                statuses.add(new IntegrationStatus(
-                        id,
-                        IntegrationStatus.State.ENABLED,
-                        "Enabled"
-                ));
-            } catch (Exception | LinkageError exception) {
-                rollbackFailedProvider(provider, context, exception);
-                statuses.add(new IntegrationStatus(
-                        id,
-                        IntegrationStatus.State.FAILED,
-                        exception.getClass().getSimpleName() + ": " + String.valueOf(exception.getMessage())
-                ));
-                context.logger().log(Level.WARNING, "Optional integration " + id + " failed to enable", exception);
-            }
+            activateProvider(provider);
         }
-
         return List.copyOf(statuses);
     }
 
@@ -137,13 +149,7 @@ public final class IntegrationManager implements IntegrationRegistrar, AutoClose
                         "Disabled"
                 ));
             } catch (Exception | LinkageError exception) {
-                if (context != null) {
-                    context.logger().log(
-                            Level.WARNING,
-                            "Optional integration " + provider.id() + " failed to disable",
-                            exception
-                    );
-                }
+                logFailure("Optional integration " + provider.id() + " failed to disable", exception);
                 statuses.add(new IntegrationStatus(
                         provider.id(),
                         IntegrationStatus.State.FAILED,
@@ -155,20 +161,48 @@ public final class IntegrationManager implements IntegrationRegistrar, AutoClose
         providers.clear();
     }
 
-    private void rollbackFailedProvider(
-            IntegrationProvider provider,
-            IntegrationContext context,
-            Throwable originalFailure
-    ) {
+    private void activateProvider(IntegrationProvider provider) {
+        String id = provider.id();
+        try {
+            if (!provider.isAvailable(context)) {
+                statuses.add(new IntegrationStatus(
+                        id,
+                        IntegrationStatus.State.NOT_AVAILABLE,
+                        "Required plugin or capability is unavailable"
+                ));
+                return;
+            }
+
+            provider.enable(context);
+            activeProviders.add(provider);
+            statuses.add(new IntegrationStatus(
+                    id,
+                    IntegrationStatus.State.ENABLED,
+                    "Enabled"
+            ));
+        } catch (Exception | LinkageError exception) {
+            rollbackFailedProvider(provider, exception);
+            statuses.add(new IntegrationStatus(
+                    id,
+                    IntegrationStatus.State.FAILED,
+                    exception.getClass().getSimpleName() + ": " + String.valueOf(exception.getMessage())
+            ));
+            logFailure("Optional integration " + id + " failed to enable", exception);
+        }
+    }
+
+    private void rollbackFailedProvider(IntegrationProvider provider, Throwable originalFailure) {
         try {
             provider.disable();
         } catch (Exception | LinkageError rollbackFailure) {
             originalFailure.addSuppressed(rollbackFailure);
-            context.logger().log(
-                    Level.WARNING,
-                    "Rollback failed for optional integration " + provider.id(),
-                    rollbackFailure
-            );
+            logFailure("Rollback failed for optional integration " + provider.id(), rollbackFailure);
+        }
+    }
+
+    private void logFailure(String message, Throwable throwable) {
+        if (context != null) {
+            context.logger().log(Level.WARNING, message, throwable);
         }
     }
 }

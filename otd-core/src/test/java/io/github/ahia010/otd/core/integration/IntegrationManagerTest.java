@@ -90,19 +90,54 @@ class IntegrationManagerTest {
     }
 
     @Test
-    void rejectsDuplicateAndLateRegistrations() {
+    void providerRegisteredAfterStartupIsEnabledImmediately() {
+        IntegrationManager manager = new IntegrationManager();
+        List<String> calls = new ArrayList<>();
+        manager.enableAvailable(context());
+
+        manager.register(provider("otd:late", 0, true, calls));
+
+        assertEquals(List.of("enable:otd:late"), calls);
+        assertEquals(1, manager.activeCount());
+    }
+
+    @Test
+    void unregisterDisablesActiveProviderImmediately() {
+        IntegrationManager manager = new IntegrationManager();
+        List<String> calls = new ArrayList<>();
+
+        manager.register(provider("otd:test", 0, true, calls));
+        manager.enableAvailable(context());
+        manager.unregister("otd:test");
+
+        assertEquals(List.of("enable:otd:test", "disable:otd:test"), calls);
+        assertEquals(0, manager.activeCount());
+        assertEquals(0, manager.registeredCount());
+        assertEquals(IntegrationStatus.State.DISABLED, manager.statuses().getLast().state());
+    }
+
+    @Test
+    void unregisterBeforeActivationPreventsProviderFromStarting() {
+        IntegrationManager manager = new IntegrationManager();
+        List<String> calls = new ArrayList<>();
+
+        manager.register(provider("otd:test", 0, true, calls));
+        manager.unregister("otd:test");
+        manager.enableAvailable(context());
+
+        assertTrue(calls.isEmpty());
+        assertEquals(0, manager.activeCount());
+        assertEquals(0, manager.registeredCount());
+    }
+
+    @Test
+    void rejectsDuplicateRegistrations() {
         IntegrationManager manager = new IntegrationManager();
         manager.register(provider("otd:test", 0, true, new ArrayList<>()));
 
         assertThrows(
                 IllegalStateException.class,
                 () -> manager.register(provider("otd:test", 0, true, new ArrayList<>()))
-        );
-
-        manager.enableAvailable(context());
-        assertThrows(
-                IllegalStateException.class,
-                () -> manager.register(provider("otd:late", 0, true, new ArrayList<>()))
         );
     }
 
