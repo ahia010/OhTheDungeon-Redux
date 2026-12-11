@@ -32,24 +32,30 @@ See [Legacy source inventory](audit/LEGACY_INVENTORY.md),
   queue drain per tick.
 - Fixed Aether/Lich biome exclusions reading Ant-Man settings and restored
   chunk-seeded Random propagation in Ant-Man and Castle wrappers.
+- Removed static filesystem initialization from both Roguelike settings
+  classes. The Greymerk resolver now loads once through the existing
+  `onEnable` initialization point; deprecated no-argument entry points remain
+  as explicit compatibility wrappers.
 - Inventoried legacy source families, GUI, NBT helpers and WorldConfig version
   steps.
 
 ## CI status
 
-- JDK 25 / Gradle 9.9.4 architecture build and tests passed on
-  `a93b67331dc861adf59448f7b8e566d501e0b83c`.
-- The legacy Maven build passed on the same commit.
-- The tick-budget queue and spawn-planner commits require a fresh CI run before
-  being marked validated.
+- JDK 25 / Gradle 9.9.4 build and tests passed on commits
+  `9ff671e9be0c827a7be3ca10f4b7e320e7924fb4` and earlier checkpoints.
+- The legacy Maven build passed on `9ff671e9be0c827a7be3ca10f4b7e320e7924fb4`,
+  including the shared spawn-planner source after the import correction.
+- The explicit Roguelike lifecycle change is awaiting fresh Gradle and Maven
+  validation on the latest branch head.
 
 ## Known migration risks
 
 - `otd.Main` owns too many startup concerns and exposes static plugin state.
 - `WorldConfig` uses static mutable config/storage state and saves live data
   through an asynchronous task.
-- `AsyncRoguelikeDungeon` performs filesystem initialization from a static
-  initializer that depends on `Main.instance`.
+- `AsyncRoguelikeDungeon` still mixes generation planning, scheduler use and
+  world mutation; its class-load filesystem side effects have been removed on
+  this branch, but the full pipeline still needs to be separated.
 - `DungeonPopulator` mixes configuration selection, seeded spawn placement,
   biome checks and Bukkit world/chunk interactions. The pure selection and
   spacing calculation has now been extracted; config access, biome validation
