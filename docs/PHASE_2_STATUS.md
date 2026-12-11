@@ -30,6 +30,9 @@ See [Legacy source inventory](audit/LEGACY_INVENTORY.md),
 - Added a bounded task queue with queue capacity, per-drain execution budget,
   cancellation, shutdown cleanup and exception isolation. Paper schedules one
   queue drain per tick.
+- Changed legacy YAML persistence to capture immutable serialized snapshots on
+  the server thread, write strings asynchronously with atomic file replacement,
+  skip stale queued revisions and synchronously flush the latest state at shutdown.
 - Fixed Aether/Lich biome exclusions reading Ant-Man settings and restored
   chunk-seeded Random propagation in Ant-Man and Castle wrappers.
 - Removed static filesystem initialization from both Roguelike settings
@@ -51,8 +54,9 @@ See [Legacy source inventory](audit/LEGACY_INVENTORY.md),
 ## Known migration risks
 
 - `otd.Main` owns too many startup concerns and exposes static plugin state.
-- `WorldConfig` uses static mutable config/storage state and saves live data
-  through an asynchronous task.
+- `WorldConfig` still exposes static mutable config/storage state. Its async
+  persistence now operates on immutable YAML text snapshots; broader service
+  ownership and config migration are still outstanding.
 - `AsyncRoguelikeDungeon` still mixes generation planning, scheduler use and
   world mutation; its class-load filesystem side effects have been removed on
   this branch, but the full pipeline still needs to be separated.
