@@ -31,6 +31,7 @@ import java.util.Map;
 import java.util.Objects;
 import java.util.Set;
 import java.util.UUID;
+import java.util.concurrent.atomic.AtomicLong;
 import java.util.logging.Level;
 
 import org.bukkit.Bukkit;
@@ -199,7 +200,38 @@ public class WorldConfig {
 	}
 
 	public static class AsyncSaver {
+		private static final Object WRITE_LOCK = new Object();
+		private static final AtomicLong SNAPSHOT_REVISION = new AtomicLong();
 		private static AsyncSaverLock lock = new AsyncSaverLock(false);
+
+		private static void enqueueSnapshot(YamlConfig storage, YamlConfig.YamlSnapshot snapshot) {
+			long revision = SNAPSHOT_REVISION.incrementAndGet();
+			Bukkit.getScheduler().runTaskAsynchronously(Main.instance, () -> {
+				synchronized (WRITE_LOCK) {
+					// A newer snapshot was queued while this task was waiting.
+					if (revision != SNAPSHOT_REVISION.get()) {
+						return;
+					}
+					try {
+						storage.saveSnapshot(snapshot);
+						Main.instance.getLogger().info("New config saved");
+					} catch (IOException exception) {
+						Main.instance.getLogger().log(Level.SEVERE, "Failed to write config snapshot", exception);
+					}
+				}
+			});
+		}
+
+		private static void flushSnapshot(YamlConfig storage, YamlConfig.YamlSnapshot snapshot) {
+			SNAPSHOT_REVISION.incrementAndGet();
+			synchronized (WRITE_LOCK) {
+				try {
+					storage.saveSnapshot(snapshot);
+				} catch (IOException exception) {
+					Main.instance.getLogger().log(Level.SEVERE, "Failed to flush final config snapshot", exception);
+				}
+			}
+		}
 
 		public static void save() {
 			synchronized (lock) {
@@ -212,23 +244,33 @@ public class WorldConfig {
 		public static void cancelAsyncSaver() {
 			if (task != null) {
 				Bukkit.getScheduler().cancelTask(task.getTaskId());
-				actualSave();
+				task = null;
 			}
+			actualSave();
 		}
 
 		public static void setupAsyncSaver() {
-			task = Bukkit.getScheduler().runTaskTimerAsynchronously(Main.instance, () -> {
+			task = Bukkit.getScheduler().runTaskTimer(Main.instance, () -> {
 				synchronized (lock) {
 					if (!lock.save) {
 						return;
 					}
 					lock.save = false;
 				}
-				actualSave();
-				Bukkit.getScheduler().runTaskLater(Main.instance, () -> {
-					ConsoleManager.logInfo("New config saved");
-				}, 1L);
-			}, 20 * 1, 20 * 1);
+
+				YamlConfig storage = yamlStorage;
+				if (storage == null) {
+					return;
+				}
+
+				try {
+					// Snapshot the mutable config graph synchronously; workers only write strings.
+					YamlConfig.YamlSnapshot snapshot = storage.createSnapshot(wc);
+					enqueueSnapshot(storage, snapshot);
+				} catch (Exception exception) {
+					Main.instance.getLogger().log(Level.SEVERE, "Failed to capture config snapshot", exception);
+				}
+			}, 20L, 20L);
 		}
 	}
 
@@ -237,10 +279,27 @@ public class WorldConfig {
 	}
 
 	public static void actualSave() {
-		File configDir = Main.instance.getDataFolder();
-		if (!configDir.exists()) configDir.mkdir();
+		if (!Bukkit.isPrimaryThread()) {
+			throw new IllegalStateException("Final config snapshots must be flushed from the server thread");
+		}
 
-		if (yamlStorage != null) yamlStorage.saveAll(wc);
+		File configDir = Main.instance.getDataFolder();
+		if (!configDir.exists() && !configDir.mkdirs()) {
+			Main.instance.getLogger().severe("Failed to create plugin data directory: " + configDir);
+			return;
+		}
+
+		YamlConfig storage = yamlStorage;
+		if (storage == null) {
+			return;
+		}
+
+		try {
+			YamlConfig.YamlSnapshot snapshot = storage.createSnapshot(wc);
+			AsyncSaver.flushSnapshot(storage, snapshot);
+		} catch (Exception exception) {
+			Main.instance.getLogger().log(Level.SEVERE, "Failed to capture final config snapshot", exception);
+		}
 	}
 
 	public static void saveold() {
