@@ -117,6 +117,24 @@ class IntegrationManagerTest {
     }
 
     @Test
+    void canRegisterSameIdAgainAfterPreviousProviderIsUnregistered() {
+        IntegrationManager manager = new IntegrationManager();
+        List<String> calls = new ArrayList<>();
+
+        manager.register(provider("otd:reloadable", 0, true, calls));
+        manager.enableAvailable(context());
+        manager.unregister("otd:reloadable");
+        manager.register(provider("otd:reloadable", 0, true, calls));
+
+        assertEquals(
+                List.of("enable:otd:reloadable", "disable:otd:reloadable", "enable:otd:reloadable"),
+                calls
+        );
+        assertEquals(1, manager.activeCount());
+        manager.close();
+    }
+
+    @Test
     void unregisterBeforeActivationPreventsProviderFromStarting() {
         IntegrationManager manager = new IntegrationManager();
         List<String> calls = new ArrayList<>();
