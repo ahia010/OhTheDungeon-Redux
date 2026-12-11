@@ -82,14 +82,16 @@ public final class BoundedTaskQueue implements AutoCloseable {
                     break;
                 }
                 task = tasks.pollFirst();
-            }
+                if (task == null) {
+                    break;
+                }
 
-            if (task == null) {
-                break;
-            }
-            processed++;
-            if (!task.begin()) {
-                continue;
+                processed++;
+                // Polling and transitioning to RUNNING are atomic with close().
+                // Once this lock is released, close() treats the task as already started.
+                if (!task.begin()) {
+                    continue;
+                }
             }
 
             started++;
