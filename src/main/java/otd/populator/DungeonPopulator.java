@@ -131,27 +131,27 @@ public class DungeonPopulator extends BlockPopulator {
     ) {
         List<DungeonSpawnSetting> settings = new ArrayList<>();
 
-        addSetting(settings, unused, ROGUELIKE, swc.roguelike_weight,
+        addSetting(settings, populators, ROGUELIKE, swc.roguelike_weight,
                 swc.roguelike.doNaturalSpawn, new RoguelikePopulator());
-        addSetting(settings, unused, DOOMLIKE, swc.doomlike_weight,
+        addSetting(settings, populators, DOOMLIKE, swc.doomlike_weight,
                 swc.doomlike.doNaturalSpawn, new DoomlikePopulator());
-        addSetting(settings, unused, BATTLE_TOWER, swc.battle_tower_weight,
+        addSetting(settings, populators, BATTLE_TOWER, swc.battle_tower_weight,
                 swc.battletower.doNaturalSpawn, new BattleTowerPopulator());
-        addSetting(settings, unused, SMOOFY, swc.smoofy_weight,
+        addSetting(settings, populators, SMOOFY, swc.smoofy_weight,
                 swc.smoofydungeon.doNaturalSpawn, new SmoofyPopulator());
-        addSetting(settings, unused, DRAYLAR_BATTLE_TOWER, swc.draylar_weight,
+        addSetting(settings, populators, DRAYLAR_BATTLE_TOWER, swc.draylar_weight,
                 swc.draylar_battletower.doNaturalSpawn, new DraylarBattleTowerPopulator());
-        addSetting(settings, unused, ANT_MAN, swc.antman_weight,
+        addSetting(settings, populators, ANT_MAN, swc.antman_weight,
                 swc.ant_man_dungeon.doNaturalSpawn, new AntManPopulator());
-        addSetting(settings, unused, AETHER, swc.aether_weight,
+        addSetting(settings, populators, AETHER, swc.aether_weight,
                 swc.aether_dungeon.doNaturalSpawn, new AetherPopulator());
-        addSetting(settings, unused, LICH_TOWER, swc.lich_weight,
+        addSetting(settings, populators, LICH_TOWER, swc.lich_weight,
                 swc.lich_tower.doNaturalSpawn, new LichTowerPopulator());
-        addSetting(settings, unused, CASTLE, swc.castle_weight,
+        addSetting(settings, populators, CASTLE, swc.castle_weight,
                 swc.castle.doNaturalSpawn, new CastlePopulator());
 
         if (WorldEdit.isReady() && !swc.custom_dungeons.isEmpty()) {
-            addSetting(settings, unused, CUSTOM, swc.custom_dungeon_weight,
+            addSetting(settings, populators, CUSTOM, swc.custom_dungeon_weight,
                     true, new CustomDungeonPopulator());
         }
         return settings;
