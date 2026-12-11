@@ -84,7 +84,7 @@ public class AsyncRoguelikeDungeon {
 	 * loaded once by the Greymerk Dungeon owner rather than duplicated here.
 	 */
 	@Deprecated
-	public static void initResolver() throws IOException {
+	public static void initResolver() throws Exception {
 		if (Main.instance == null) {
 			throw new IllegalStateException("Plugin is not available; initialize from onEnable");
 		}
