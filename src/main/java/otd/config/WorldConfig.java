@@ -529,10 +529,10 @@ public class WorldConfig {
 			for (Map.Entry<String, SimpleWorldConfig> entry : wc.dict.entrySet()) {
 				entry.getValue().initCustomDungeon();
 				entry.getValue().custom_dungeon_weight = 3;
-
-				wc.version = 12;
-				saves = true;
 			}
+			// The schema step must advance even when no world entries exist.
+			wc.version = 12;
+			saves = true;
 		}
 		if (wc.version == 12) {
 			for (Map.Entry<String, SimpleWorldConfig> entry : wc.dict.entrySet()) {
@@ -543,6 +543,13 @@ public class WorldConfig {
 				entry.getValue().initWorldParameter();
 			}
 			wc.version = 13;
+			saves = true;
+		}
+
+		if (wc.version == 13) {
+			// Version 14 introduces no additional field migration. Persist the
+			// current schema marker so version-13 files are not perpetually stale.
+			wc.version = 14;
 			saves = true;
 		}
 		if (addDungeonPlotConfig()) {
