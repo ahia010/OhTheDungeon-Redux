@@ -22,6 +22,9 @@ See [Legacy source inventory](audit/LEGACY_INVENTORY.md),
 - Compiled the legacy `RandomCollection` as a test-only fixture and verified
   10,000 fixed-seed selections match the new selector for normal positive
   weights; verified legacy non-positive weight behavior and empty selection.
+- Extracted the weighted generator choice and chunk-spacing calculation from
+  `DungeonPopulator` into the pure `DungeonSpawnPlanner`. Its tests compare
+  against the legacy algorithm across 500 seeds and multiple chunk coordinates.
 - Added a versioned, forward-only configuration migration registry and tests.
 - Added a bounded task queue with queue capacity, per-drain execution budget,
   cancellation, shutdown cleanup and exception isolation. Paper schedules one
@@ -34,8 +37,8 @@ See [Legacy source inventory](audit/LEGACY_INVENTORY.md),
 - JDK 25 / Gradle 9.9.4 architecture build and tests passed on
   `a93b67331dc861adf59448f7b8e566d501e0b83c`.
 - The legacy Maven build passed on the same commit.
-- New tick-budget queue changes require a fresh CI run before being marked
-  validated.
+- The tick-budget queue and spawn-planner commits require a fresh CI run before
+  being marked validated.
 
 ## Known migration risks
 
@@ -45,15 +48,17 @@ See [Legacy source inventory](audit/LEGACY_INVENTORY.md),
 - `AsyncRoguelikeDungeon` performs filesystem initialization from a static
   initializer that depends on `Main.instance`.
 - `DungeonPopulator` mixes configuration selection, seeded spawn placement,
-  biome checks and Bukkit world/chunk interactions.
+  biome checks and Bukkit world/chunk interactions. The pure selection and
+  spacing calculation has now been extracted; config access, biome validation
+  and actual generator invocation still remain in the legacy populator.
 - The legacy `WorldConfig` default version is 14 while the visible updater
   has steps only through 13; the 11→12 transition is inside the world map loop.
 
 ## Next migration targets
 
 1. Add characterization fixtures for legacy world config versions 0–13.
-2. Extract pure dungeon spawn candidate selection from `DungeonPopulator`.
-3. Introduce a snapshot-based config repository before porting YAML persistence.
-4. Move plugin lifecycle and static global access into explicit services.
-5. Migrate one generator family at a time behind the plan/apply boundary.
+2. Move config lookup and biome validation behind Paper platform adapters.
+3. Extract each generator's pure room/layout planning from its world mutation.
+4. Introduce a snapshot-based config repository before porting YAML persistence.
+5. Move plugin lifecycle and static global access into explicit services.
 6. Migrate GUI screens without changing existing workflows.
