@@ -60,6 +60,29 @@ class BoundedTaskQueueTest {
     }
 
     @Test
+    void cancelledEntriesStillConsumeThePerDrainBudget() {
+        BoundedTaskQueue queue = new BoundedTaskQueue(5, 2, ignored -> {
+        });
+        TaskHandle cancelledOne = queue.submit(() -> {
+        });
+        TaskHandle cancelledTwo = queue.submit(() -> {
+        });
+        AtomicInteger counter = new AtomicInteger();
+        queue.submit(counter::incrementAndGet);
+
+        assertTrue(cancelledOne.cancel());
+        assertTrue(cancelledTwo.cancel());
+
+        // The first drain processes only the two cancelled queue entries.
+        assertEquals(0, queue.drain());
+        assertEquals(1, queue.stats().queued());
+        assertEquals(0, counter.get());
+
+        assertEquals(1, queue.drain());
+        assertEquals(1, counter.get());
+    }
+
+    @Test
     void closingCancelsQueuedActionsAndRejectsNewWork() {
         BoundedTaskQueue queue = new BoundedTaskQueue(4, 4, ignored -> {
         });
