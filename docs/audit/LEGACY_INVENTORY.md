@@ -84,8 +84,11 @@ single compilation units. File size alone is not a reason to rewrite them.
 - The field default is version 14, while the inspected updater has explicit
   transitions only through version 13. Its 11→12 version update is inside a
   world-entry loop, so an empty world map does not advance.
-- The asynchronous saver passes the live mutable `wc` object into YAML
-  persistence. A stable snapshot must be created before async serialization.
+- Corrected on this branch: YAML persistence now creates an immutable
+  serialized snapshot on the server thread. Async workers only write captured
+  YAML strings using atomic file replacement; they no longer traverse the live
+  mutable `wc` object. Snapshot revisions prevent an older queued write from
+  replacing a newer config, and shutdown performs a synchronous final flush.
 - Detailed version-by-version behavior is recorded in
   [WorldConfig migration history](WORLDCONFIG_VERSION_HISTORY.md).
 - Must be split into configuration model, migration pipeline, persistence
