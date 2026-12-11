@@ -10,40 +10,50 @@
 - GUI classes: 37
 - `otd.nms` compatibility-helper classes: 11
 
-See [Legacy source inventory](audit/LEGACY_INVENTORY.md) and
+See [Legacy source inventory](audit/LEGACY_INVENTORY.md),
+[WorldConfig migration history](audit/WORLDCONFIG_VERSION_HISTORY.md) and
 [Generator characterization plan](testing/GENERATION_CHARACTERIZATION.md).
 
-## Completed in this phase
+## Completed
 
-- Classified the main historical generator families and proposed destination
-  modules without moving or deleting their original source files.
-- Identified lifecycle risks in `otd.Main`, `WorldConfig` and
-  `AsyncRoguelikeDungeon`.
-- Added the platform-neutral `WeightedSelector` implementation as the first
-  migrated utility candidate, with deterministic and boundary tests.
-- Kept the original `otd.util.RandomCollection` in place until its call sites
-  have been moved and compared.
-- Added module boundaries for config, dungeon domain and loot/reward logic.
+- Established the Gradle multi-project architecture and Paper/Purpur 26.3 platform boundary.
+- Added platform-neutral generation plan contracts and generator registration.
+- Added deterministic seeded random and a replacement weighted selector.
+- Compiled the legacy `RandomCollection` as a test-only fixture and verified
+  10,000 fixed-seed selections match the new selector for normal positive
+  weights; verified legacy non-positive weight behavior and empty selection.
+- Added a versioned, forward-only configuration migration registry and tests.
+- Added a bounded task queue with queue capacity, per-drain execution budget,
+  cancellation, shutdown cleanup and exception isolation. Paper schedules one
+  queue drain per tick.
+- Inventoried legacy source families, GUI, NBT helpers and WorldConfig version
+  steps.
 
-## CI findings and corrections
+## CI status
 
-The first Gradle CI attempt reached Java compilation but failed because the
-core test module did not declare JUnit. After adding JUnit 5, tests compiled,
-but the Gradle test executors could not load the JUnit Platform launcher.
-Both test modules now declare `testRuntimeOnly("org.junit.platform:junit-platform-launcher")`.
+- JDK 25 / Gradle 9.9.4 architecture build and tests passed on
+  `a93b67331dc861adf59448f7b8e566d501e0b83c`.
+- The legacy Maven build passed on the same commit.
+- New tick-budget queue changes require a fresh CI run before being marked
+  validated.
 
-A successful CI result for the latest branch head is still required before
-calling the new Gradle build verified. The legacy Maven workflow succeeded on
-an earlier architecture commit; the latest Gradle-only changes have not
-modified the original Maven source tree or `pom.xml`.
+## Known migration risks
+
+- `otd.Main` owns too many startup concerns and exposes static plugin state.
+- `WorldConfig` uses static mutable config/storage state and saves live data
+  through an asynchronous task.
+- `AsyncRoguelikeDungeon` performs filesystem initialization from a static
+  initializer that depends on `Main.instance`.
+- `DungeonPopulator` mixes configuration selection, seeded spawn placement,
+  biome checks and Bukkit world/chunk interactions.
+- The legacy `WorldConfig` default version is 14 while the visible updater
+  has steps only through 13; the 11→12 transition is inside the world map loop.
 
 ## Next migration targets
 
-1. Map imports and callers for each `forge_sandbox` generator family.
-2. Extract pure room/segment planning from `DungeonPopulator` and
-   `AsyncRoguelikeDungeon` before moving world mutation.
-3. Replace `Main` static access with constructor-injected runtime services.
-4. Replace `WorldConfig` static singleton and async saver with explicit
-   config/persistence services.
-5. Migrate the existing GUI registration and screen flows to `otd-ui`
-   without changing user-visible behavior.
+1. Add characterization fixtures for legacy world config versions 0–13.
+2. Extract pure dungeon spawn candidate selection from `DungeonPopulator`.
+3. Introduce a snapshot-based config repository before porting YAML persistence.
+4. Move plugin lifecycle and static global access into explicit services.
+5. Migrate one generator family at a time behind the plan/apply boundary.
+6. Migrate GUI screens without changing existing workflows.

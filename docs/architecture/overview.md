@@ -13,12 +13,12 @@
 | Module | Responsibility |
 | --- | --- |
 | `otd-api` | Stable, platform-neutral contracts and immutable generation data |
-| `otd-core` | Runtime lifecycle and registries; no Bukkit or third-party plugin imports |
+| `otd-core` | Runtime lifecycle, registries and bounded execution primitives; no Bukkit or third-party plugin imports |
 | `otd-config` | Versioned config schemas, validation and migrations |
 | `otd-dungeon` | Dungeon domain state, instances, parties and progression |
 | `otd-generator` | Deterministic planning algorithms and migrated legacy generators |
 | `otd-loot` | Platform-neutral loot tables and reward calculations |
-| `otd-platform-paper` | Paper/Purpur world, scheduler, entity and block adapters |
+| `otd-platform-paper` | Paper/Purpur world, scheduler, entity, block and tick-budgeted task adapters |
 | `otd-ui` | GUI model and UI flows; existing GUI is retained until migrated |
 | `otd-plugin` | Plugin composition root and distributable bootstrap |
 | `otd-integrations/*` | Optional integrations, each isolated from core |
@@ -32,6 +32,7 @@
 5. Plugin-owned tasks and listeners must have an explicit lifecycle owner and be cancelled/released on disable.
 6. GUI behavior is retained during migration; UI implementation must depend on OTD contracts rather than plugin entry-point globals.
 7. Configuration migrations must be explicit, versioned and safe to run more than once.
+8. World mutation work must use a bounded queue with an explicit per-tick execution budget. Queue saturation must reject or defer work visibly rather than grow memory without limit.
 
 ## Migration strategy
 
