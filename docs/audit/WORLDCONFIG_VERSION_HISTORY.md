@@ -1,0 +1,70 @@
+# WorldConfig legacy migration history
+
+This document records the existing imperative migration logic in
+`otd.config.WorldConfig.update()`. It is a characterization record, not a
+replacement implementation. Do not silently change these defaults during the
+port: each change must be covered by a fixture and a migration test.
+
+## Loading and persistence precedence
+
+The legacy loader behaves as follows:
+
+1. If YAML configuration files already exist, load all YAML files, call
+   `update()`, and return.
+2. Otherwise, try `config.db` (SQLite) and deserialize the `config` value.
+3. If no SQLite configuration is loaded, try `world_config.json`.
+4. Move the legacy database/JSON files into the `old/` directory using unique
+   names.
+5. If no legacy configuration was migrated, add an `example_otd` world config.
+6. Run `update()` and save the current YAML configuration.
+
+The new migration process must preserve this precedence and retain the original
+legacy files until the migrated YAML has been written and validated.
+
+## Recorded version steps
+
+| From → to | Existing behavior |
+| --- | --- |
+| 0 → 1 | Set each Battle Tower chest type to `BOX`. |
+| 1 → 2 | Set Smoofy weight to 3 and initialize Smoofy dungeon settings. |
+| 2 → 3 | Enable egg-based spawner changes; set dice cooldown/range and default dice texture/UUID. |
+| 3 → 4 | Enable built-in Roguelike loot. |
+| 4 → 5 | Set Draylar weight to 3 and initialize Draylar Battle Tower settings. |
+| 5 → 6 | Set vanilla/dungeon spawner silk and mob-drop flags; reset both disappearance rates to 0. |
+| 6 → 7 | Set Ant-Man weight to 3 and initialize Ant-Man dungeon settings. |
+| 7 → 8 | Set Aether weight to 3; clear spawner prevention flags; initialize Aether settings. |
+| 8 → 9 | Set Lich Tower weight to 3 and initialize Lich Tower settings. |
+| 9 → 10 | Add the default dungeon-plot world configuration. |
+| 10 → 11 | Initialize Roguelike themes; set spawner rejection rate to 0; reset map marker IDs to -1. |
+| 11 → 12 | Replace the custom-dungeon map; initialize custom dungeon settings and set custom dungeon weight to 3. |
+| 12 → 13 | Set Castle weight to 3; initialize Castle settings; set boss type to Vanilla and chance to 5; initialize world parameters. |
+
+After the version steps, the old code also ensures the dungeon-plot world config
+exists and clamps dungeon count to the range 1–30.
+
+## Risks found in the old updater
+
+1. The field default is `version = 14`, but the inspected `update()` method
+   contains explicit transitions only through version 13. There is no visible
+   13 → 14 transition in the current source.
+2. In the 11 → 12 block, `wc.version = 12` is inside the loop over world
+   entries. If the dictionary is empty, the version does not advance.
+3. The updater mutates the live static `WorldConfig.wc` object in place and
+   calls persistence from inside `update()`, making isolated tests difficult.
+4. The asynchronous saver calls `yamlStorage.saveAll(wc)` using the live
+   mutable config object. A consistent immutable snapshot should be captured
+   before asynchronous file serialization.
+5. YAML, SQLite and JSON migration paths need separate fixtures; the source
+   data formats are not interchangeable.
+
+## Porting rules
+
+- Create fixtures for versions 0 through 13, including an empty world map for
+  version 11 and a version-13 document.
+- Preserve the documented field defaults unless a deliberate breaking change
+  is approved.
+- Move each legacy version step into one `ConfigMigration` implementation
+  with a stable identifier and one-version increment.
+- Write migrated data to a temporary destination, validate it, then atomically
+  promote it; keep the original source as a backup until validation succeeds.
+- Do not assume the default value 14 proves all version-13 files were migrated.

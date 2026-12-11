@@ -79,9 +79,17 @@ single compilation units. File size alone is not a reason to rewrite them.
 - Exposes static storage/configuration references and a static world-config
   singleton.
 - Contains an async saver that schedules work through the Bukkit scheduler.
-- Must be split into configuration model, persistence implementation and
-  scheduler-owned save service. File I/O can be asynchronous, but Bukkit state
-  must be captured on the correct server thread before serialization.
+- The loader prefers existing YAML, then falls back to SQLite and legacy JSON;
+  legacy files are moved to `old/` after migration.
+- The field default is version 14, while the inspected updater has explicit
+  transitions only through version 13. Its 11→12 version update is inside a
+  world-entry loop, so an empty world map does not advance.
+- The asynchronous saver passes the live mutable `wc` object into YAML
+  persistence. A stable snapshot must be created before async serialization.
+- Detailed version-by-version behavior is recorded in
+  [WorldConfig migration history](WORLDCONFIG_VERSION_HISTORY.md).
+- Must be split into configuration model, migration pipeline, persistence
+  implementation and scheduler-owned save service.
 
 ### `otd.lib.async.AsyncRoguelikeDungeon`
 
