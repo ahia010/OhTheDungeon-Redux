@@ -79,34 +79,8 @@ public class DungeonPopulator extends BlockPopulator {
             return;
         }
 
-        List<DungeonSpawnSetting> settings = new ArrayList<>();
         Map<String, IPopulator> populators = new HashMap<>();
-
-        addSetting(settings, populators, ROGUELIKE, worldConfig.roguelike_weight,
-                worldConfig.roguelike.doNaturalSpawn, new RoguelikePopulator());
-        addSetting(settings, populators, DOOMLIKE, worldConfig.doomlike_weight,
-                worldConfig.doomlike.doNaturalSpawn, new DoomlikePopulator());
-        addSetting(settings, populators, BATTLE_TOWER, worldConfig.battle_tower_weight,
-                worldConfig.battletower.doNaturalSpawn, new BattleTowerPopulator());
-        addSetting(settings, populators, SMOOFY, worldConfig.smoofy_weight,
-                worldConfig.smoofydungeon.doNaturalSpawn, new SmoofyPopulator());
-        addSetting(settings, populators, DRAYLAR_BATTLE_TOWER, worldConfig.draylar_weight,
-                worldConfig.draylar_battletower.doNaturalSpawn, new DraylarBattleTowerPopulator());
-        addSetting(settings, populators, ANT_MAN, worldConfig.antman_weight,
-                worldConfig.ant_man_dungeon.doNaturalSpawn, new AntManPopulator());
-        addSetting(settings, populators, AETHER, worldConfig.aether_weight,
-                worldConfig.aether_dungeon.doNaturalSpawn, new AetherPopulator());
-        addSetting(settings, populators, LICH_TOWER, worldConfig.lich_weight,
-                worldConfig.lich_tower.doNaturalSpawn, new LichTowerPopulator());
-
-        if (WorldEdit.isReady() && !worldConfig.custom_dungeons.isEmpty()) {
-            addSetting(settings, populators, CUSTOM, worldConfig.custom_dungeon_weight,
-                    true, new CustomDungeonPopulator());
-        }
-
-        addSetting(settings, populators, CASTLE, worldConfig.castle_weight,
-                worldConfig.castle.doNaturalSpawn, new CastlePopulator());
-
+        List<DungeonSpawnSetting> settings = createSettings(worldConfig, populators);
         List<DungeonSpawnOption> options = DungeonSpawnOptionsFactory.create(settings);
 
         Optional<DungeonSpawnDecision> decision = DungeonSpawnPlanner.plan(
@@ -146,14 +120,16 @@ public class DungeonPopulator extends BlockPopulator {
             IPopulator populator
     ) {
         settings.add(new DungeonSpawnSetting(id, enabled, weight, populator.getDungeonConstant()));
-        if (enabled) {
+        if (enabled && populators != null) {
             populators.put(id, populator);
         }
     }
 
-    private static List<DungeonSpawnSetting> createSettings(SimpleWorldConfig swc) {
+    private static List<DungeonSpawnSetting> createSettings(
+            SimpleWorldConfig swc,
+            Map<String, IPopulator> populators
+    ) {
         List<DungeonSpawnSetting> settings = new ArrayList<>();
-        Map<String, IPopulator> unused = new HashMap<>();
 
         addSetting(settings, unused, ROGUELIKE, swc.roguelike_weight,
                 swc.roguelike.doNaturalSpawn, new RoguelikePopulator());
@@ -182,6 +158,6 @@ public class DungeonPopulator extends BlockPopulator {
     }
 
     public static boolean isDungeonEnabled(SimpleWorldConfig swc) {
-        return DungeonSpawnOptionsFactory.hasEnabledGenerator(createSettings(swc));
+        return DungeonSpawnOptionsFactory.hasEnabledGenerator(createSettings(swc, null));
     }
 }
