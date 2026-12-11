@@ -102,6 +102,49 @@ class IntegrationManagerTest {
     }
 
     @Test
+    void retriesProviderWhenOptionalDependencyBecomesAvailable() {
+        IntegrationManager manager = new IntegrationManager();
+        List<String> calls = new ArrayList<>();
+        boolean[] available = {false};
+
+        IntegrationProvider provider = new IntegrationProvider() {
+            @Override
+            public String id() {
+                return "otd:late-dependency";
+            }
+
+            @Override
+            public boolean isAvailable(IntegrationContext context) {
+                return available[0];
+            }
+
+            @Override
+            public void enable(IntegrationContext context) {
+                calls.add("enable:otd:late-dependency");
+            }
+
+            @Override
+            public void disable() {
+                calls.add("disable:otd:late-dependency");
+            }
+        };
+
+        manager.register(provider);
+        List<IntegrationStatus> startup = manager.enableAvailable(context());
+        assertEquals(IntegrationStatus.State.NOT_AVAILABLE, startup.getFirst().state());
+        assertTrue(calls.isEmpty());
+
+        available[0] = true;
+        List<IntegrationStatus> refreshed = manager.refreshAvailable();
+
+        assertEquals(1, refreshed.size());
+        assertEquals(IntegrationStatus.State.ENABLED, refreshed.getFirst().state());
+        assertEquals(List.of("enable:otd:late-dependency"), calls);
+        assertEquals(1, manager.activeCount());
+        manager.close();
+    }
+
+    @Test
     void unregisterDisablesActiveProviderImmediately() {
         IntegrationManager manager = new IntegrationManager();
         List<String> calls = new ArrayList<>();

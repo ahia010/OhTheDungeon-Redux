@@ -8,9 +8,11 @@ import io.github.ahia010.otd.api.integration.IntegrationStatus;
 import java.util.ArrayList;
 import java.util.Comparator;
 import java.util.LinkedHashMap;
+import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Map;
 import java.util.Objects;
+import java.util.Set;
 import java.util.logging.Level;
 
 /**
@@ -27,6 +29,7 @@ public final class IntegrationManager implements IntegrationRegistrar, AutoClose
     private final Map<String, IntegrationProvider> providers = new LinkedHashMap<>();
     private final List<IntegrationProvider> activeProviders = new ArrayList<>();
     private final List<IntegrationStatus> statuses = new ArrayList<>();
+    private final Set<String> unavailableProviderIds = new LinkedHashSet<>();
 
     private boolean activationStarted;
     private boolean closed;
@@ -60,6 +63,7 @@ public final class IntegrationManager implements IntegrationRegistrar, AutoClose
             throw new IllegalArgumentException("integrationId must not be blank");
         }
         IntegrationProvider provider = providers.remove(integrationId);
+        unavailableProviderIds.remove(integrationId);
         if (provider == null) {
             return;
         }
@@ -120,6 +124,29 @@ public final class IntegrationManager implements IntegrationRegistrar, AutoClose
         return List.copyOf(statuses);
     }
 
+    /**
+     * Retries providers that previously reported NOT_AVAILABLE. The Paper
+     * adapter calls this when another plugin becomes enabled.
+     *
+     * @return statuses created by this refresh attempt
+     */
+    public synchronized List<IntegrationStatus> refreshAvailable() {
+        if (closed || !activationStarted || context == null || unavailableProviderIds.isEmpty()) {
+            return List.of();
+        }
+
+        int initialStatusCount = statuses.size();
+        List<IntegrationProvider> candidates = unavailableProviderIds.stream()
+                .map(providers::get)
+                .filter(Objects::nonNull)
+                .toList();
+
+        for (IntegrationProvider provider : candidates) {
+            activateProvider(provider);
+        }
+        return List.copyOf(statuses.subList(initialStatusCount, statuses.size()));
+    }
+
     public synchronized List<IntegrationStatus> statuses() {
         return List.copyOf(statuses);
     }
@@ -158,6 +185,7 @@ public final class IntegrationManager implements IntegrationRegistrar, AutoClose
             }
         }
         activeProviders.clear();
+        unavailableProviderIds.clear();
         providers.clear();
     }
 
@@ -165,6 +193,7 @@ public final class IntegrationManager implements IntegrationRegistrar, AutoClose
         String id = provider.id();
         try {
             if (!provider.isAvailable(context)) {
+                unavailableProviderIds.add(id);
                 statuses.add(new IntegrationStatus(
                         id,
                         IntegrationStatus.State.NOT_AVAILABLE,
@@ -173,6 +202,7 @@ public final class IntegrationManager implements IntegrationRegistrar, AutoClose
                 return;
             }
 
+            unavailableProviderIds.remove(id);
             provider.enable(context);
             activeProviders.add(provider);
             statuses.add(new IntegrationStatus(
@@ -181,6 +211,7 @@ public final class IntegrationManager implements IntegrationRegistrar, AutoClose
                     "Enabled"
             ));
         } catch (Exception | LinkageError exception) {
+            unavailableProviderIds.remove(id);
             rollbackFailedProvider(provider, exception);
             statuses.add(new IntegrationStatus(
                     id,

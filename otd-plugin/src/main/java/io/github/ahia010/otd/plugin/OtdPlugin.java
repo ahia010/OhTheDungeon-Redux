@@ -8,6 +8,9 @@ import io.github.ahia010.otd.core.integration.IntegrationManager;
 import io.github.ahia010.otd.platform.paper.integration.PaperPluginLookup;
 import io.github.ahia010.otd.platform.paper.task.PaperTaskDispatcher;
 import io.github.ahia010.otd.platform.paper.task.PaperWorldTaskQueue;
+import org.bukkit.event.EventHandler;
+import org.bukkit.event.Listener;
+import org.bukkit.event.server.PluginEnableEvent;
 import org.bukkit.plugin.ServicePriority;
 import org.bukkit.plugin.java.JavaPlugin;
 
@@ -47,6 +50,16 @@ public final class OtdPlugin extends JavaPlugin {
                 this,
                 ServicePriority.Normal
         );
+
+        getServer().getPluginManager().registerEvents(new Listener() {
+            @EventHandler
+            public void onPluginEnable(PluginEnableEvent event) {
+                for (IntegrationStatus status : integrationManager.refreshAvailable()) {
+                    getLogger().info("Integration " + status.integrationId() + ": "
+                            + status.state() + " (" + status.detail() + ")");
+                }
+            }
+        }, this);
         getServer().getScheduler().runTask(this, () -> {
             try {
                 for (IntegrationStatus status : integrationManager.enableAvailable(integrationContext)) {

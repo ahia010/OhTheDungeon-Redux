@@ -61,8 +61,10 @@ public final class MythicMobsIntegrationPlugin extends JavaPlugin {
 
 If the adapter enables after OTD's startup activation, registration activates
 the provider immediately. If it registers before OTD's first-tick activation,
-the provider joins the startup batch. Unregistering an active provider invokes
-its `disable()` method immediately. It is safe to unregister an unknown id.
+the provider joins the startup batch. Providers that initially report
+`NOT_AVAILABLE` are retried when another server plugin becomes enabled.
+Unregistering an active provider invokes its `disable()` method immediately.
+It is safe to unregister an unknown id.
 
 ## Provider rules
 
