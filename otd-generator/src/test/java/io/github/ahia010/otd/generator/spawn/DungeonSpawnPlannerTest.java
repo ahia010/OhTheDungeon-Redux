@@ -65,7 +65,7 @@ class DungeonSpawnPlannerTest {
         assertEquals(-1, DungeonSpawnPlanner.effectiveDistance(0, 1));
         assertEquals(-1, DungeonSpawnPlanner.effectiveDistance(-2, 3));
         assertEquals(-1, DungeonSpawnPlanner.effectiveDistance(5, 0));
-        assertEquals(-1, DungeonSpawnPlanner.effectiveDistance(Integer.MAX_VALUE - 1, 3));
+        assertEquals(-1, DungeonSpawnPlanner.effectiveDistance(24, Integer.MAX_VALUE));
     }
 
     @Test
