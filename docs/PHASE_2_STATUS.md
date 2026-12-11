@@ -53,6 +53,9 @@ See [Legacy source inventory](audit/LEGACY_INVENTORY.md),
   classes. The Greymerk resolver now loads once through the existing
   `onEnable` initialization point; deprecated no-argument entry points remain
   as explicit compatibility wrappers.
+- Moved the legacy `Main` environment and filesystem initialization out of the
+  JavaPlugin constructor into the beginning of `onEnable`, and clear its static
+  plugin references after shutdown cleanup.
 - Inventoried legacy source families, GUI, NBT helpers and WorldConfig version
   steps.
 
