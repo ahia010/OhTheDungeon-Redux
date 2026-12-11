@@ -73,8 +73,9 @@ public final class BoundedTaskQueue implements AutoCloseable {
      * @return number of actions that began execution
      */
     public int drain() {
+        int processed = 0;
         int started = 0;
-        while (started < drainBudget) {
+        while (processed < drainBudget) {
             QueuedTask task;
             synchronized (lock) {
                 if (closed) {
@@ -86,6 +87,7 @@ public final class BoundedTaskQueue implements AutoCloseable {
             if (task == null) {
                 break;
             }
+            processed++;
             if (!task.begin()) {
                 continue;
             }
@@ -98,9 +100,9 @@ public final class BoundedTaskQueue implements AutoCloseable {
                 failed.incrementAndGet();
                 try {
                     errorHandler.accept(throwable);
-                } catch (Throwable handlerFailure) {
-                    // Do not let a faulty error handler stop the drain loop.
-                    failed.incrementAndGet();
+                } catch (Throwable ignored) {
+                    // Do not let a faulty error handler stop the drain loop or
+                    // count the same failed action twice.
                 }
             } finally {
                 task.finish();
