@@ -17,22 +17,24 @@ algorithm it invokes.
 | Custom dungeon | `SchematicLoader` with WorldEdit availability check | Optional WorldEdit adapter; preserve schematic selection rules |
 | Castle | `forge_sandbox.team.cqr.cqrepoured.BukkitCastleGenerator` | Preserve CQR castle logic and isolate Paper bridge |
 
-## Findings requiring targeted fixes
+## Defects found and corrected on the refactor branch
 
-1. `AetherPopulator.getBiomeExclusions()` currently returns
-   `swc.ant_man_dungeon.biomeExclusions`, not the Aether settings.
-2. `LichTowerPopulator.getBiomeExclusions()` also returns the Ant-Man
-   exclusions instead of the Lich Tower settings.
-3. `AntManPopulator.generateDungeon()` accepts a seeded `Random` argument
-   but passes `new Random()` to Dungeons2.
-4. `CastlePopulator.generateDungeon()` also accepts a seeded `Random` argument
-   but passes `new Random()` to CQR castle generation.
+1. `AetherPopulator.getBiomeExclusions()` read Ant-Man exclusions instead of
+   `swc.aether_dungeon.biomeExclusions`. Corrected to the Aether settings.
+2. `LichTowerPopulator.getBiomeExclusions()` read Ant-Man exclusions instead
+   of `swc.lich_tower.biomeExclusions`. Corrected to the Lich Tower settings.
+3. `AntManPopulator.generateDungeon()` accepted a chunk-seeded `Random`
+   argument but passed `new Random()` to Dungeons2. Corrected to pass the
+   supplied random source.
+4. `CastlePopulator.generateDungeon()` accepted a chunk-seeded `Random`
+   argument but passed `new Random()` to CQR castle generation. Corrected to
+   pass the supplied random source.
 
-The two biome-exclusion lookups appear to be wrong configuration routing. The
-two unseeded random sources make those generators non-repeatable from the
-chunk-populator seed. They are recorded here for explicit correction and
-characterization, rather than being silently folded into the spawn-planner
-migration.
+The first two corrections route exclusions to the settings belonging to the
+selected generator. The last two restore reproducible generation from the
+server-supplied chunk random stream; the underlying Dungeons2 and CQR algorithms
+are otherwise unchanged. Maven CI must pass after these changes; there are not
+yet isolated Bukkit-level behavioral tests for these four wrapper methods.
 
 ## Migration boundaries
 
