@@ -123,7 +123,7 @@ public final class PaperYamlConfigRepository implements ConfigRepository {
     }
 
     private Path resolveLegacyWorldFile(String worldName) {
-        String safeName = worldName.replaceAll("[^a-zA-Z0-9_\\\\-.]", "_");
+        String safeName = worldName.replaceAll("[^a-zA-Z0-9_\\-.]", "_");
         if (safeName.isBlank() || ".".equals(safeName) || "..".equals(safeName)) {
             safeName = "world";
         }
