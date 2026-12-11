@@ -11,6 +11,7 @@
 - `otd.nms` compatibility-helper classes: 11
 
 See [Legacy source inventory](audit/LEGACY_INVENTORY.md),
+[Populator migration map](audit/POPULATOR_AUDIT.md),
 [WorldConfig migration history](audit/WORLDCONFIG_VERSION_HISTORY.md) and
 [Generator characterization plan](testing/GENERATION_CHARACTERIZATION.md).
 
@@ -51,6 +52,9 @@ See [Legacy source inventory](audit/LEGACY_INVENTORY.md),
   biome checks and Bukkit world/chunk interactions. The pure selection and
   spacing calculation has now been extracted; config access, biome validation
   and actual generator invocation still remain in the legacy populator.
+- Aether and Lich Tower currently read Ant-Man biome exclusions; Ant-Man and
+  Castle ignore the provided seeded Random and create fresh Random instances.
+  These findings are recorded in the populator audit and require targeted fixes.
 - The legacy `WorldConfig` default version is 14 while the visible updater
   has steps only through 13; the 11→12 transition is inside the world map loop.
 
