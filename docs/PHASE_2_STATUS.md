@@ -32,6 +32,12 @@ See [Legacy source inventory](audit/LEGACY_INVENTORY.md),
   populator now builds this configuration once per chunk and retains Bukkit
   biome checks and generator invocation at the platform boundary.
 - Added a versioned, forward-only configuration migration registry and tests.
+- Added a platform-neutral ConfigRepository boundary and ConfigService. The service
+  persists an upgraded immutable snapshot only after every migration succeeds;
+  tests verify missing-step failure leaves the original snapshot untouched.
+- Added a thread-safe in-memory repository for service tests and documented the
+  legacy YAML/SQLite/JSON precedence and safe migration requirements in
+  docs/CONFIGURATION_ARCHITECTURE.md.
 - Added an optional integration SPI with plugin lookup, provider registration,
   availability checks, late registration, immediate unregister/disable,
   retry after another plugin becomes enabled, failure isolation and
@@ -94,7 +100,7 @@ See [Legacy source inventory](audit/LEGACY_INVENTORY.md),
 1. Add characterization fixtures for legacy world config versions 0–13.
 2. Move config lookup and biome validation behind Paper platform adapters.
 3. Extract each generator's pure room/layout planning from its world mutation.
-4. Introduce a snapshot-based config repository before porting YAML persistence.
+4. Implement the YAML-backed ConfigRepository adapter with validation and atomic promotion; retain legacy WorldConfig as the compatibility model until fixture parity is proven.
 5. Move plugin lifecycle and static global access into explicit services.
 6. Implement concrete MythicMobs/Oraxen/CraftEngine/WorldGuard/economy adapters against the new SPI.
 7. Migrate GUI screens without changing existing workflows.
