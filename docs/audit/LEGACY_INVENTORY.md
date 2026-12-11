@@ -1,0 +1,129 @@
+# Legacy source inventory
+
+Audit baseline: Fork `ahia010/OhTheDungeon-Redux`, branch baseline commit
+`3298924e05d275d83374ad86a7a14ef1ee4255d8` (the source tree inherited from
+upstream `main`). Counts below are derived from the recursive Git tree, not
+from a local build.
+
+## Repository size
+
+| Area | Count |
+| --- | ---: |
+| Java source files under `src/main/java` | 1,166 |
+| `forge_sandbox` Java files | 747 |
+| `otd` Java files | 419 |
+| Resource files under `src/main/resources` | 64 |
+| GUI classes under `otd/gui` | 37 |
+| Compatibility helpers under `otd/nms` | 11 |
+
+Resource file extensions in the audited tree: 41 JSON, 17 CFG, 3 JS, 2 TXT and
+1 YAML. This inventory is a baseline; rerun it when upstream is merged.
+
+## Main source families
+
+| Source family | Java files | Intended destination |
+| --- | ---: | --- |
+| `forge_sandbox/greymerk` | 365 | `otd-generator` Roguelike family |
+| `forge_sandbox/com` | 124 | `otd-generator` Dungeons2 family and shared templates |
+| `forge_sandbox/team` | 99 | `otd-generator` CQR/castle family |
+| `forge_sandbox/twilightforest` | 83 | `otd-generator` tower/maze family |
+| `forge_sandbox/jaredbgreat` | 64 | `otd-generator` DLDungeons family |
+| `otd/addon` | 107 | instance/add-on services; split between dungeon and integration modules after dependency mapping |
+| `otd/lib` | 101 | classify each package; separate embedded libraries from OTD-owned utilities |
+| `otd/dungeon` | 60 | `otd-generator` for pure planning; `otd-platform-paper` for world mutation |
+| `otd/gui` | 37 | `otd-ui`, preserving current screens and permissions |
+| `otd/util` | 27 | split into API, core, generator or platform utilities by dependency direction |
+| `otd/config` | 15 | `otd-config` and storage adapters |
+| `otd/populator` | 12 | generator planning plus Paper block-populator bridge |
+| `otd/nms` | 11 | compatibility audit; migrate only necessary version-specific behavior into platform adapters |
+| `otd/world` | 10 | Paper world/chunk adapters and world-gen lifecycle |
+| `otd/integration` | 8 | optional integration modules |
+| `otd/commands` | 7 | plugin/bootstrap command layer |
+| `otd/script` | 7 | optional scripting capability; isolate engine and execution permissions |
+| `otd/api` | 4 | review and consolidate into the new public `otd-api` |
+
+## Largest source files
+
+These files are migration hotspots because they combine substantial behavior in
+single compilation units. File size alone is not a reason to rewrite them.
+
+| File | Bytes |
+| --- | ---: |
+| `forge_sandbox/com/someguyssoftware/dungeons2/builder/LevelBuilder.java` | 107,307 |
+| `forge_sandbox/twilightforest/structures/darktower/ComponentTFDarkTowerMain.java` | 69,167 |
+| `forge_sandbox/twilightforest/structures/lichtower/ComponentTFTowerWing.java` | 67,698 |
+| `otd/util/I18n.java` | 50,728 |
+| `forge_sandbox/twilightforest/structures/darktower/ComponentTFDarkTowerWing.java` | 47,638 |
+| `forge_sandbox/team/cqr/cqrepoured/world/structure/generation/generators/castleparts/CastleRoomSelector.java` | 46,965 |
+| `forge_sandbox/com/someguyssoftware/dungeons2/builder/DungeonBuilderTopDown.java` | 41,271 |
+| `otd/gui/WorldEditor.java` | 25,426 |
+
+## Startup and lifecycle findings
+
+### `otd.Main`
+
+- Holds static plugin references (`instance`, `main`, `mainInstance`) and a
+  static `disabled` flag.
+- Performs version checks, compatibility initialization, directory creation
+  and backup-directory initialization in the plugin constructor.
+- `onEnable` combines configuration loading, translation and theme loading,
+  GUI listener registration, command registration, metrics, integrations,
+  asynchronous dungeon initialization and delayed startup tasks.
+- Registers many GUI singleton instances directly from the composition root.
+- `onDisable` currently focuses on cancelling the world-config async saver,
+  closing world config and setting the static disabled flag. All other owned
+  resources need an explicit lifecycle audit.
+
+### `otd.config.WorldConfig`
+
+- Exposes static storage/configuration references and a static world-config
+  singleton.
+- Contains an async saver that schedules work through the Bukkit scheduler.
+- Must be split into configuration model, persistence implementation and
+  scheduler-owned save service. File I/O can be asynchronous, but Bukkit state
+  must be captured on the correct server thread before serialization.
+
+### `otd.lib.async.AsyncRoguelikeDungeon`
+
+- Has a static path initialized from `Main.instance`.
+- Performs resolver initialization from a static initializer and touches the
+  filesystem while the class is being initialized.
+- This must become an explicitly constructed service initialized after the
+  plugin data folder and dependency graph are ready.
+
+### Generation and world access
+
+- `otd.populator.DungeonPopulator` selects between the configured built-in
+  dungeon populators and optional custom-dungeon generation.
+- Its generation path uses Bukkit world/chunk data. Separate deterministic
+  layout planning from block/chunk/entity mutations before moving any section
+  to asynchronous execution.
+- The legacy `AsyncRoguelikeDungeon` is a mixed planning/world-edit path;
+  audit each task and callback rather than treating the entire class as safe
+  for asynchronous execution.
+
+## Compatibility layer findings
+
+The `otd.nms` package contains 11 classes and is reached through the static
+`otd.MultiVersion` facade. The package name alone does not prove that every
+class directly imports Minecraft internals: for example, the inspected
+`GetItem` implementation uses the third-party NBT-API. Each class must be
+classified by its actual imports and runtime behavior before it is moved.
+
+## External dependency inventory
+
+The legacy Maven build declares APIs/libraries for Paper, Vault, NBT-API,
+PlaceholderAPI, MythicMobs, Eco/EcoMobs, WorldEdit, PaperLib, Nashorn, bStats,
+BlueMap and Squaremap. Several are optional integrations and must not become
+transitive compile/runtime dependencies of `otd-core`.
+
+## Preservation requirements
+
+- Preserve the upstream license headers and provenance of imported generator
+  families when files are moved or split.
+- Do not delete old source files until the new implementation passes
+  characterization tests and all call sites have been migrated.
+- Do not change persisted configuration keys or data formats without a
+  versioned migration path.
+- Do not replace the current plugin artifact until command, GUI, generator,
+  configuration and integration parity is verified.
