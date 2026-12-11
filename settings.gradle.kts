@@ -1,0 +1,17 @@
+rootProject.name = "OhTheDungeon-Redux"
+
+include(
+    ":otd-api",
+    ":otd-core",
+    ":otd-generator",
+    ":otd-platform-paper",
+    ":otd-ui",
+    ":otd-plugin",
+    ":otd-integrations",
+    ":otd-integrations:mythicmobs",
+    ":otd-integrations:oraxen",
+    ":otd-integrations:craftengine",
+    ":otd-integrations:worldguard",
+    ":otd-integrations:economy",
+    ":otd-integrations:placeholderapi"
+)
