@@ -93,11 +93,20 @@ single compilation units. File size alone is not a reason to rewrite them.
 
 ### `otd.lib.async.AsyncRoguelikeDungeon`
 
-- Has a static path initialized from `Main.instance`.
-- Performs resolver initialization from a static initializer and touches the
-  filesystem while the class is being initialized.
-- This must become an explicitly constructed service initialized after the
-  plugin data folder and dependency graph are ready.
+- The legacy class had a static settings path and a static initializer that
+  read JSON files as soon as the class was loaded.
+- It duplicated Greymerk `Dungeon.settingsResolver` initialization, although
+  the generation path actually uses the Greymerk resolver.
+- On this refactor branch, both static initializers were removed. The existing
+  `Main.onEnable()` call now initializes the settings explicitly after the
+  plugin data folder exists. Greymerk `Dungeon` owns the single resolver
+  loader; the old no-argument initializer remains only as a deprecated
+  compatibility wrapper.
+- Error-report path initialization now also occurs inside the explicit init
+  method rather than as a static field initializer.
+- The class still mixes pure layout work, scheduling and world editing. This
+  change only removes class-loading side effects; it does not make the entire
+  generation pipeline safe to run asynchronously.
 
 ### Generation and world access
 
