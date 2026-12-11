@@ -1,9 +1,17 @@
 package io.github.ahia010.otd.plugin;
 
+import io.github.ahia010.otd.api.integration.IntegrationContext;
+import io.github.ahia010.otd.api.integration.IntegrationRegistrar;
+import io.github.ahia010.otd.api.integration.IntegrationStatus;
 import io.github.ahia010.otd.core.DungeonRuntime;
+import io.github.ahia010.otd.core.integration.IntegrationManager;
+import io.github.ahia010.otd.platform.paper.integration.PaperPluginLookup;
 import io.github.ahia010.otd.platform.paper.task.PaperTaskDispatcher;
 import io.github.ahia010.otd.platform.paper.task.PaperWorldTaskQueue;
+import org.bukkit.plugin.ServicePriority;
 import org.bukkit.plugin.java.JavaPlugin;
+
+import java.util.logging.Level;
 
 /**
  * New plugin composition root. Feature parity is intentionally not claimed yet:
@@ -15,17 +23,51 @@ public final class OtdPlugin extends JavaPlugin {
     private DungeonRuntime runtime;
     private PaperTaskDispatcher taskDispatcher;
     private PaperWorldTaskQueue worldTaskQueue;
+    private IntegrationManager integrationManager;
 
     @Override
     public void onEnable() {
         runtime = new DungeonRuntime();
         taskDispatcher = new PaperTaskDispatcher(this);
         worldTaskQueue = new PaperWorldTaskQueue(this);
+
+        integrationManager = new IntegrationManager();
+        IntegrationContext integrationContext = new IntegrationContext(
+                getServer().getMinecraftVersion(),
+                getDataFolder().toPath(),
+                new PaperPluginLookup(getServer().getPluginManager()),
+                getLogger()
+        );
+
+        // Independent integration plugins register during their own onEnable.
+        // Delay activation until all plugins have had that opportunity.
+        getServer().getServicesManager().register(
+                IntegrationRegistrar.class,
+                integrationManager,
+                this,
+                ServicePriority.Normal
+        );
+        getServer().getScheduler().runTask(this, () -> {
+            try {
+                for (IntegrationStatus status : integrationManager.enableAvailable(integrationContext)) {
+                    getLogger().info("Integration " + status.integrationId() + ": "
+                            + status.state() + " (" + status.detail() + ")");
+                }
+            } catch (Exception exception) {
+                getLogger().log(Level.SEVERE, "Failed to start optional integrations", exception);
+            }
+        });
+
         getLogger().info("OTD architecture foundation enabled; legacy feature migration is in progress.");
     }
 
     @Override
     public void onDisable() {
+        if (integrationManager != null) {
+            integrationManager.close();
+        }
+        getServer().getServicesManager().unregisterAll(this);
+
         if (worldTaskQueue != null) {
             worldTaskQueue.close();
         }

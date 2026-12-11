@@ -12,16 +12,30 @@
 
 | Module | Responsibility |
 | --- | --- |
-| `otd-api` | Stable, platform-neutral contracts and immutable generation data |
-| `otd-core` | Runtime lifecycle, registries and bounded execution primitives; no Bukkit or third-party plugin imports |
+| `otd-api` | Stable, platform-neutral contracts, integration SPI and immutable generation data |
+| `otd-core` | Runtime lifecycle, registries, integration lifecycle and bounded execution primitives; no Bukkit or third-party plugin imports |
 | `otd-config` | Versioned config schemas, validation and migrations |
 | `otd-dungeon` | Dungeon domain state, instances, parties and progression |
 | `otd-generator` | Deterministic planning algorithms and migrated legacy generators |
 | `otd-loot` | Platform-neutral loot tables and reward calculations |
-| `otd-platform-paper` | Paper/Purpur world, scheduler, entity, block and tick-budgeted task adapters |
+| `otd-platform-paper` | Paper/Purpur world, scheduler, entity, block and plugin lookup adapters |
 | `otd-ui` | GUI model and UI flows; existing GUI is retained until migrated |
 | `otd-plugin` | Plugin composition root and distributable bootstrap |
-| `otd-integrations/*` | Optional integrations, each isolated from core |
+| `otd-integrations/*` | Optional integration providers, each isolated from core |
+
+## Optional integration SPI
+
+- OTD exposes `IntegrationRegistrar` using Bukkit's ServicesManager.
+- Independent adapter plugins can register an `IntegrationProvider` during their
+  own enable lifecycle; the OTD bootstrap activates providers one tick later so
+  optional adapters have time to register.
+- Providers must check their dependency with `PluginLookup` before resolving
+  third-party API classes.
+- Provider activation failures are isolated; other integrations and the dungeon
+  core continue loading.
+- Providers are disabled in reverse priority/activation order during shutdown.
+- The core and public SPI contain no imports from MythicMobs, Oraxen,
+  CraftEngine, WorldGuard, economy or placeholder plugins.
 
 ## Dependency rules
 
