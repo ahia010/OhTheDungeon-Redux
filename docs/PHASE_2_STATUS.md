@@ -38,6 +38,9 @@ See [Legacy source inventory](audit/LEGACY_INVENTORY.md),
 - Added a thread-safe in-memory repository for service tests and documented the
   legacy YAML/SQLite/JSON precedence and safe migration requirements in
   docs/CONFIGURATION_ARCHITECTURE.md.
+- Added a Paper YAML repository adapter with schema metadata, legacy world-file
+  lookup fallback, collision-resistant new filenames, temporary-file validation
+  and atomic promotion. The adapter is not yet connected to legacy startup.
 - Added an optional integration SPI with plugin lookup, provider registration,
   availability checks, late registration, immediate unregister/disable,
   retry after another plugin becomes enabled, failure isolation and
@@ -100,7 +103,7 @@ See [Legacy source inventory](audit/LEGACY_INVENTORY.md),
 1. Add characterization fixtures for legacy world config versions 0–13.
 2. Move config lookup and biome validation behind Paper platform adapters.
 3. Extract each generator's pure room/layout planning from its world mutation.
-4. Implement the YAML-backed ConfigRepository adapter with validation and atomic promotion; retain legacy WorldConfig as the compatibility model until fixture parity is proven.
+4. Add version 0–14 WorldConfig fixtures and prove migration parity before wiring PaperYamlConfigRepository into startup; retain legacy WorldConfig as the compatibility model until then.
 5. Move plugin lifecycle and static global access into explicit services.
 6. Implement concrete MythicMobs/Oraxen/CraftEngine/WorldGuard/economy adapters against the new SPI.
 7. Migrate GUI screens without changing existing workflows.
