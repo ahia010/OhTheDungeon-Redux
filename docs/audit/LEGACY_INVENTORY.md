@@ -81,9 +81,10 @@ single compilation units. File size alone is not a reason to rewrite them.
 - Contains an async saver that schedules work through the Bukkit scheduler.
 - The loader prefers existing YAML, then falls back to SQLite and legacy JSON;
   legacy files are moved to `old/` after migration.
-- The field default is version 14, while the inspected updater has explicit
-  transitions only through version 13. Its 11→12 version update is inside a
-  world-entry loop, so an empty world map does not advance.
+- Originally, the field default was version 14 while the updater had explicit
+  transitions only through version 13; its 11→12 update was inside the world
+  entry loop. Both defects are now corrected on this branch: 11→12 advances
+  even for an empty map, and a no-field-change 13→14 marker is persisted.
 - Corrected on this branch: YAML persistence now creates an immutable
   serialized snapshot on the server thread. Async workers only write captured
   YAML strings using atomic file replacement; they no longer traverse the live

@@ -29,8 +29,9 @@ See [Legacy source inventory](audit/LEGACY_INVENTORY.md),
 - Added a versioned, forward-only configuration migration registry and tests.
 - Added an optional integration SPI with plugin lookup, provider registration,
   availability checks, late registration, immediate unregister/disable,
-  failure isolation and reverse-order shutdown. The Paper bootstrap exposes
-  the registrar through Bukkit ServicesManager.
+  retry after another plugin becomes enabled, failure isolation and
+  reverse-order shutdown. The Paper bootstrap exposes the registrar through
+  Bukkit ServicesManager.
 - Added a Gradle architecture guard to `buildAll` that rejects Bukkit, NMS
   and selected third-party API imports from platform-neutral modules.
 - Added a bounded task queue with queue capacity, per-drain execution budget,
@@ -52,12 +53,13 @@ See [Legacy source inventory](audit/LEGACY_INVENTORY.md),
 
 ## CI status
 
-- JDK 25 / Gradle 9.9.4 build and tests passed on commits
-  `9ff671e9be0c827a7be3ca10f4b7e320e7924fb4` and earlier checkpoints.
-- The legacy Maven build passed on `9ff671e9be0c827a7be3ca10f4b7e320e7924fb4`,
-  including the shared spawn-planner source after the import correction.
-- The explicit Roguelike lifecycle change is awaiting fresh Gradle and Maven
-  validation on the latest branch head.
+- JDK 25 / Gradle 9.9.4 `buildAll` and all unit tests passed on
+  `ffe5d32651406248983cfb1b0ea08231f6b1cba2`, including the architecture
+  import guard and optional integration lifecycle tests.
+- The legacy Maven package build also passed on
+  `ffe5d32651406248983cfb1b0ea08231f6b1cba2`.
+- No live Paper/Purpur server acceptance test has been run yet; runtime
+  generation, GUI parity and optional adapter behavior still require it.
 
 ## Known migration risks
 
@@ -75,8 +77,9 @@ See [Legacy source inventory](audit/LEGACY_INVENTORY.md),
 - The populator audit records the Aether/Lich biome-exclusion and Ant-Man/Castle
   random-seed defects that were corrected on this branch. Bukkit-level tests for
   those wrapper methods remain to be added.
-- The legacy `WorldConfig` default version is 14 while the visible updater
-  has steps only through 13; the 11→12 transition is inside the world map loop.
+- The legacy `WorldConfig` still mutates its static model in place and has not
+  yet been migrated to the new versioned migration registry. The 11→12 empty-map
+  issue and missing 13→14 marker have been corrected in the legacy updater.
 
 ## Next migration targets
 
