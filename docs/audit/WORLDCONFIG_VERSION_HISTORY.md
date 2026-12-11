@@ -42,20 +42,22 @@ legacy files until the migrated YAML has been written and validated.
 After the version steps, the old code also ensures the dungeon-plot world config
 exists and clamps dungeon count to the range 1–30.
 
-## Risks found in the old updater
+## Risks found in the old updater and corrections
 
-1. The field default is `version = 14`, but the inspected `update()` method
-   contains explicit transitions only through version 13. There is no visible
-   13 → 14 transition in the current source.
-2. In the 11 → 12 block, `wc.version = 12` is inside the loop over world
-   entries. If the dictionary is empty, the version does not advance.
-3. The updater mutates the live static `WorldConfig.wc` object in place and
-   calls persistence from inside `update()`, making isolated tests difficult.
-4. The asynchronous saver calls `yamlStorage.saveAll(wc)` using the live
-   mutable config object. A consistent immutable snapshot should be captured
-   before asynchronous file serialization.
-5. YAML, SQLite and JSON migration paths need separate fixtures; the source
-   data formats are not interchangeable.
+1. The field default is `version = 14`, but the original `update()` method had
+   explicit transitions only through version 13. This branch now adds an
+   explicit no-field-change 13 → 14 schema marker and persists it.
+2. In the original 11 → 12 block, `wc.version = 12` was inside the loop over
+   world entries. An empty dictionary therefore never advanced. This branch
+   now advances to 12 after the loop, including when there are no world entries.
+3. The updater still mutates the live static `WorldConfig.wc` object in place;
+   replacing it with the new migration registry remains a later step.
+4. Corrected on this branch: YAML persistence captures immutable serialized
+   strings on the server thread and performs file writes asynchronously using
+   atomic per-file replacement. The final shutdown save is synchronous and
+   serialized behind any in-flight write.
+5. YAML, SQLite and JSON migration paths still need separate fixtures; the
+   source data formats are not interchangeable.
 
 ## Porting rules
 
