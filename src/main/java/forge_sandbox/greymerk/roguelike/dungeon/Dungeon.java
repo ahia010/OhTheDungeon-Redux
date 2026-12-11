@@ -50,7 +50,7 @@ public class Dungeon implements IDungeon {
 	 * It does not run from a static initializer, so loading this class before
 	 * the plugin has a data folder is safe.</p>
 	 */
-	public static void initResolver(Path pluginDataFolder) throws IOException {
+	public static void initResolver(Path pluginDataFolder) throws Exception {
 		Objects.requireNonNull(pluginDataFolder, "pluginDataFolder");
 
 		Path settingsDirectory = pluginDataFolder
@@ -92,7 +92,7 @@ public class Dungeon implements IDungeon {
 	 *             supplied by the composition root.
 	 */
 	@Deprecated
-	public static void initResolver() throws IOException {
+	public static void initResolver() throws Exception {
 		if (Main.instance == null) {
 			throw new IllegalStateException("Plugin is not available; call initResolver(Path) from onEnable");
 		}
