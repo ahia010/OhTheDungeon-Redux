@@ -26,6 +26,11 @@ See [Legacy source inventory](audit/LEGACY_INVENTORY.md),
 - Extracted the weighted generator choice and chunk-spacing calculation from
   `DungeonPopulator` into the pure `DungeonSpawnPlanner`. Its tests compare
   against the legacy algorithm across 500 seeds and multiple chunk coordinates.
+- Extracted enabled-generator filtering and immutable spawn-option construction
+  into `DungeonSpawnOptionsFactory`; tests preserve the distinction between an
+  enabled generator and a positive weighted-selection value. The legacy
+  populator now builds this configuration once per chunk and retains Bukkit
+  biome checks and generator invocation at the platform boundary.
 - Added a versioned, forward-only configuration migration registry and tests.
 - Added an optional integration SPI with plugin lookup, provider registration,
   availability checks, late registration, immediate unregister/disable,
