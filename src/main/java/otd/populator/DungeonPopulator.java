@@ -75,12 +75,11 @@ public class DungeonPopulator extends BlockPopulator {
         }
 
         SimpleWorldConfig worldConfig = WorldConfig.wc.dict.get(worldName);
-        if (!isDungeonEnabled(worldConfig)) {
-            return;
-        }
-
         Map<String, IPopulator> populators = new HashMap<>();
         List<DungeonSpawnSetting> settings = createSettings(worldConfig, populators);
+        if (!DungeonSpawnOptionsFactory.hasEnabledGenerator(settings)) {
+            return;
+        }
         List<DungeonSpawnOption> options = DungeonSpawnOptionsFactory.create(settings);
 
         Optional<DungeonSpawnDecision> decision = DungeonSpawnPlanner.plan(
