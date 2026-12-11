@@ -28,9 +28,11 @@ See [Legacy source inventory](audit/LEGACY_INVENTORY.md),
   against the legacy algorithm across 500 seeds and multiple chunk coordinates.
 - Added a versioned, forward-only configuration migration registry and tests.
 - Added an optional integration SPI with plugin lookup, provider registration,
-  availability checks, failure isolation and reverse-order shutdown. The Paper
-  bootstrap exposes the registrar through Bukkit ServicesManager and activates
-  registered providers after other plugins have had an enable opportunity.
+  availability checks, late registration, immediate unregister/disable,
+  failure isolation and reverse-order shutdown. The Paper bootstrap exposes
+  the registrar through Bukkit ServicesManager.
+- Added a Gradle architecture guard to `buildAll` that rejects Bukkit, NMS
+  and selected third-party API imports from platform-neutral modules.
 - Added a bounded task queue with queue capacity, per-drain execution budget,
   cancellation, shutdown cleanup and exception isolation. Paper schedules one
   queue drain per tick.

@@ -47,6 +47,7 @@
 6. GUI behavior is retained during migration; UI implementation must depend on OTD contracts rather than plugin entry-point globals.
 7. Configuration migrations must be explicit, versioned and safe to run more than once.
 8. World mutation work must use a bounded queue with an explicit per-tick execution budget. Queue saturation must reject or defer work visibly rather than grow memory without limit.
+9. Gradle `buildAll` runs `verifyArchitecture` to prevent platform and optional-plugin imports from entering platform-neutral modules.
 
 ## Migration strategy
 
