@@ -5,7 +5,10 @@ plugins {
 dependencies {
     implementation(project(":otd-api"))
     implementation(project(":otd-core"))
+    implementation(project(":otd-config"))
+    implementation(project(":otd-dungeon"))
     implementation(project(":otd-generator"))
+    implementation(project(":otd-loot"))
     implementation(project(":otd-platform-paper"))
     implementation(project(":otd-ui"))
     compileOnly("io.papermc.paper:paper-api:${rootProject.property("paperApiVersion")}")
