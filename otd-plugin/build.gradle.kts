@@ -26,6 +26,19 @@ tasks.jar {
     archiveBaseName.set("OhTheDungeon-Redux")
     duplicatesStrategy = DuplicatesStrategy.EXCLUDE
 
+    // Explicit dependencies are required because the module jars are expanded
+    // into one plugin jar below.
+    dependsOn(
+        project(":otd-api").tasks.named("jar"),
+        project(":otd-core").tasks.named("jar"),
+        project(":otd-config").tasks.named("jar"),
+        project(":otd-dungeon").tasks.named("jar"),
+        project(":otd-generator").tasks.named("jar"),
+        project(":otd-loot").tasks.named("jar"),
+        project(":otd-platform-paper").tasks.named("jar"),
+        project(":otd-ui").tasks.named("jar")
+    )
+
     // Bundle OTD project modules; Paper API remains provided by the server.
     from({
         configurations.runtimeClasspath.get()
