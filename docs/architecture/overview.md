@@ -14,7 +14,10 @@
 | --- | --- |
 | `otd-api` | Stable, platform-neutral contracts and immutable generation data |
 | `otd-core` | Runtime lifecycle and registries; no Bukkit or third-party plugin imports |
+| `otd-config` | Versioned config schemas, validation and migrations |
+| `otd-dungeon` | Dungeon domain state, instances, parties and progression |
 | `otd-generator` | Deterministic planning algorithms and migrated legacy generators |
+| `otd-loot` | Platform-neutral loot tables and reward calculations |
 | `otd-platform-paper` | Paper/Purpur world, scheduler, entity and block adapters |
 | `otd-ui` | GUI model and UI flows; existing GUI is retained until migrated |
 | `otd-plugin` | Plugin composition root and distributable bootstrap |
@@ -28,9 +31,10 @@
 4. Optional integrations must be detected and loaded independently. Their absence must not prevent the core plugin from starting.
 5. Plugin-owned tasks and listeners must have an explicit lifecycle owner and be cancelled/released on disable.
 6. GUI behavior is retained during migration; UI implementation must depend on OTD contracts rather than plugin entry-point globals.
+7. Configuration migrations must be explicit, versioned and safe to run more than once.
 
 ## Migration strategy
 
-The old Maven project and the original `src/` tree are intentionally untouched in the foundation commit. The new Gradle modules establish the destination architecture. Legacy algorithms, GUI behavior, commands and configuration will move in small, testable slices. Do not delete legacy classes merely because their destination module now exists.
+The old Maven project and the original `src/` tree are intentionally untouched in the foundation branch. The new Gradle modules establish the destination architecture. Legacy algorithms, GUI behavior, commands and configuration will move in small, testable slices. Do not delete legacy classes merely because their destination module now exists.
 
 The Gradle `:otd-plugin:jar` task currently packages the new bootstrap and OTD modules. It is a foundation artifact, not yet a feature-complete replacement for the existing Maven-built plugin. Do not deploy it as a replacement until the migration acceptance checks pass.
