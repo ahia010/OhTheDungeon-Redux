@@ -32,9 +32,9 @@ import otd.Main;
 import otd.MultiVersion;
 import otd.config.SimpleWorldConfig;
 import otd.config.WorldConfig;
-import otd.generator.spawn.DungeonSpawnDecision;
-import otd.generator.spawn.DungeonSpawnOption;
-import otd.generator.spawn.DungeonSpawnPlanner;
+import io.github.ahia010.otd.generator.spawn.DungeonSpawnDecision;
+import io.github.ahia010.otd.generator.spawn.DungeonSpawnOption;
+import io.github.ahia010.otd.generator.spawn.DungeonSpawnPlanner;
 import otd.integration.WorldEdit;
 import otd.lib.DungeonWorldManager;
 
