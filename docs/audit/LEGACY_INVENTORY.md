@@ -105,10 +105,13 @@ single compilation units. File size alone is not a reason to rewrite them.
 ## Compatibility layer findings
 
 The `otd.nms` package contains 11 classes and is reached through the static
-`otd.MultiVersion` facade. The package name alone does not prove that every
-class directly imports Minecraft internals: for example, the inspected
-`GetItem` implementation uses the third-party NBT-API. Each class must be
-classified by its actual imports and runtime behavior before it is moved.
+`otd.MultiVersion` facade. An import-level review of all 11 files found no
+active `net.minecraft` or `org.bukkit.craftbukkit` imports. Most of the helpers
+use the third-party NBT-API and Bukkit spawner/block types. `Get.java` contains
+only commented-out CraftBukkit 1.20 R4 examples. The correct migration target
+is therefore a Paper platform NBT/spawner compatibility adapter, not a bulk
+NMS rewrite. Keep NBT-API isolated there until its behavior has been replaced
+or its runtime dependency has been deliberately retained.
 
 ## External dependency inventory
 
