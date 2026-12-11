@@ -37,7 +37,7 @@ public class LichTowerPopulator extends IPopulator {
 	@Override
 	public Set<String> getBiomeExclusions(World world) {
 		SimpleWorldConfig swc = WorldConfig.wc.dict.get(world.getName());
-		return swc.ant_man_dungeon.biomeExclusions;
+		return swc.lich_tower.biomeExclusions;
 	}
 
 	@Override
