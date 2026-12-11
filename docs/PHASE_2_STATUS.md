@@ -33,6 +33,8 @@ See [Legacy source inventory](audit/LEGACY_INVENTORY.md),
 - Changed legacy YAML persistence to capture immutable serialized snapshots on
   the server thread, write strings asynchronously with atomic file replacement,
   skip stale queued revisions and synchronously flush the latest state at shutdown.
+- Fixed the 11→12 WorldConfig migration so an empty world map still advances,
+  and added an explicit no-field-change 13→14 schema marker.
 - Fixed Aether/Lich biome exclusions reading Ant-Man settings and restored
   chunk-seeded Random propagation in Ant-Man and Castle wrappers.
 - Removed static filesystem initialization from both Roguelike settings
