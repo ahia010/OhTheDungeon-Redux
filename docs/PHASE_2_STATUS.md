@@ -27,6 +27,10 @@ See [Legacy source inventory](audit/LEGACY_INVENTORY.md),
   `DungeonPopulator` into the pure `DungeonSpawnPlanner`. Its tests compare
   against the legacy algorithm across 500 seeds and multiple chunk coordinates.
 - Added a versioned, forward-only configuration migration registry and tests.
+- Added an optional integration SPI with plugin lookup, provider registration,
+  availability checks, failure isolation and reverse-order shutdown. The Paper
+  bootstrap exposes the registrar through Bukkit ServicesManager and activates
+  registered providers after other plugins have had an enable opportunity.
 - Added a bounded task queue with queue capacity, per-drain execution budget,
   cancellation, shutdown cleanup and exception isolation. Paper schedules one
   queue drain per tick.
@@ -79,4 +83,5 @@ See [Legacy source inventory](audit/LEGACY_INVENTORY.md),
 3. Extract each generator's pure room/layout planning from its world mutation.
 4. Introduce a snapshot-based config repository before porting YAML persistence.
 5. Move plugin lifecycle and static global access into explicit services.
-6. Migrate GUI screens without changing existing workflows.
+6. Implement concrete MythicMobs/Oraxen/CraftEngine/WorldGuard/economy adapters against the new SPI.
+7. Migrate GUI screens without changing existing workflows.
