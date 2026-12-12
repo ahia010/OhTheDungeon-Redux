@@ -16,7 +16,7 @@ import java.util.function.Consumer;
 /**
  * BattleTower 刷怪笼的 Paper 持久化标记实现。
  *
- * <p>复用旧版 SpawnerDecryAPI 的 decry、ohthedungeon、BattleTower 和 lightrule
+ * <p>复用旧版 SpawnerDecryAPI 的 decry、ohthedungeon、battletower 和 lightrule
  * 命名键。拒绝概率使用独立随机源，不消耗地牢生成 Random。lightrule 标记与具体版本
  * 光照更新实现分开：标记始终按旧版版本能力写入，更新回调由可选适配器注入。</p>
  */
@@ -51,7 +51,7 @@ public final class PaperBattleTowerSpawnerMarker implements BattleTowerSpawnerMa
         this.lightRuleUpdater = lightRuleUpdater;
         this.decryKey = new NamespacedKey(plugin, "decry");
         this.otdKey = new NamespacedKey(plugin, "ohthedungeon");
-        this.dungeonTypeKey = new NamespacedKey(plugin, "BattleTower");
+        this.dungeonTypeKey = new NamespacedKey(plugin, "battletower");
         this.lightRuleKey = new NamespacedKey(plugin, "lightrule");
     }
 
