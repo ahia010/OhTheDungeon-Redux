@@ -286,6 +286,10 @@ val verifyPluginAssembly = tasks.register("verifyPluginAssembly") {
             "META-INF/otd/modules/otd-loot.properties",
             "io/github/ahia010/otd/platform/paper/task/PaperTaskDispatcher.class",
             "io/github/ahia010/otd/platform/paper/world/PaperBattleTowerExecutionService.class",
+            "io/github/ahia010/otd/platform/paper/spawner/PaperBattleTowerSpawnerLightRuleUpdater.class",
+            "io/github/ahia010/otd/plugin/compatibility/PaperBattleTowerChestEventBridge.class",
+            "otd/api/event/ChestEvent.class",
+            "otd/world/DungeonType.class",
             "META-INF/otd/modules/otd-generator-paper.properties",
             "META-INF/otd/modules/otd-ui.properties"
         )

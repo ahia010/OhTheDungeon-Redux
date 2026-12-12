@@ -21,3 +21,8 @@ BattleTower 等 OTD 生成器的 Paper/Purpur 执行适配模块。
 自然生成分发服务、生成器注册表与 BattleTower 执行服务由 Bukkit ServicesManager 暴露；插件组合根还会注册 `PaperNaturalDungeonChunkListener`，接管新插件运行时的区块自然生成入口。选择器完整复用旧版权重顺序、Roguelike 间距倍率、世界间距和生物群系排除时点；当前只有 BattleTower 已注册新执行器，其他候选会以 `UNHANDLED` 状态返回，调用方必须转交旧执行器或对应的迁移模块，不得忽略。注册表由插件组合根创建，并在关闭时清空。
 
 Java 包根暂沿用 `io.github.ahia010.otd.platform.paper`，以便与已有 Paper 适配 API 保持一致。
+
+## BattleTower 刷怪笼光照规则
+- `PaperBattleTowerSpawnerLightRuleUpdater` 使用 Paper 的 `SpawnRule` / `SpawnerEntry` API 复刻旧版 `lightrule` 行为，不再依赖 NBT API 或 NMS。
+- 规则将天空光照与方块光照允许范围都设为 0–15，并同时更新当前生成实体和所有候选实体。
+- 更新候选实体时保留原权重、实体快照与装备数据；执行仍由刷怪笼标记器延迟一个 tick 后在主线程完成。

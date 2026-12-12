@@ -5,6 +5,8 @@ import io.github.ahia010.otd.api.config.ConfigurationService;
 import io.github.ahia010.otd.platform.paper.block.PaperBattleTowerBlockExecutor;
 import io.github.ahia010.otd.platform.paper.block.PaperBattleTowerHoleExecutor;
 import io.github.ahia010.otd.platform.paper.event.PaperBattleTowerChestEventPublisher;
+import io.github.ahia010.otd.platform.paper.spawner.PaperBattleTowerSpawnerLightRuleUpdater;
+import io.github.ahia010.otd.plugin.compatibility.PaperBattleTowerChestEventBridge;
 import io.github.ahia010.otd.platform.paper.world.PaperBattleTowerGenerationService;
 import io.github.ahia010.otd.platform.paper.world.PaperNaturalDungeonSpawnService;
 import io.github.ahia010.otd.platform.paper.world.DefaultPaperNaturalDungeonGeneratorRegistry;
@@ -90,11 +92,15 @@ public final class OtdPlugin extends JavaPlugin {
 
         // 组装 BattleTower Paper 执行链，并通过 Bukkit 服务注册表向自然生成调度器公开调用入口。
         BattleTowerSpawnerMarker spawnerMarker = new PaperBattleTowerSpawnerMarker(
-                this, battleTowerWorldSettings, new SplittableRandom(), true, null
+                this, battleTowerWorldSettings, new SplittableRandom(), true,
+                new PaperBattleTowerSpawnerLightRuleUpdater()
         );
         PaperBattleTowerChestExecutor chestExecutor = new PaperBattleTowerChestExecutor(
                 new PaperBattleTowerLootPopulator(battleTowerWorldSettings),
-                new PaperBattleTowerChestEventPublisher(getServer().getPluginManager())
+                new PaperBattleTowerChestEventBridge(
+                        new PaperBattleTowerChestEventPublisher(getServer().getPluginManager()),
+                        getServer().getPluginManager()
+                )
         );
         battleTowerExecutionService = new PaperBattleTowerExecutionService(
                 new PaperBattleTowerBlockExecutor(),
