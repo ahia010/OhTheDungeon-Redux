@@ -90,7 +90,7 @@ public class BattleTower {
 			for (BattleTowerBlockPlan.Operation operation : floorPlan.shellOperations()) {
 				applyBlockOperation(world, ix, builderHeight, kz, operation,
 						towerWallBlockMaterial, towerFloorBlockData, towerChosen.getStairBlockMaterial(),
-						floorPlan.floorAtStart());
+						floorPlan.floor().floorAtStart());
 			}
 
 			if (!floorPlan.reinforcementPositions().isEmpty()) {
