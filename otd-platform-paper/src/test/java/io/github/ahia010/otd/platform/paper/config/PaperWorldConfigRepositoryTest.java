@@ -54,7 +54,9 @@ class PaperWorldConfigRepositoryTest {
                 "世界-生存",
                 map("roguelike", map("lowerLimit", 42), "boss", "MythicMobs"),
                 "survival",
-                map("distance", 80)
+                map("distance", 80),
+                "survival.v2",
+                map("distance", 81)
         ));
 
         repository.save(source);
@@ -65,7 +67,7 @@ class PaperWorldConfigRepositoryTest {
 
         Path worlds = dataDirectory.resolve("worlds");
         try (var files = Files.walk(worlds)) {
-            assertEquals(2, files.filter(Files::isRegularFile)
+            assertEquals(3, files.filter(Files::isRegularFile)
                     .filter(path -> path.getFileName().toString().endsWith(".yml")).count());
         }
 
@@ -82,6 +84,7 @@ class PaperWorldConfigRepositoryTest {
 
         ConfigSnapshot loaded = repository.load(PaperWorldConfigRepository.CONFIG_ID).orElseThrow();
         assertEquals(14, loaded.version());
+        assertEquals(81, object(loaded.values(), "dict", "survival.v2").get("distance"));
         assertEquals(source.values(), loaded.values());
     }
 
