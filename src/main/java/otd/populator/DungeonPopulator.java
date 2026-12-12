@@ -38,6 +38,8 @@ import io.github.ahia010.otd.generator.spawn.DungeonSpawnOptionsFactory;
 import io.github.ahia010.otd.generator.spawn.DungeonSpawnPlanner;
 import io.github.ahia010.otd.generator.spawn.DungeonSpawnSetting;
 import io.github.ahia010.otd.generator.spawn.NaturalDungeonGeneratorCatalog;
+import io.github.ahia010.otd.generator.spawn.NaturalDungeonBiomePolicy;
+import io.github.ahia010.otd.generator.spawn.NaturalDungeonSpawnLocation;
 import io.github.ahia010.otd.generator.spawn.NaturalDungeonSpawnPreference;
 
 import static io.github.ahia010.otd.generator.spawn.NaturalDungeonGeneratorCatalog.AETHER;
@@ -103,9 +105,12 @@ public class DungeonPopulator extends BlockPopulator {
         }
 
         Set<String> biomeExclusions = selected.getBiomeExclusions(world);
-        int x = source.getX() * 16 + 7;
-        int z = source.getZ() * 16 + 7;
-        if (biomeExclusions.contains(MultiVersion.getBiome(world, x, z).toString())) {
+        NaturalDungeonSpawnLocation sample = NaturalDungeonSpawnLocation.fromChunk(
+                source.getX(),
+                source.getZ()
+        );
+        String biomeIdentifier = MultiVersion.getBiome(world, sample.blockX(), sample.blockZ()).toString();
+        if (NaturalDungeonBiomePolicy.isExcluded(biomeExclusions, biomeIdentifier)) {
             return;
         }
 
