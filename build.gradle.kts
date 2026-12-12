@@ -262,6 +262,8 @@ val verifyPluginAssembly = tasks.register("verifyPluginAssembly") {
             "io/github/ahia010/otd/api/generation/DungeonPlan.class",
             "io/github/ahia010/otd/core/DungeonRuntime.class",
             "io/github/ahia010/otd/config/ConfigService.class",
+            "io/github/ahia010/otd/config/module/ConfigModule.class",
+            "META-INF/otd/modules/otd-config.properties",
             "META-INF/otd/modules/otd-dungeon.properties",
             "io/github/ahia010/otd/generator/spawn/DungeonSpawnPlanner.class",
             "io/github/ahia010/otd/generator/registry/DungeonGeneratorRegistry.class",

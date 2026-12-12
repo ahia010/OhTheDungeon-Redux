@@ -5,7 +5,10 @@ import io.github.ahia010.otd.api.integration.IntegrationRegistrar;
 import io.github.ahia010.otd.api.integration.IntegrationStatus;
 import io.github.ahia010.otd.core.DungeonRuntime;
 import io.github.ahia010.otd.core.integration.IntegrationManager;
+import io.github.ahia010.otd.config.LegacyWorldConfigMigrations;
+import io.github.ahia010.otd.config.module.ConfigModule;
 import io.github.ahia010.otd.generator.module.GeneratorModule;
+import io.github.ahia010.otd.platform.paper.config.PaperWorldConfigRepository;
 import io.github.ahia010.otd.platform.paper.integration.PaperPluginLookup;
 import io.github.ahia010.otd.platform.paper.task.PaperTaskDispatcher;
 import io.github.ahia010.otd.platform.paper.task.PaperWorldTaskQueue;
@@ -35,6 +38,10 @@ public final class OtdPlugin extends JavaPlugin {
         taskDispatcher = new PaperTaskDispatcher(this);
         worldTaskQueue = new PaperWorldTaskQueue(this);
 
+        runtime.modules().register(new ConfigModule(
+                new PaperWorldConfigRepository(getDataFolder().toPath()),
+                LegacyWorldConfigMigrations.registry()
+        ));
         runtime.modules().register(new GeneratorModule());
         integrationManager = new IntegrationManager();
         runtime.modules().register(integrationManager);
