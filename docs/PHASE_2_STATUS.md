@@ -609,3 +609,11 @@ See [Legacy source inventory](audit/LEGACY_INVENTORY.md),
 - Preserved the original task array order, shared `Random` instance, per-stage retry index reset, level creation order, critical-chunk iteration order, dispatch delays, and the timing of each critical-node/`Later` snapshot (all snapshots are prepared before any delayed Bukkit task is scheduled).
 - The prepared result keeps the existing critical-set completion count, including the historical filtered-chunk behavior. No failure/cancellation or loot-trigger semantics were changed.
 - The extraction is validated through the existing Gradle and Maven CI pipelines; no live Paper/Purpur asynchronous-generation acceptance test has been run.
+
+### Roguelike async chunk-dispatch coordination — 2026-12-13
+
+- Added platform-neutral `RoguelikeChunkDispatchCoordinator` to execute delayed chunk dispatches through injected scheduler, async loader, commit callback and completion policy ports.
+- Added `RoguelikeChunkDispatchAdapter` as the Paper boundary for Bukkit delayed tasks, PaperLib chunk acquisition and the existing chunk commit adapter. `AsyncRoguelikeDungeon` now delegates the full dispatch callback loop.
+- Preserved input order and per-entry delay ticks, the active-generation check at scheduled execution time, and the exact successful callback order: load, commit, decrement completion, then trigger loot only on the final transition.
+- Deliberately preserved existing failure behavior: failed chunk futures and failed commits do not decrement completion; no automatic cancellation, retry, exceptional completion or loot-on-failure policy was introduced.
+- Added coordinator tests for scheduling order/delays, inactive generations, asynchronous loads, successful final completion, failed loads and failed commits. No live Paper/Purpur asynchronous-generation acceptance test has been run.

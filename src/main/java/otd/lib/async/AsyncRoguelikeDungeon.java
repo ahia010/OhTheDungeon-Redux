@@ -16,200 +16,166 @@
  */
 package otd.lib.async;
 
-import io.github.ahia010.otd.generator.roguelike.RoguelikeChunkDispatchPlanner;
-
-import java.io.IOException;
 import java.nio.file.Files;
 import java.nio.file.Path;
-import java.util.ArrayList;
-import java.util.List;
 import java.util.Random;
 import java.util.Set;
 import java.util.UUID;
 import java.util.logging.Level;
 
 import org.bukkit.Bukkit;
-import org.bukkit.Chunk;
 
 import forge_sandbox.greymerk.roguelike.dungeon.Dungeon;
-import forge_sandbox.greymerk.roguelike.dungeon.DungeonLevel;
-import forge_sandbox.greymerk.roguelike.dungeon.IDungeonLevel;
 import forge_sandbox.greymerk.roguelike.dungeon.settings.DungeonSettings;
 import forge_sandbox.greymerk.roguelike.dungeon.settings.ISettings;
-import forge_sandbox.greymerk.roguelike.dungeon.settings.LevelSettings;
 import forge_sandbox.greymerk.roguelike.dungeon.settings.SettingsResolver;
-import forge_sandbox.greymerk.roguelike.dungeon.tasks.DungeonTaskEncase;
-import forge_sandbox.greymerk.roguelike.dungeon.tasks.DungeonTaskFilters;
-import forge_sandbox.greymerk.roguelike.dungeon.tasks.DungeonTaskLayout;
-import forge_sandbox.greymerk.roguelike.dungeon.tasks.DungeonTaskLinks;
 import forge_sandbox.greymerk.roguelike.dungeon.tasks.DungeonTaskLoot;
-import forge_sandbox.greymerk.roguelike.dungeon.tasks.DungeonTaskRooms;
-import forge_sandbox.greymerk.roguelike.dungeon.tasks.DungeonTaskSegments;
-import forge_sandbox.greymerk.roguelike.dungeon.tasks.DungeonTaskTower;
-import forge_sandbox.greymerk.roguelike.dungeon.tasks.DungeonTaskTunnels;
-import forge_sandbox.greymerk.roguelike.dungeon.tasks.IDungeonTask;
 import forge_sandbox.greymerk.roguelike.treasure.ITreasureChest;
 import forge_sandbox.greymerk.roguelike.worldgen.Coord;
-import io.papermc.lib.PaperLib;
+import io.github.ahia010.otd.generator.roguelike.RoguelikeGenerationTracker;
+import io.github.ahia010.otd.generator.roguelike.RoguelikeTaskPipeline;
 import otd.Main;
 import otd.config.SimpleWorldConfig;
 import otd.config.WorldConfig;
-import otd.lib.ZoneWorld;
-import otd.lib.async.later.roguelike.Later;
-import io.github.ahia010.otd.generator.roguelike.RoguelikeGenerationTracker;
-import io.github.ahia010.otd.generator.roguelike.RoguelikeTaskPipeline;
 
 /**
- *
- * @author
+ * Compatibility entry point for asynchronous Greymerk Roguelike generation.
+ * Preparation, delayed dispatch and Bukkit chunk commits are delegated to
+ * focused components while legacy admission and loot behavior remain here.
  */
 public class AsyncRoguelikeDungeon {
-	/**
-	 * Compatibility alias for integrations that previously read this field.
-	 * The actual resolver is owned by Greymerk's Dungeon class.
-	 *
-	 * @deprecated Use {@link Dungeon#settingsResolver} after init().
-	 */
-	@Deprecated
-	public static SettingsResolver settingsResolver;
+    /**
+     * Compatibility alias for integrations that previously read this field.
+     * The actual resolver is owned by Greymerk's Dungeon class.
+     *
+     * @deprecated Use {@link Dungeon#settingsResolver} after init().
+     */
+    @Deprecated
+    public static SettingsResolver settingsResolver;
 
-	/**
-	 * Error-report path initialized during plugin enable, never during class loading.
-	 */
-	public static String errfile;
+    /**
+     * Error-report path initialized during plugin enable, never during class loading.
+     */
+    public static String errfile;
 
-	/**
-	 * Backwards-compatible explicit resolver initializer. The resolver is now
-	 * loaded once by the Greymerk Dungeon owner rather than duplicated here.
-	 */
-	@Deprecated
-	public static void initResolver() throws Exception {
-		if (Main.instance == null) {
-			throw new IllegalStateException("Plugin is not available; initialize from onEnable");
-		}
-		Dungeon.initResolver(Main.instance.getDataFolder().toPath());
-		settingsResolver = Dungeon.settingsResolver;
-	}
+    /**
+     * Backwards-compatible explicit resolver initializer. The resolver is now
+     * loaded once by the Greymerk Dungeon owner rather than duplicated here.
+     */
+    @Deprecated
+    public static void initResolver() throws Exception {
+        if (Main.instance == null) {
+            throw new IllegalStateException("Plugin is not available; initialize from onEnable");
+        }
+        Dungeon.initResolver(Main.instance.getDataFolder().toPath());
+        settingsResolver = Dungeon.settingsResolver;
+    }
 
-	private final static IDungeonTask[] TASKS = { new DungeonTaskLayout(), new DungeonTaskEncase(),
-			new DungeonTaskTunnels(), new DungeonTaskRooms(), new DungeonTaskSegments(), new DungeonTaskLinks(),
-			new DungeonTaskTower(), new DungeonTaskFilters(), };
+    private static final RoguelikeGenerationTracker GENERATIONS = new RoguelikeGenerationTracker();
 
-	private static final RoguelikeGenerationTracker GENERATIONS = new RoguelikeGenerationTracker();
+    public static boolean generateAsync(Random rand, AsyncWorldEditor editor, int x, int z) {
+        int offset = 0;
+        if (WorldConfig.wc.dict.containsKey(editor.getWorldName())) {
+            SimpleWorldConfig swc = WorldConfig.wc.dict.get(editor.getWorldName());
+            int sealevel = swc.worldParameter.sealevel;
 
-	public static boolean generateAsync(Random rand, AsyncWorldEditor editor, int x, int z) {
-		int offset = 0;
-		if (WorldConfig.wc.dict.containsKey(editor.getWorldName())) {
-			SimpleWorldConfig swc = WorldConfig.wc.dict.get(editor.getWorldName());
-			int sealevel = swc.worldParameter.sealevel;
+            offset = sealevel - AsyncWorldEditor.DEFAULT_SEALEVEL;
+        }
 
-			offset = sealevel - AsyncWorldEditor.DEFAULT_SEALEVEL;
-		}
+        if (offset != 0) {
+            editor.setVirtualGroundHeight(editor.getVirtualGroundHeight() - offset);
+        }
 
-		if (offset != 0) {
-			editor.setVirtualGroundHeight(editor.getVirtualGroundHeight() - offset);
-		}
+        return generateAsync(rand, editor, x, z, null, null, offset);
+    }
 
-		return generateAsync(rand, editor, x, z, null, null, offset);
-	}
+    public static boolean generateAsync(Random rand, AsyncWorldEditor editor, int x, int z,
+            Set<String> chunk_set, DungeonSettings theme, int sealevel_offset) {
+        if (Dungeon.settingsResolver == null) {
+            return false;
+        }
 
-	public static boolean generateAsync(Random rand, AsyncWorldEditor editor, int x, int z, Set<String> chunk_set,
-			DungeonSettings theme, int sealevel_offset) {
-		if (Dungeon.settingsResolver == null)
-			return false;
+        UUID id;
+        do {
+            id = UUID.randomUUID();
+        } while (GENERATIONS.contains(id));
+        UUID uuid = id;
 
-		UUID id;
-		do {
-			id = UUID.randomUUID();
-		} while (GENERATIONS.contains(id));
-		UUID uuid = id;
+        final int offset_y = sealevel_offset;
 
-		final int offset_y = sealevel_offset; // sum_y;
+        Coord location = new Coord(x, 0, z);
+        ISettings setting;
+        try {
+            if (theme == null) {
+                setting = Dungeon.settingsResolver.getSettings(editor, rand, location);
+            } else {
+                setting = Dungeon.settingsResolver.generateSettings(theme, editor, rand, location);
+            }
 
-		Coord location = new Coord(x, 0, z);
-		ISettings setting;
-		try {
-			if (theme == null)
-				setting = Dungeon.settingsResolver.getSettings(editor, rand, location);
-			else
-				setting = Dungeon.settingsResolver.generateSettings(theme, editor, rand, location);
+            if (setting == null) {
+                return false;
+            }
+            if (WorldConfig.wc.dict.containsKey(editor.getWorldName())) {
+                SimpleWorldConfig swc = WorldConfig.wc.dict.get(editor.getWorldName());
+                if (!swc.roguelike.builtinLoot) {
+                    ((DungeonSettings) setting).clearLootRule();
+                }
+            }
+        } catch (Exception e) {
+            return false;
+        }
 
-			if (setting == null)
-				return false;
-			if (WorldConfig.wc.dict.containsKey(editor.getWorldName())) {
-				SimpleWorldConfig swc = WorldConfig.wc.dict.get(editor.getWorldName());
-				if (!swc.roguelike.builtinLoot) {
-					((DungeonSettings) setting).clearLootRule();
-				}
-			}
-		} catch (Exception e) {
-			return false;
-		}
+        Coord start = new Coord(location.getX(), Dungeon.TOPLEVEL, location.getZ());
+        Dungeon dungeon = new Dungeon(editor);
+        dungeon.origin = start;
 
-		Coord start = new Coord(location.getX(), Dungeon.TOPLEVEL, location.getZ());
-		Dungeon dungeon = new Dungeon(editor);
-		dungeon.origin = start;
+        Bukkit.getScheduler().runTaskAsynchronously(Main.instance, () -> {
+            RoguelikeGenerationPreparation.PreparedGeneration prepared =
+                    RoguelikeGenerationPreparation.prepare(
+                            rand, editor, dungeon, setting, start, chunk_set);
+            GENERATIONS.register(uuid, prepared.expectedCompletionCount());
 
-		Bukkit.getScheduler().runTaskAsynchronously(otd.Main.instance, () -> {
-			RoguelikeGenerationPreparation.PreparedGeneration prepared =
-					RoguelikeGenerationPreparation.prepare(rand, editor, dungeon, setting, start, chunk_set);
-			GENERATIONS.register(uuid, prepared.expectedCompletionCount());
+            RoguelikeChunkDispatchAdapter.dispatch(
+                    uuid, prepared, editor, offset_y, GENERATIONS,
+                    () -> addLoot(editor, rand, dungeon, setting));
+        });
 
-			for (RoguelikeGenerationPreparation.PreparedChunk chunk : prepared.chunks()) {
-				RoguelikeChunkDispatchPlanner.ChunkDispatch dispatch = chunk.dispatch();
-				int chunkX = dispatch.chunkX();
-				int chunkZ = dispatch.chunkZ();
+        return true;
+    }
 
-				Bukkit.getScheduler().runTaskLater(otd.Main.instance, () -> {
-					if (!GENERATIONS.isActive(uuid))
-						return;
+    /**
+     * Initializes Roguelike settings after the plugin data directory is ready.
+     */
+    public static final boolean init() {
+        try {
+            if (Main.instance == null) {
+                throw new IllegalStateException("Plugin instance is not available");
+            }
 
-					PaperLib.getChunkAtAsync(editor.getWorld(), chunkX, chunkZ, true).thenAccept((Chunk c) -> {
-						RoguelikeChunkCommitAdapter.commit(c, chunk.criticalNodes(), chunk.laterTasks(), offset_y);
+            Path dataFolder = Main.instance.getDataFolder().toPath();
+            Files.createDirectories(dataFolder);
+            errfile = dataFolder.resolve("err_rpt.txt").toString();
+            initResolver();
+            Main.instance.getLogger().info("Roguelike settings loaded.");
+            return true;
+        } catch (Exception exception) {
+            if (Main.instance != null) {
+                Main.instance.getLogger().log(Level.SEVERE,
+                        "Failed to initialize Roguelike settings", exception);
+            } else {
+                Bukkit.getLogger().log(Level.SEVERE,
+                        "Failed to initialize Roguelike settings", exception);
+            }
+            return false;
+        }
+    }
 
-						boolean isFinish = GENERATIONS.completeChunk(uuid);
-						if (isFinish) {
-							AsyncRoguelikeDungeon.addLoot(editor, rand, dungeon, setting);
-						}
-					});
-				}, dispatch.delayTicks());
-			}
-		});
-
-		return true;
-	}
-
-	/**
-	 * Initializes Roguelike settings after the plugin data directory is ready.
-	 */
-	public static final boolean init() {
-		try {
-			if (Main.instance == null) {
-				throw new IllegalStateException("Plugin instance is not available");
-			}
-
-			Path dataFolder = Main.instance.getDataFolder().toPath();
-			Files.createDirectories(dataFolder);
-			errfile = dataFolder.resolve("err_rpt.txt").toString();
-			initResolver();
-			Main.instance.getLogger().info("Roguelike settings loaded.");
-			return true;
-		} catch (Exception exception) {
-			if (Main.instance != null) {
-				Main.instance.getLogger().log(Level.SEVERE, "Failed to initialize Roguelike settings", exception);
-			} else {
-				Bukkit.getLogger().log(Level.SEVERE, "Failed to initialize Roguelike settings", exception);
-			}
-			return false;
-		}
-	}
-
-	public static void addLoot(AsyncWorldEditor editor, Random rand, Dungeon dungeon, ISettings setting) {
-		DungeonTaskLoot dtl = new DungeonTaskLoot();
-		RoguelikeTaskPipeline.runUntilComplete(subIndex ->
-			dtl.execute(editor, rand, dungeon, setting, subIndex));
-		for (ITreasureChest chest : editor.getTreasure().chests) {
-			chest.addBufferedItems(editor);
-		}
-	}
+    public static void addLoot(AsyncWorldEditor editor, Random rand, Dungeon dungeon, ISettings setting) {
+        DungeonTaskLoot dtl = new DungeonTaskLoot();
+        RoguelikeTaskPipeline.runUntilComplete(subIndex ->
+                dtl.execute(editor, rand, dungeon, setting, subIndex));
+        for (ITreasureChest chest : editor.getTreasure().chests) {
+            chest.addBufferedItems(editor);
+        }
+    }
 }
