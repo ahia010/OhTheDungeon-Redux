@@ -70,3 +70,26 @@ exists and clamps dungeon count to the range 1–30.
 - Write migrated data to a temporary destination, validate it, then atomically
   promote it; keep the original source as a backup until validation succeeds.
 - Do not assume the default value 14 proves all version-13 files were migrated.
+
+
+## New pure-data migration transcription
+
+The Gradle `otd-config` module now contains
+`LegacyWorldConfigMigrations`, a platform-neutral transcription of the
+recorded version steps. It expects one composite `otd:world-config` snapshot:
+global fields at the root and all per-world `SimpleWorldConfig` values under
+`dict`. This shape is required because the schema version in the legacy
+format is global, not stored independently in each world YAML file.
+
+The migration helper overlays the field defaults from `WorldConfig` and
+`SimpleWorldConfig` before applying the version steps, then reproduces the
+non-versioned tail rules: add the dungeon-plot world if missing and clamp
+`dungeon_world.dungeon_count` to 1–30. Tests exercise every source version
+0–14, field resets versus preserved settings, an empty world map at version
+11, current-schema normalization, and future-version non-downgrade behavior.
+
+These are synthetic, source-derived characterization snapshots. They test the
+new pure-data implementation against the behavior recorded above; they do not
+yet execute the legacy Bukkit updater side-by-side or prove byte-for-byte YAML
+parity. The migration must remain disconnected from production startup until
+that differential validation and composite YAML repository support are added.
