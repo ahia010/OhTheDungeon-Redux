@@ -70,7 +70,7 @@ class PaperBattleTowerWorldSettingsTest {
                         "biomeExclusions", Set.of("DESERT", "OCEAN")
                 ),
                 "roguelike", Map.of("doNaturalSpawn", true, "biomeExclusions", Set.of("THE_END")),
-                "custom_dungeons", List.of("custom-id")
+                "custom_dungeon", List.of("custom-id")
         );
         PaperBattleTowerWorldSettings settings = new PaperBattleTowerWorldSettings(
                 new ConfigSnapshot("otd:world-config", 14, Map.of("dict", Map.of("world", world)))
@@ -99,7 +99,7 @@ class PaperBattleTowerWorldSettingsTest {
     void customDungeonGeneratorRequiresBothHandlerAndConfiguredEntries() {
         PaperBattleTowerWorldSettings settings = new PaperBattleTowerWorldSettings(
                 new ConfigSnapshot("otd:world-config", 14, Map.of("dict", Map.of(
-                        "world", Map.of("custom_dungeons", List.of("custom-id"))
+                        "world", Map.of("custom_dungeon", List.of("custom-id"))
                 )))
         );
 

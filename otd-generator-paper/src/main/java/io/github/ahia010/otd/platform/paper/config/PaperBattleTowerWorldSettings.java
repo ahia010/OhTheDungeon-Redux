@@ -216,7 +216,12 @@ public final class PaperBattleTowerWorldSettings {
     }
 
     private static boolean hasCustomDungeons(Map<String, Object> config) {
-        Object raw = config.get("custom_dungeons");
+        // SimpleWorldConfig 中的字段名为 custom_dungeon，值是 UUID 到结构配置的映射。
+        Object raw = config.get("custom_dungeon");
+        if (raw instanceof Map<?, ?> customDungeons) {
+            return !customDungeons.isEmpty();
+        }
+        // 兼容历史快照中已被归一化为列表的自定义结构集合。
         return raw instanceof Collection<?> collection && !collection.isEmpty();
     }
 
