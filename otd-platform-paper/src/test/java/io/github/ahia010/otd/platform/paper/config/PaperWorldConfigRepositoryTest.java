@@ -64,13 +64,14 @@ class PaperWorldConfigRepositoryTest {
         assertEquals(14, global.getInt("version"));
 
         Path worlds = dataDirectory.resolve("worlds");
-        try (var files = Files.list(worlds)) {
-            assertEquals(2, files.filter(path -> path.getFileName().toString().endsWith(".yml")).count());
+        try (var files = Files.walk(worlds)) {
+            assertEquals(2, files.filter(Files::isRegularFile)
+                    .filter(path -> path.getFileName().toString().endsWith(".yml")).count());
         }
 
         boolean sawLogicalName = false;
-        try (var files = Files.list(worlds)) {
-            for (Path file : files.toList()) {
+        try (var files = Files.walk(worlds)) {
+            for (Path file : files.filter(Files::isRegularFile).toList()) {
                 YamlConfiguration yaml = YamlConfiguration.loadConfiguration(file.toFile());
                 if ("世界-生存".equals(yaml.getString("_otd_world_name"))) {
                     sawLogicalName = true;
