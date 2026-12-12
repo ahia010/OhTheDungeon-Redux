@@ -10,6 +10,7 @@ import io.github.ahia010.otd.platform.paper.world.PaperNaturalDungeonSpawnServic
 import io.github.ahia010.otd.platform.paper.world.DefaultPaperNaturalDungeonGeneratorRegistry;
 import io.github.ahia010.otd.platform.paper.world.PaperNaturalDungeonGeneratorRegistry;
 import io.github.ahia010.otd.platform.paper.world.PaperBattleTowerNaturalGenerator;
+import io.github.ahia010.otd.platform.paper.world.PaperNaturalDungeonChunkListener;
 import io.github.ahia010.otd.platform.paper.inventory.PaperBattleTowerChestExecutor;
 import io.github.ahia010.otd.platform.paper.inventory.PaperBattleTowerLootPopulator;
 import io.github.ahia010.otd.platform.paper.spawner.BattleTowerSpawnerMarker;
@@ -131,6 +132,11 @@ public final class OtdPlugin extends JavaPlugin {
                 naturalDungeonSpawnService,
                 this,
                 ServicePriority.Normal
+        );
+
+        // 与旧版 DLDWorldListener 一样，在 ChunkPopulateEvent LOW 阶段执行自然生成。
+        getServer().getPluginManager().registerEvents(
+                new PaperNaturalDungeonChunkListener(this, naturalDungeonSpawnService), this
         );
 
         // Expose the module-owned service to independent adapter plugins before

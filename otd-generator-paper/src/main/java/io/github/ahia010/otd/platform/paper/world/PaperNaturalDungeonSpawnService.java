@@ -101,6 +101,33 @@ public final class PaperNaturalDungeonSpawnService {
     }
 
     /**
+     * 返回当前世界无法由已注册 Paper 执行器处理的已启用生成器 ID。
+     *
+     * <p>自然区块入口使用该列表作安全门禁：只要世界配置启用了尚未迁移的地牢，
+     * 就暂缓整个世界的新自然生成流程，避免加权选择落到未实现执行器后丢失生成机会。
+     * 自定义地牢还需逐世界 custom_dungeons 列表非空才会进入旧版候选，因此单独检查。</p>
+     *
+     * @param worldName 当前世界名称
+     * @return 按旧版权重顺序排列的未迁移生成器 ID；保留世界或无世界配置返回空列表
+     */
+    public List<String> unsupportedGenerators(String worldName) {
+        if (RESERVED_DUNGEON_WORLD.equals(worldName) || !settings.hasWorld(worldName)) {
+            return List.of();
+        }
+        List<String> unsupported = settings.naturalSpawnSettings(worldName, false).stream()
+                .filter(setting -> setting.enabled())
+                .map(setting -> setting.generatorId())
+                .filter(id -> !generators.contains(id))
+                .collect(java.util.stream.Collectors.toCollection(java.util.ArrayList::new));
+
+        if (settings.hasCustomDungeonEntries(worldName)
+                && !generators.contains(NaturalDungeonGeneratorCatalog.CUSTOM)) {
+            unsupported.add(NaturalDungeonGeneratorCatalog.CUSTOM);
+        }
+        return List.copyOf(unsupported);
+    }
+
+    /**
      * 在一个入口内完成选择和执行分发。
      *
      * <p>未命中的区块返回 NO_CANDIDATE；已选生成器未注册执行器时返回 UNHANDLED，

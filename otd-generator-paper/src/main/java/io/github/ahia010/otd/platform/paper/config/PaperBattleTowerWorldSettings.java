@@ -178,6 +178,11 @@ public final class PaperBattleTowerWorldSettings {
         return !"CHEST".equalsIgnoreCase(type);
     }
 
+    /** 判断逐世界 custom_dungeons UUID 集合是否有已选自定义结构。 */
+    public boolean hasCustomDungeonEntries(String worldName) {
+        return hasCustomDungeons(world(worldName));
+    }
+
     /** 返回是否加入内置奖励列表；缺少世界配置或字段时默认为 true。 */
     public boolean builtinLoot(String worldName) {
         return bool(section(world(worldName), "battletower").get("builtinLoot"), true);

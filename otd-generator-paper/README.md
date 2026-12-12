@@ -9,6 +9,7 @@ BattleTower 等 OTD 生成器的 Paper/Purpur 执行适配模块。
 - 通过 `PaperNaturalDungeonSpawnService` 提供统一的自然地牢权重、间距、生物群系排除与执行分发入口。
 - 通过 `PaperNaturalDungeonGeneratorRegistry` 管理已迁移执行器；BattleTower 已注册为真实实现，尚未迁移的生成器返回 `UNHANDLED` 和原始决策，供兼容执行器继续处理。
 - 通过 `PaperBattleTowerGenerationService` 提供可由上层自然生成调度器调用的单区块生成入口。
+- 通过 `PaperNaturalDungeonChunkListener` 在 `ChunkPopulateEvent` LOW 优先级接入自然生成；世界中所有启用的自然生成器都必须有已注册执行器，否则为保护未迁移功能而暂缓该世界的新自然生成。
 
 ## 依赖边界
 - 依赖 `otd-generator` 的纯 Java 规划结果。
@@ -17,6 +18,6 @@ BattleTower 等 OTD 生成器的 Paper/Purpur 执行适配模块。
 - Paper API 在生产编译中使用 `compileOnly`，由服务端提供。
 - 所有 Bukkit 世界、区块、方块、实体、库存和事件操作必须在服务器主线程完成。
 
-自然生成分发服务、生成器注册表与 BattleTower 执行服务均由 Bukkit ServicesManager 暴露，但不会自行监听区块生成事件。选择器完整复用旧版权重顺序、Roguelike 间距倍率、世界间距和生物群系排除时点；当前只有 BattleTower 已注册新执行器，其他候选会以 `UNHANDLED` 状态返回，调用方必须转交旧执行器或对应的迁移模块，不得忽略。注册表由插件组合根创建，并在关闭时清空。
+自然生成分发服务、生成器注册表与 BattleTower 执行服务由 Bukkit ServicesManager 暴露；插件组合根还会注册 `PaperNaturalDungeonChunkListener`，接管新插件运行时的区块自然生成入口。选择器完整复用旧版权重顺序、Roguelike 间距倍率、世界间距和生物群系排除时点；当前只有 BattleTower 已注册新执行器，其他候选会以 `UNHANDLED` 状态返回，调用方必须转交旧执行器或对应的迁移模块，不得忽略。注册表由插件组合根创建，并在关闭时清空。
 
 Java 包根暂沿用 `io.github.ahia010.otd.platform.paper`，以便与已有 Paper 适配 API 保持一致。
