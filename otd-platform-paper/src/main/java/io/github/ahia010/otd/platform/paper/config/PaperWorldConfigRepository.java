@@ -69,13 +69,13 @@ public final class PaperWorldConfigRepository implements ConfigRepository {
 
         try {
             Map<String, Object> values = new LinkedHashMap<>();
-            int version = 0;
+            int version = LegacyWorldConfigMigrations.CURRENT_VERSION;
 
             if (Files.isRegularFile(globalFile)) {
                 YamlConfiguration global = loadYaml(globalFile);
                 version = global.contains(VERSION_KEY)
-                        ? global.getInt(VERSION_KEY, 0)
-                        : global.getInt("version", 0);
+                        ? global.getInt(VERSION_KEY, LegacyWorldConfigMigrations.CURRENT_VERSION)
+                        : global.getInt("version", LegacyWorldConfigMigrations.CURRENT_VERSION);
                 values.putAll(readSection(global));
                 values.remove(VERSION_KEY);
                 values.put("version", version);
