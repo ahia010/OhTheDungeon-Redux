@@ -37,6 +37,7 @@ import io.github.ahia010.otd.generator.spawn.DungeonSpawnOption;
 import io.github.ahia010.otd.generator.spawn.DungeonSpawnOptionsFactory;
 import io.github.ahia010.otd.generator.spawn.DungeonSpawnPlanner;
 import io.github.ahia010.otd.generator.spawn.DungeonSpawnSetting;
+import io.github.ahia010.otd.generator.spawn.NaturalDungeonGeneratorCatalog;
 import io.github.ahia010.otd.generator.spawn.NaturalDungeonSpawnPreference;
 
 import static io.github.ahia010.otd.generator.spawn.NaturalDungeonGeneratorCatalog.AETHER;
