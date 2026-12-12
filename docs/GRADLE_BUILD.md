@@ -39,44 +39,26 @@ builds use the cached distribution.
 
 ## Module graph
 
-```text
-otd-api
-  ├── otd-core
-  ├── otd-config
-  ├── otd-generator
-  ├── otd-ui
-  ├── otd-dungeon ── otd-core
-  ├── otd-loot ───── otd-core
-  └── otd-platform-paper
-         ├── otd-config
-         └── otd-core
+See [architecture/MODULES.md](architecture/MODULES.md) for the authoritative
+module responsibilities, exact allowed dependency edges, optional integration
+boundary, and source layout convention.
 
-otd-plugin
-  └── bundles the required project modules above into one Paper plugin JAR
-
-otd-integrations
-  ├── mythicmobs
-  ├── oraxen
-  ├── craftengine
-  ├── worldguard
-  ├── economy
-  └── placeholderapi
-```
-
-The integration subprojects are optional adapter slots. Each depends only on
-`otd-api`; they are built by `buildAll` but are not bundled into the core
-plugin JAR unless a future deployment decision explicitly enables them.
+The composition root `otd-plugin` packages the required OTD modules into one
+Paper plugin JAR. Optional integration projects are separate Java libraries;
+they compile against `otd-api` but do not bundle it or enter the main plugin
+runtime classpath.
 
 ## What each build produces
 
-`./gradlew clean buildAll` builds the new modular architecture and runs its
-unit tests. The resulting bootstrap artifact is under
-`otd-plugin/build/libs/`. The root build also runs three structural checks:
+`./gradlew clean buildAll` builds every Java module and runs unit tests. The
+resulting bootstrap artifact is under `otd-plugin/build/libs/`. The root build
+also runs structural checks:
 
 - `verifyArchitecture` blocks platform/third-party API imports from neutral modules.
-- `verifyProjectGraph` checks included projects and required module edges.
+- `verifyProjectGraph` enforces the exact project graph, Java module setup,
+  source roots, and compile-only integration SPI boundary.
 - `verifyPluginAssembly` opens the assembled JAR and checks the plugin
-  descriptor and representative classes from the linked modules.
+  descriptor and representative classes from every required module.
 
 **Migration status:** the Gradle artifact is the new architecture foundation,
 not yet a feature-complete replacement for the established OTD plugin. Most

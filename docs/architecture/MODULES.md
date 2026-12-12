@@ -1,0 +1,77 @@
+# Gradle module map
+
+This document defines the initial project structure only. It deliberately does
+not claim that legacy features have already been migrated into these modules.
+
+## Required modules
+
+| Module | Owns | Allowed project dependencies |
+| --- | --- | --- |
+| `otd-api` | Public, platform-neutral contracts and immutable data types | None |
+| `otd-core` | Runtime lifecycle, registries and execution primitives | `otd-api` |
+| `otd-config` | Configuration schemas, repositories and migrations | `otd-api` |
+| `otd-dungeon` | Dungeon domain model, instance and progression concepts | `otd-api` |
+| `otd-generator` | Pure generation planning and deterministic algorithms | `otd-api` |
+| `otd-loot` | Loot domain model and reward calculation concepts | `otd-api` |
+| `otd-ui` | GUI contracts, view models and UI flows | `otd-api` |
+| `otd-platform-paper` | Paper/Purpur implementations of platform-facing services | `otd-api`, `otd-core`, `otd-config` |
+| `otd-plugin` | Composition root, plugin lifecycle and distributable JAR | All required modules above |
+| `otd-integrations` | Gradle aggregation only; no runtime classes | None |
+
+## Optional integration projects
+
+Each child is an independently buildable Java library and depends on
+`otd-api` as `compileOnly`. The SPI classes are supplied by the running OTD
+plugin; adapters must not bundle a second copy of the API.
+
+- `otd-integrations:mythicmobs`
+- `otd-integrations:oraxen`
+- `otd-integrations:craftengine`
+- `otd-integrations:worldguard`
+- `otd-integrations:economy`
+- `otd-integrations:placeholderapi`
+
+These are adapter scaffolds, not implemented integrations. A future adapter
+may add its own optional third-party API as `compileOnly`; it must not make
+that dependency visible to the core modules or the main plugin artifact.
+
+## Dependency direction
+
+The dependency graph is intentionally one-way:
+
+```text
+                    otd-api
+          /    /     |     \      \
+       core config dungeon generator loot ui
+          \     \       |        /
+             platform-paper
+                    |
+                otd-plugin
+
+otd-api <- optional integration projects (compileOnly only)
+```
+
+The plugin is the composition root. Domain modules do not depend on the runtime
+or on each other merely to make the Gradle graph look connected. When a real
+cross-domain collaboration is required, introduce a contract in `otd-api`
+and let the composition root wire the implementations together.
+
+## Source layout convention
+
+Every Java module has `src/main/java` and uses the package root
+`io.github.ahia010.otd`. A module that has not received feature code yet
+contains only `package-info.java` as a package marker. This makes the module
+visible and buildable in the IDE without pretending that its business features
+have already been implemented.
+
+## Build acceptance checks
+
+Run from the repository root:
+
+```powershell
+.\gradlew.bat clean buildAll
+```
+
+The root verification tasks enforce the exact project dependency graph,
+Java-library setup, Java source roots, compile-only integration SPI boundary,
+and inclusion of the required modules in the distributable plugin JAR.

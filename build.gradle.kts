@@ -106,7 +106,6 @@ val verifyArchitecture = tasks.register("verifyArchitecture") {
     }
 }
 
-
 val requiredPluginProjects = setOf(
     ":otd-api",
     ":otd-core",
@@ -118,31 +117,43 @@ val requiredPluginProjects = setOf(
     ":otd-ui"
 )
 
+val integrationProjects = setOf(
+    ":otd-integrations:mythicmobs",
+    ":otd-integrations:oraxen",
+    ":otd-integrations:craftengine",
+    ":otd-integrations:worldguard",
+    ":otd-integrations:economy",
+    ":otd-integrations:placeholderapi"
+)
+
+// This is the complete allowed project graph, not merely a list of required edges.
+// Domain modules stay independent of the runtime; only the composition root sees all modules.
 val expectedProjectDependencies = mapOf(
     ":otd-core" to setOf(":otd-api"),
     ":otd-config" to setOf(":otd-api"),
-    ":otd-dungeon" to setOf(":otd-api", ":otd-core"),
+    ":otd-dungeon" to setOf(":otd-api"),
     ":otd-generator" to setOf(":otd-api"),
-    ":otd-loot" to setOf(":otd-api", ":otd-core"),
+    ":otd-loot" to setOf(":otd-api"),
     ":otd-platform-paper" to setOf(":otd-api", ":otd-config", ":otd-core"),
     ":otd-ui" to setOf(":otd-api"),
     ":otd-plugin" to requiredPluginProjects
-)
+) + integrationProjects.associateWith { setOf(":otd-api") }
+
+fun org.gradle.api.Project.projectDependencyPaths(configurationName: String): Set<String> =
+    configurations.getByName(configurationName)
+        .allDependencies
+        .filterIsInstance<org.gradle.api.artifacts.ProjectDependency>()
+        .map { it.dependencyProject.path }
+        .toSet()
 
 val verifyProjectGraph = tasks.register("verifyProjectGraph") {
     group = "verification"
-    description = "Checks that every included module exists and the plugin runtime is linked to its required modules."
+    description = "Validates module presence, Java project setup, and the complete allowed project dependency graph."
 
     doLast {
-        val expectedProjects = requiredPluginProjects + setOf(
+        val expectedProjects = requiredPluginProjects + integrationProjects + setOf(
             ":otd-plugin",
-            ":otd-integrations",
-            ":otd-integrations:mythicmobs",
-            ":otd-integrations:oraxen",
-            ":otd-integrations:craftengine",
-            ":otd-integrations:worldguard",
-            ":otd-integrations:economy",
-            ":otd-integrations:placeholderapi"
+            ":otd-integrations"
         )
         val missingProjects = expectedProjects.filter { findProject(it) == null }
         if (missingProjects.isNotEmpty()) {
@@ -157,20 +168,50 @@ val verifyProjectGraph = tasks.register("verifyProjectGraph") {
             throw GradleException("Gradle projects have no build script: ${missingBuildFiles.joinToString()}")
         }
 
-        expectedProjectDependencies.forEach { (projectPath, expectedDependencies) ->
+        val javaProjects = expectedProjectDependencies.keys
+        javaProjects.forEach { projectPath ->
             val module = project(projectPath)
-            val compileDependencies = module.configurations
-                .getByName("compileClasspath")
-                .allDependencies
-                .filterIsInstance<org.gradle.api.artifacts.ProjectDependency>()
-                .map { ":" + it.name }
-                .toSet()
-            val missingDependencies = expectedDependencies - compileDependencies
-            if (missingDependencies.isNotEmpty()) {
+            if (!module.plugins.hasPlugin("java-library")) {
+                throw GradleException("Project $projectPath must apply the java-library plugin.")
+            }
+            val sourceRoot = module.file("src/main/java")
+            if (!sourceRoot.isDirectory || sourceRoot.walkTopDown().none { it.isFile && it.extension == "java" }) {
+                throw GradleException("Project $projectPath must contain a Java source root and at least one Java source file.")
+            }
+
+            val actualDependencies = module.projectDependencyPaths("compileClasspath")
+            val expectedDependencies = expectedProjectDependencies.getValue(projectPath)
+            if (actualDependencies != expectedDependencies) {
+                val missing = expectedDependencies - actualDependencies
+                val unexpected = actualDependencies - expectedDependencies
                 throw GradleException(
-                    "Project $projectPath is not linked to: ${missingDependencies.joinToString()}"
+                    "Invalid project graph for $projectPath. " +
+                        "Missing: ${missing.ifEmpty { setOf("<none>") }.joinToString()}; " +
+                        "unexpected: ${unexpected.ifEmpty { setOf("<none>") }.joinToString()}."
                 )
             }
+        }
+
+        // Integration adapters compile against OTD's SPI but must not package it:
+        // the running OTD plugin is the single runtime owner of those API classes.
+        integrationProjects.forEach { projectPath ->
+            val module = project(projectPath)
+            val compileOnlyDependencies = module.projectDependencyPaths("compileOnly")
+            val runtimeDependencies = module.projectDependencyPaths("runtimeClasspath")
+            if (compileOnlyDependencies != setOf(":otd-api") || runtimeDependencies.isNotEmpty()) {
+                throw GradleException(
+                    "Optional integration $projectPath must use otd-api as compileOnly " +
+                        "and must not add project modules to runtimeClasspath."
+                )
+            }
+        }
+
+        val pluginRuntimeDependencies = project(":otd-plugin").projectDependencyPaths("runtimeClasspath")
+        if (pluginRuntimeDependencies != requiredPluginProjects) {
+            throw GradleException(
+                "The plugin composition root must bundle exactly the required OTD modules. " +
+                    "Actual: ${pluginRuntimeDependencies.joinToString()}."
+            )
         }
     }
 }
@@ -194,8 +235,11 @@ val verifyPluginAssembly = tasks.register("verifyPluginAssembly") {
             "io/github/ahia010/otd/api/generation/DungeonPlan.class",
             "io/github/ahia010/otd/core/DungeonRuntime.class",
             "io/github/ahia010/otd/config/ConfigService.class",
+            "io/github/ahia010/otd/dungeon/package-info.class",
             "io/github/ahia010/otd/generator/spawn/DungeonSpawnPlanner.class",
-            "io/github/ahia010/otd/platform/paper/task/PaperTaskDispatcher.class"
+            "io/github/ahia010/otd/loot/package-info.class",
+            "io/github/ahia010/otd/platform/paper/task/PaperTaskDispatcher.class",
+            "io/github/ahia010/otd/ui/package-info.class"
         )
 
         java.util.zip.ZipFile(archive).use { zip ->
