@@ -257,3 +257,32 @@ See [Legacy source inventory](audit/LEGACY_INVENTORY.md),
 - Validation passed on `fd1bcab7100905384be87a4763cf9a7be7310622`:
   Gradle architecture build `48920384279` and legacy Maven build
   `48920384259`. No live Paper/Purpur placement acceptance test has been run.
+
+
+## Natural dungeon spawn catalog extraction — 2026-12-12
+
+- Added `NaturalDungeonSpawnPreference` and
+  `NaturalDungeonGeneratorCatalog` to `otd-generator`. The catalog owns the
+  stable natural generator identifiers, the exact legacy weighted-selection
+  order and the per-generator spacing multipliers.
+- The original `DungeonPopulator.createSettings` mapping still reads the
+  legacy `SimpleWorldConfig` flags and weights, creates each Bukkit-backed
+  `IPopulator`, and decides whether the optional WorldEdit custom schematic
+  provider is available. It now projects these values into plain preferences
+  and delegates catalog ordering and multiplier assignment to the generator
+  module.
+- Historical ordering remains Roguelike, Doomlike, Battle Tower, Smoofy,
+  Draylar Battle Tower, Ant-Man, Aether, Lich Tower, Castle, then optional
+  Custom. The old `getDungeonConstant()` behavior is preserved as explicit
+  catalog data: Roguelike uses multiplier 3; all other current generators use
+  multiplier 1.
+- Preferences retain disabled entries and zero/negative weights exactly as
+  before; the existing options factory continues to filter disabled entries,
+  and the weighted selector continues to ignore non-positive weights.
+- Added tests for canonical ordering regardless of preference input order,
+  spacing multipliers, optional custom generator presence, preservation of
+  disabled/non-positive values, and rejection of unknown/duplicate IDs.
+- Validation passed after the adapter import correction on
+  `7e068541f01219391b066712e69e6cbf260bdfdd`: Gradle architecture build
+  `48997117454` and legacy Maven build `48997117422`.
+  No live Paper/Purpur natural-spawn acceptance test has been run.
