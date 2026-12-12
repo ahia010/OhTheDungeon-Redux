@@ -397,7 +397,14 @@ public final class PaperWorldConfigRepository implements ConfigRepository {
             return value.toString();
         }
         if (value instanceof Map<?, ?> map) {
-            return copyStringMap(map);
+            Map<String, Object> result = new LinkedHashMap<>();
+            for (Map.Entry<?, ?> entry : map.entrySet()) {
+                if (!(entry.getKey() instanceof String key)) {
+                    throw new IllegalArgumentException("YAML configuration map keys must be strings");
+                }
+                result.put(key, toYamlValue(entry.getValue()));
+            }
+            return result;
         }
         if (value instanceof Iterable<?> iterable) {
             List<Object> result = new ArrayList<>();
@@ -413,12 +420,12 @@ public final class PaperWorldConfigRepository implements ConfigRepository {
         return copyStringMap(source);
     }
 
-    private static SetView worldNames(Map<String, Object> values) {
+    private static List<?> worldNames(Map<String, Object> values) {
         Object raw = values.get("dict");
         if (!(raw instanceof Map<?, ?> map)) {
             throw new IllegalArgumentException("Composite WorldConfig snapshot must contain a dict object");
         }
-        return new SetView(new ArrayList<>(map.keySet()));
+        return new ArrayList<>(map.keySet());
     }
 
     private static int worldMapSize(Map<String, Object> values) {
@@ -461,20 +468,6 @@ public final class PaperWorldConfigRepository implements ConfigRepository {
     }
 
     private record WorldFile(String worldName, boolean hasLogicalName, Map<String, Object> values, Path path) {
-    }
-
-    private record SetView(List<?> values) {
-        int size() {
-            return values.size();
-        }
-
-        boolean contains(Object value) {
-            return values.contains(value);
-        }
-
-        java.util.Iterator<?> iterator() {
-            return values.iterator();
-        }
     }
 
     public static final class ConfigStorageException extends RuntimeException {
