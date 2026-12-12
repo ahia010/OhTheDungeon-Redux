@@ -240,6 +240,8 @@ public final class PaperWorldConfigRepository implements ConfigRepository {
         Map<Path, Path> stagedFiles = new LinkedHashMap<>();
         Map<Path, Path> backups = new LinkedHashMap<>();
         List<Path> promoted = new ArrayList<>();
+        boolean saveSucceeded = false;
+        boolean preserveBackups = false;
 
         try {
             Files.createDirectories(dataDirectory);
@@ -295,9 +297,11 @@ public final class PaperWorldConfigRepository implements ConfigRepository {
                     throw new IOException("Promoted configuration is missing world " + worldName);
                 }
             }
+            saveSucceeded = true;
         } catch (IOException | InvalidConfigurationException | RuntimeException exception) {
             IOException rollbackFailure = rollback(promoted, backups);
             if (rollbackFailure != null) {
+                preserveBackups = true;
                 exception.addSuppressed(rollbackFailure);
             }
             throw new ConfigStorageException(
@@ -310,7 +314,7 @@ public final class PaperWorldConfigRepository implements ConfigRepository {
             }
             // Successful backups are intentionally retained for recovery.
             // On rollback, backups are no longer needed and are removed.
-            if (promoted.size() != documents.size() && backupDirectoryForSave != null) {
+            if (!saveSucceeded && !preserveBackups && backupDirectoryForSave != null) {
                 deleteTreeQuietly(backupDirectoryForSave);
             }
         }
