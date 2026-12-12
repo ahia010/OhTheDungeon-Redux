@@ -6,6 +6,7 @@ include(
     ":otd-config",
     ":otd-dungeon",
     ":otd-generator",
+    ":otd-generator-paper",
     ":otd-loot",
     ":otd-platform-paper",
     ":otd-ui",

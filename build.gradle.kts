@@ -114,6 +114,7 @@ val requiredPluginProjects = setOf(
     ":otd-generator",
     ":otd-loot",
     ":otd-platform-paper",
+    ":otd-generator-paper",
     ":otd-ui"
 )
 
@@ -135,6 +136,7 @@ val expectedProjectDependencies = mapOf(
     ":otd-generator" to setOf(":otd-api"),
     ":otd-loot" to setOf(":otd-api"),
     ":otd-platform-paper" to setOf(":otd-api", ":otd-config", ":otd-core"),
+    ":otd-generator-paper" to setOf(":otd-generator", ":otd-platform-paper"),
     ":otd-ui" to setOf(":otd-api"),
     ":otd-plugin" to requiredPluginProjects
 ) + integrationProjects.associateWith { setOf(":otd-api") }
@@ -283,6 +285,8 @@ val verifyPluginAssembly = tasks.register("verifyPluginAssembly") {
             "META-INF/otd/modules/otd-generator.properties",
             "META-INF/otd/modules/otd-loot.properties",
             "io/github/ahia010/otd/platform/paper/task/PaperTaskDispatcher.class",
+            "io/github/ahia010/otd/platform/paper/world/PaperBattleTowerExecutionService.class",
+            "META-INF/otd/modules/otd-generator-paper.properties",
             "META-INF/otd/modules/otd-ui.properties"
         )
 

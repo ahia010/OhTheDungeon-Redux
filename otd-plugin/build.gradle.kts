@@ -10,6 +10,7 @@ dependencies {
     implementation(project(":otd-generator"))
     implementation(project(":otd-loot"))
     implementation(project(":otd-platform-paper"))
+    implementation(project(":otd-generator-paper"))
     implementation(project(":otd-ui"))
     compileOnly("io.papermc.paper:paper-api:${rootProject.property("paperApiVersion")}")
 }
@@ -36,6 +37,7 @@ tasks.jar {
         project(":otd-generator").tasks.named("jar"),
         project(":otd-loot").tasks.named("jar"),
         project(":otd-platform-paper").tasks.named("jar"),
+        project(":otd-generator-paper").tasks.named("jar"),
         project(":otd-ui").tasks.named("jar")
     )
 
