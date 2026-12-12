@@ -24,7 +24,7 @@ class ConfigModuleTest {
 
         module.initialize(context);
 
-        ConfigService service = context.service(ConfigurationService.class).orElseThrow();
+        ConfigurationService service = context.service(ConfigurationService.class).orElseThrow();
         ConfigSnapshot snapshot = new ConfigSnapshot(
                 "otd:test",
                 1,

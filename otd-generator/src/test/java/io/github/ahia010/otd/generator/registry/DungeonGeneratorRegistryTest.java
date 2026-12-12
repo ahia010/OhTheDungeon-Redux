@@ -3,6 +3,7 @@ package io.github.ahia010.otd.generator.registry;
 import io.github.ahia010.otd.api.generation.DungeonGenerator;
 import io.github.ahia010.otd.api.generation.DungeonGenerationContext;
 import io.github.ahia010.otd.api.generation.DungeonPlan;
+import io.github.ahia010.otd.api.generation.DungeonGeneratorRegistry;
 import org.junit.jupiter.api.Test;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
@@ -24,7 +25,7 @@ class DungeonGeneratorRegistryTest {
 
     @Test
     void rejectsDuplicateIds() {
-        DungeonGeneratorRegistry registry = new DungeonGeneratorRegistry();
+        DungeonGeneratorRegistry registry = new DefaultDungeonGeneratorRegistry();
         registry.register(generator("otd:test"));
 
         assertThrows(IllegalStateException.class, () -> registry.register(generator("otd:test")));
@@ -32,7 +33,7 @@ class DungeonGeneratorRegistryTest {
 
     @Test
     void returnsSortedIds() {
-        DungeonGeneratorRegistry registry = new DungeonGeneratorRegistry();
+        DungeonGeneratorRegistry registry = new DefaultDungeonGeneratorRegistry();
         registry.register(generator("otd:zeta"));
         registry.register(generator("otd:alpha"));
 
