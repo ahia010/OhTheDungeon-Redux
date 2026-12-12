@@ -139,12 +139,19 @@ val expectedProjectDependencies = mapOf(
     ":otd-plugin" to requiredPluginProjects
 ) + integrationProjects.associateWith { setOf(":otd-api") }
 
-fun org.gradle.api.Project.projectDependencyPaths(configurationName: String): Set<String> =
-    configurations.getByName(configurationName)
+fun org.gradle.api.Project.projectDependencyPaths(configurationName: String): Set<String> {
+    val projectsByName = rootProject.allprojects.groupBy { it.name }
+    return configurations.getByName(configurationName)
         .allDependencies
         .filterIsInstance<org.gradle.api.artifacts.ProjectDependency>()
-        .map { it.dependencyProject.path }
+        .map { dependency ->
+            projectsByName[dependency.name]?.singleOrNull()?.path
+                ?: throw GradleException(
+                    "Cannot resolve unique Gradle project path for dependency '${dependency.name}'."
+                )
+        }
         .toSet()
+}
 
 val verifyProjectGraph = tasks.register("verifyProjectGraph") {
     group = "verification"
