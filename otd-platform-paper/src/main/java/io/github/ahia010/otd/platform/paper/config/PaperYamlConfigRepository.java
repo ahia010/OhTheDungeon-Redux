@@ -32,6 +32,7 @@ public final class PaperYamlConfigRepository implements ConfigRepository {
     private static final String GLOBAL_ID = "otd:global";
     private static final String WORLD_PREFIX = "otd:world:";
     private static final String VERSION_KEY = "_otd_schema_version";
+    private static final String WORLD_NAME_KEY = "_otd_world_name";
 
     private final Path dataDirectory;
     private final Path worldsDirectory;
@@ -63,6 +64,14 @@ public final class PaperYamlConfigRepository implements ConfigRepository {
 
             boolean hasSchemaMarker = yaml.contains(VERSION_KEY);
             boolean globalConfig = GLOBAL_ID.equals(configId);
+            if (!globalConfig && configId.startsWith(WORLD_PREFIX) && yaml.contains(WORLD_NAME_KEY)) {
+                String expectedWorldName = configId.substring(WORLD_PREFIX.length());
+                String storedWorldName = yaml.getString(WORLD_NAME_KEY, "");
+                if (!expectedWorldName.equals(storedWorldName)) {
+                    throw new IllegalArgumentException("World configuration filename metadata does not match " + configId);
+                }
+                yaml.set(WORLD_NAME_KEY, null);
+            }
             int version;
             if (hasSchemaMarker) {
                 version = yaml.getInt(VERSION_KEY, 0);
@@ -95,12 +104,15 @@ public final class PaperYamlConfigRepository implements ConfigRepository {
             Files.createDirectories(target.getParent());
             YamlConfiguration yaml = new YamlConfiguration();
             for (Map.Entry<String, Object> entry : snapshot.values().entrySet()) {
-                if (VERSION_KEY.equals(entry.getKey())) {
-                    throw new IllegalArgumentException("Configuration values must not contain reserved key " + VERSION_KEY);
+                if (VERSION_KEY.equals(entry.getKey()) || WORLD_NAME_KEY.equals(entry.getKey())) {
+                    throw new IllegalArgumentException("Configuration values must not contain reserved metadata key " + entry.getKey());
                 }
                 yaml.set(entry.getKey(), toYamlValue(entry.getValue()));
             }
             yaml.set(VERSION_KEY, snapshot.version());
+            if (snapshot.configId().startsWith(WORLD_PREFIX)) {
+                yaml.set(WORLD_NAME_KEY, snapshot.configId().substring(WORLD_PREFIX.length()));
+            }
 
             String serialized = yaml.saveToString();
             temporary = Files.createTempFile(target.getParent(), "otd-config-", ".tmp");
