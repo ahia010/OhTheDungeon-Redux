@@ -45,6 +45,7 @@ public final class PaperWorldConfigRepository implements ConfigRepository {
     private static final String VERSION_KEY = "_otd_schema_version";
     private static final String WORLD_NAME_KEY = "_otd_world_name";
     private static final String WORLD_NAMES_KEY = "_otd_world_names";
+    private static final String WORLD_FILES_KEY = "_otd_world_files";
     private static final String GLOBAL_ID = "otd:global";
     private static final String WORLD_PREFIX = "otd:world:";
 
@@ -71,6 +72,7 @@ public final class PaperWorldConfigRepository implements ConfigRepository {
             Map<String, Object> values = new LinkedHashMap<>();
             int version = LegacyWorldConfigMigrations.CURRENT_VERSION;
             List<String> activeWorldNames = null;
+            Map<String, String> activeWorldFiles = null;
 
             if (Files.isRegularFile(globalFile)) {
                 YamlConfiguration global = loadYaml(globalFile);
@@ -96,6 +98,26 @@ public final class PaperWorldConfigRepository implements ConfigRepository {
                         activeWorldNames.add(worldName);
                     }
                 }
+
+                if (global.contains(WORLD_FILES_KEY)) {
+                    Object rawWorldFiles = values.remove(WORLD_FILES_KEY);
+                    if (!(rawWorldFiles instanceof Map<?, ?> fileMap)) {
+                        throw new ConfigStorageException("global.yml world-file manifest must be a YAML object", null);
+                    }
+                    activeWorldFiles = new LinkedHashMap<>();
+                    for (Map.Entry<?, ?> entry : fileMap.entrySet()) {
+                        if (!(entry.getKey() instanceof String worldName) || worldName.isBlank()
+                                || !(entry.getValue() instanceof String relativePath) || relativePath.isBlank()) {
+                            throw new ConfigStorageException("global.yml world-file manifest contains an invalid entry", null);
+                        }
+                        if (activeWorldFiles.putIfAbsent(worldName, relativePath) != null) {
+                            throw new ConfigStorageException("global.yml world-file manifest contains a duplicate: " + worldName, null);
+                        }
+                    }
+                    if (activeWorldNames != null && !activeWorldFiles.keySet().equals(new java.util.LinkedHashSet<>(activeWorldNames))) {
+                        throw new ConfigStorageException("global.yml world manifests disagree", null);
+                    }
+                }
                 values.put("version", version);
             }
 
@@ -110,10 +132,36 @@ public final class PaperWorldConfigRepository implements ConfigRepository {
                 throw new ConfigStorageException("global.yml dict value must be a YAML object", null);
             }
 
-            if (activeWorldNames != null) {
-                // New-format global.yml is authoritative about which worlds exist.
-                // Stale legacy files remain on disk as recovery sources but cannot
-                // resurrect a world removed from the active manifest.
+            if (activeWorldFiles != null) {
+                // The active manifest points to an immutable generation. All
+                // world files are promoted before global.yml is atomically switched,
+                // so a crash during save leaves the previous generation active.
+                for (Map.Entry<String, String> entry : activeWorldFiles.entrySet()) {
+                    String worldName = entry.getKey();
+                    Path relativePath = Path.of(entry.getValue()).normalize();
+                    if (relativePath.isAbsolute()
+                            || relativePath.getNameCount() != 3
+                            || !".otd-versions".equals(relativePath.getName(0).toString())
+                            || relativePath.startsWith("..")) {
+                        throw new IOException("Invalid world-file manifest path for " + worldName);
+                    }
+                    Path file = worldsDirectory.resolve(relativePath).normalize();
+                    if (!file.startsWith(worldsDirectory) || !Files.isRegularFile(file)) {
+                        throw new IOException("World manifest references a missing file: " + worldName);
+                    }
+
+                    YamlConfiguration yaml = loadYaml(file);
+                    if (!worldName.equals(yaml.getString(WORLD_NAME_KEY, ""))) {
+                        throw new IOException("World file metadata does not match logical name " + worldName);
+                    }
+                    Map<String, Object> perWorld = readSection(yaml);
+                    perWorld.remove(WORLD_NAME_KEY);
+                    perWorld.remove(VERSION_KEY);
+                    worldValues.put(worldName, perWorld);
+                }
+            } else if (activeWorldNames != null) {
+                // Read an interim development manifest created before versioned
+                // world-file generations were introduced.
                 for (String worldName : activeWorldNames) {
                     Path hashedFile = resolveWorldFile(worldName);
                     Path legacyFile = resolveLegacyWorldFile(worldName);
@@ -130,11 +178,9 @@ public final class PaperWorldConfigRepository implements ConfigRepository {
                     }
 
                     YamlConfiguration yaml = loadYaml(file);
-                    if (yaml.contains(WORLD_NAME_KEY)) {
-                        String storedName = yaml.getString(WORLD_NAME_KEY, "");
-                        if (!worldName.equals(storedName)) {
-                            throw new IOException("World file metadata does not match logical name " + worldName);
-                        }
+                    if (yaml.contains(WORLD_NAME_KEY)
+                            && !worldName.equals(yaml.getString(WORLD_NAME_KEY, ""))) {
+                        throw new IOException("World file metadata does not match logical name " + worldName);
                     }
                     Map<String, Object> perWorld = readSection(yaml);
                     perWorld.remove(WORLD_NAME_KEY);
@@ -194,7 +240,8 @@ public final class PaperWorldConfigRepository implements ConfigRepository {
         }
         if (values.containsKey(VERSION_KEY)
                 || values.containsKey(WORLD_NAME_KEY)
-                || values.containsKey(WORLD_NAMES_KEY)) {
+                || values.containsKey(WORLD_NAMES_KEY)
+                || values.containsKey(WORLD_FILES_KEY)) {
             throw new IllegalArgumentException("Snapshot contains a reserved OTD YAML metadata key");
         }
 
@@ -206,7 +253,9 @@ public final class PaperWorldConfigRepository implements ConfigRepository {
         }
         global.set(VERSION_KEY, snapshot.version());
 
+        String generationId = UUID.randomUUID().toString();
         List<String> activeWorldNames = new ArrayList<>();
+        Map<String, String> activeWorldFiles = new LinkedHashMap<>();
         for (Map.Entry<?, ?> entry : worldMap.entrySet()) {
             if (!(entry.getKey() instanceof String worldName) || worldName.isBlank()) {
                 throw new IllegalArgumentException("World names must be non-blank strings");
@@ -224,11 +273,22 @@ public final class PaperWorldConfigRepository implements ConfigRepository {
                 worldYaml.set(worldEntry.getKey(), toYamlValue(worldEntry.getValue()));
             }
             worldYaml.set(WORLD_NAME_KEY, worldName);
-            documents.put(resolveWorldFile(worldName), worldYaml.saveToString());
+
+            Path worldFile = resolveVersionedWorldFile(worldName, generationId);
+            String relativePath = ".otd-versions/" + generationId + "/" + worldFile.getFileName();
+            activeWorldFiles.put(worldName, relativePath);
+            documents.put(worldFile, worldYaml.saveToString());
         }
 
         activeWorldNames.sort(String::compareTo);
+        Map<String, String> sortedWorldFiles = new LinkedHashMap<>();
+        for (String worldName : activeWorldNames) {
+            sortedWorldFiles.put(worldName, activeWorldFiles.get(worldName));
+        }
         global.set(WORLD_NAMES_KEY, activeWorldNames);
+        global.set(WORLD_FILES_KEY, sortedWorldFiles);
+        // global.yml is inserted last and acts as the commit pointer to the
+        // complete immutable generation of per-world files.
         documents.put(dataDirectory.resolve("global.yml"), global.saveToString());
 
         promoteDocuments(documents, snapshot);
@@ -248,14 +308,18 @@ public final class PaperWorldConfigRepository implements ConfigRepository {
             Files.createDirectories(worldsDirectory);
             stagingDirectory = Files.createTempDirectory(dataDirectory, ".otd-config-stage-");
             Path stagedWorlds = stagingDirectory.resolve("worlds");
-            Files.createDirectories(stagedWorlds);
 
             // Stage and parse every document before touching a live file.
             for (Map.Entry<Path, String> document : documents.entrySet()) {
                 Path target = document.getKey();
-                Path staged = target.getFileName().toString().equals("global.yml")
-                        ? stagingDirectory.resolve("global.yml")
-                        : stagedWorlds.resolve(target.getFileName());
+                Path staged;
+                if (target.equals(dataDirectory.resolve("global.yml"))) {
+                    staged = stagingDirectory.resolve("global.yml");
+                } else {
+                    Path relativeWorldPath = worldsDirectory.relativize(target);
+                    staged = stagedWorlds.resolve(relativeWorldPath);
+                }
+                Files.createDirectories(staged.getParent());
                 Files.writeString(staged, document.getValue(), StandardCharsets.UTF_8);
                 validateStagedDocument(staged, target, snapshot.version());
                 stagedFiles.put(target, staged);
@@ -378,6 +442,13 @@ public final class PaperWorldConfigRepository implements ConfigRepository {
     private Path resolveWorldFile(String worldName) {
         String safeName = sanitizeWorldName(worldName);
         return worldsDirectory.resolve(safeName + "-" + digest(worldName).substring(0, 12) + ".yml");
+    }
+
+    private Path resolveVersionedWorldFile(String worldName, String generationId) {
+        String safeName = sanitizeWorldName(worldName);
+        return worldsDirectory.resolve(".otd-versions")
+                .resolve(generationId)
+                .resolve(safeName + "-" + digest(worldName).substring(0, 12) + ".yml");
     }
 
     private Path resolveLegacyWorldFile(String worldName) {
