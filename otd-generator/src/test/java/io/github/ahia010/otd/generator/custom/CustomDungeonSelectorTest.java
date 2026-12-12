@@ -50,10 +50,17 @@ class CustomDungeonSelectorTest {
                 candidate(THIRD, 1, Set.of())
         );
 
-        assertEquals(
-                SECOND,
-                CustomDungeonSelector.select(candidates, "minecraft:desert", new Random(11L)).orElseThrow()
-        );
+        for (long seed = 0; seed < 1_024; seed++) {
+            UUID selected = CustomDungeonSelector.select(
+                    candidates,
+                    "minecraft:desert",
+                    new Random(seed)
+            ).orElseThrow();
+            assertTrue(
+                    Set.of(SECOND, THIRD).contains(selected),
+                    "An excluded desert candidate was selected for seed " + seed
+            );
+        }
     }
 
     @Test
