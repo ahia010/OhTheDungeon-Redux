@@ -178,6 +178,7 @@
 						<configuration>
 							<sources>
 								<source>otd-generator/src/main/java</source>
+								<source>otd-config/src/main/java</source>
 							</sources>
 						</configuration>
 					</execution>
