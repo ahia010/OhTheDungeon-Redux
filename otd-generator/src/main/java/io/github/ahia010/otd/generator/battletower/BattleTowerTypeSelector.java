@@ -38,7 +38,7 @@ public final class BattleTowerTypeSelector {
      */
     public static BattleTowerType select(Random random, Set<BattleTowerBiomeTag> biomeTags) {
         Objects.requireNonNull(biomeTags, "biomeTags");
-        return select(random, () -> biomeTags);
+        return selectLazy(random, () -> biomeTags);
     }
 
     /**
@@ -47,7 +47,7 @@ public final class BattleTowerTypeSelector {
      * using a supplier preserves that behavior and avoids unnecessary world
      * reads on the rare path.
      */
-    public static BattleTowerType select(
+    public static BattleTowerType selectLazy(
             Random random,
             Supplier<Set<BattleTowerBiomeTag>> biomeTagsSupplier
     ) {

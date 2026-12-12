@@ -56,7 +56,7 @@ public class BattleTowerPopulator extends IPopulator {
 		int rz = chunk.getZ() * 16 + 7;
 		int ry = world.getHighestBlockYAt(rx, rz);
 
-		int choose = BattleTowerTypeSelector.select(random, () -> {
+		int choose = BattleTowerTypeSelector.selectLazy(random, () -> {
 			Biome biome = MultiVersion.getBiome(world, rx, rz);
 			Set<Type> biomeTypes = BiomeDictionary.getTypes(biome);
 			Set<BattleTowerBiomeTag> tags = new HashSet<>();

@@ -66,7 +66,7 @@ class BattleTowerTypeSelectorTest {
         }
 
         java.util.concurrent.atomic.AtomicBoolean resolved = new java.util.concurrent.atomic.AtomicBoolean();
-        BattleTowerType selected = BattleTowerTypeSelector.select(new Random(rareSeed), () -> {
+        BattleTowerType selected = BattleTowerTypeSelector.selectLazy(new Random(rareSeed), () -> {
             resolved.set(true);
             return Set.of(BattleTowerBiomeTag.JUNGLE);
         });
