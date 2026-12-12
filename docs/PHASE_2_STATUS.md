@@ -547,3 +547,12 @@ See [Legacy source inventory](audit/LEGACY_INVENTORY.md),
 - Preserved terrain sampling order, random consumption, tower generation call,
   affected-chunk set construction, delayed `DungeonGeneratedEvent`, and log
   output. No live Paper/Purpur acceptance test has been run.
+
+
+### Battle Tower spawn decision pipeline — 2026-12-13
+
+- Added pure `BattleTowerSpawnPlanner` and immutable `BattleTowerSpawnDecision` to coordinate theme selection and underground selection for each sampled chunk.
+- The Paper populator now supplies biome tags and configured world bottom lazily; the planner owns the decision order and returns a platform-neutral theme plus underground flag.
+- Preserved the legacy order exactly: theme rare roll, biome lookup only when the rare Netherrack path misses, candidate roll when candidates exist, configured-bottom lookup, then underground boolean only when the sampled surface is more than five blocks above bottom.
+- Added supplier-order tests for rare and ordinary theme paths, threshold behavior, null validation, and exhaustive biome-tag combinations across 256 seeds with next-random-value equivalence.
+- The Bukkit populator remains responsible for terrain sampling, invoking `BattleTower.generate`, affected-chunk event scheduling and logging. No live Paper/Purpur acceptance test has been run.

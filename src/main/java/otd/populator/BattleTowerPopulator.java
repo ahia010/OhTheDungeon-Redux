@@ -25,7 +25,7 @@ import org.bukkit.Chunk;
 import org.bukkit.World;
 
 import io.github.ahia010.otd.generator.battletower.BattleTowerSpawnLocation;
-import io.github.ahia010.otd.generator.battletower.BattleTowerTypeSelector;
+import io.github.ahia010.otd.generator.battletower.BattleTowerSpawnPlanner;
 import otd.Main;
 import otd.api.event.DungeonGeneratedEvent;
 import otd.config.SimpleWorldConfig;
@@ -51,12 +51,14 @@ public class BattleTowerPopulator extends IPopulator {
         int rz = sample.z();
         int ry = world.getHighestBlockYAt(rx, rz);
 
-        int towerType = BattleTowerTypeSelector.selectLazy(random,
-                () -> BattleTowerBiomeAdapter.tagsAt(world, rx, rz)).legacyOrdinal();
-        int bottom = BattleTowerWorldConfigAdapter.bottom(world);
-        boolean underground = BattleTowerTypeSelector.chooseUnderground(random, ry, bottom);
+        var decision = BattleTowerSpawnPlanner.plan(
+                random,
+                ry,
+                () -> BattleTowerWorldConfigAdapter.bottom(world),
+                () -> BattleTowerBiomeAdapter.tagsAt(world, rx, rz));
 
-        BattleTower.generate(world, random, rx, ry, rz, towerType, underground);
+        BattleTower.generate(world, random, rx, ry, rz,
+                decision.legacyOrdinal(), decision.underground());
 
         Set<int[]> affectedChunks = new HashSet<>();
         int chunkX = chunk.getX();
