@@ -7,7 +7,7 @@ import otd.config.SimpleWorldConfig;
 import otd.config.WorldConfig;
 
 /**
- * Reads the legacy per-world Battle Tower settings at their original decision points.
+ * 在旧版决策发生的原始时点读取各世界的 BattleTower 配置。
  */
 public final class BattleTowerWorldConfigAdapter {
 
@@ -16,6 +16,7 @@ public final class BattleTowerWorldConfigAdapter {
     private BattleTowerWorldConfigAdapter() {
     }
 
+    /** 读取世界生成下界；未配置该世界时使用默认值 5。 */
     public static int bottom(World world) {
         int bottom = DEFAULT_BOTTOM;
         if (WorldConfig.wc.dict.containsKey(world.getName())) {
@@ -26,7 +27,7 @@ public final class BattleTowerWorldConfigAdapter {
     }
 
     /**
-     * Called only for reward floors, preserving the old lazy world-config lookup.
+     * 仅在奖励层调用，保留旧版延迟读取世界配置的行为，避免提前触发配置访问。
      */
     static boolean useShulkerBox(World world) {
         boolean useShulkerBox = true;
