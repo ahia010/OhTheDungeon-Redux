@@ -4,6 +4,8 @@ import io.github.ahia010.otd.api.integration.IntegrationContext;
 import io.github.ahia010.otd.api.integration.IntegrationProvider;
 import io.github.ahia010.otd.api.integration.IntegrationRegistrar;
 import io.github.ahia010.otd.api.integration.IntegrationStatus;
+import io.github.ahia010.otd.api.module.ModuleContext;
+import io.github.ahia010.otd.api.module.OtdModule;
 
 import java.util.ArrayList;
 import java.util.Comparator;
@@ -24,7 +26,7 @@ import java.util.logging.Level;
  * its resources immediately. Shutdown disables remaining providers in reverse
  * activation order.</p>
  */
-public final class IntegrationManager implements IntegrationRegistrar, AutoCloseable {
+public final class IntegrationManager implements IntegrationRegistrar, AutoCloseable, OtdModule {
 
     private final Map<String, IntegrationProvider> providers = new LinkedHashMap<>();
     private final List<IntegrationProvider> activeProviders = new ArrayList<>();
@@ -34,6 +36,22 @@ public final class IntegrationManager implements IntegrationRegistrar, AutoClose
     private boolean activationStarted;
     private boolean closed;
     private IntegrationContext context;
+
+    @Override
+    public String id() {
+        return "otd:integrations";
+    }
+
+    @Override
+    public void initialize(ModuleContext context) {
+        Objects.requireNonNull(context, "context")
+                .registerService(IntegrationRegistrar.class, this);
+    }
+
+    @Override
+    public void shutdown(ModuleContext context) {
+        close();
+    }
 
     @Override
     public synchronized void register(IntegrationProvider provider) {

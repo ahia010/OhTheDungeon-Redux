@@ -35,6 +35,15 @@ public final class OtdPlugin extends JavaPlugin {
         worldTaskQueue = new PaperWorldTaskQueue(this);
 
         integrationManager = new IntegrationManager();
+        runtime.modules().register(integrationManager);
+        runtime.modules().initializeAll();
+
+        // Expose the module-owned service to independent adapter plugins before
+        // their onEnable methods run. Provider activation remains delayed one tick.
+        IntegrationRegistrar registrar = runtime.modules()
+                .service(IntegrationRegistrar.class)
+                .orElseThrow(() -> new IllegalStateException("IntegrationRegistrar was not published"));
+
         IntegrationContext integrationContext = new IntegrationContext(
                 getServer().getMinecraftVersion(),
                 getDataFolder().toPath(),
@@ -42,11 +51,9 @@ public final class OtdPlugin extends JavaPlugin {
                 getLogger()
         );
 
-        // Independent integration plugins register during their own onEnable.
-        // Delay activation until all plugins have had that opportunity.
         getServer().getServicesManager().register(
                 IntegrationRegistrar.class,
-                integrationManager,
+                registrar,
                 this,
                 ServicePriority.Normal
         );
@@ -76,19 +83,21 @@ public final class OtdPlugin extends JavaPlugin {
 
     @Override
     public void onDisable() {
-        if (integrationManager != null) {
-            integrationManager.close();
+        try {
+            if (runtime != null) {
+                runtime.close();
+            }
+        } catch (RuntimeException exception) {
+            getLogger().log(Level.SEVERE, "Failed to close OTD runtime modules", exception);
+        } finally {
+            getServer().getServicesManager().unregisterAll(this);
         }
-        getServer().getServicesManager().unregisterAll(this);
 
         if (worldTaskQueue != null) {
             worldTaskQueue.close();
         }
         if (taskDispatcher != null) {
             taskDispatcher.close();
-        }
-        if (runtime != null) {
-            runtime.close();
         }
     }
 }

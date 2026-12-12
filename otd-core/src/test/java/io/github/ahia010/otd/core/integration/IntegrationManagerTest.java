@@ -2,8 +2,10 @@ package io.github.ahia010.otd.core.integration;
 
 import io.github.ahia010.otd.api.integration.IntegrationContext;
 import io.github.ahia010.otd.api.integration.IntegrationProvider;
+import io.github.ahia010.otd.api.integration.IntegrationRegistrar;
 import io.github.ahia010.otd.api.integration.IntegrationStatus;
 import io.github.ahia010.otd.api.integration.PluginLookup;
+import io.github.ahia010.otd.core.module.ModuleManager;
 import org.junit.jupiter.api.Test;
 
 import java.nio.file.Path;
@@ -13,12 +15,31 @@ import java.util.Optional;
 import java.util.logging.Logger;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertSame;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 class IntegrationManagerTest {
 
     private final Logger logger = Logger.getLogger("otd-test");
+
+    @Test
+    void publishesRegistrarAsAModuleOwnedServiceAndClosesWithRuntime() {
+        ModuleManager modules = new ModuleManager();
+        IntegrationManager integrations = new IntegrationManager();
+
+        modules.register(integrations);
+        assertEquals(List.of("otd:integrations"), modules.initializeAll());
+        assertSame(integrations, modules.service(IntegrationRegistrar.class).orElseThrow());
+
+        modules.close();
+
+        assertTrue(modules.service(IntegrationRegistrar.class).isEmpty());
+        assertThrows(
+                IllegalStateException.class,
+                () -> integrations.register(provider("otd:after-close", 0, true, new ArrayList<>()))
+        );
+    }
 
     @Test
     void unavailableOptionalProviderIsSkippedWithoutFailingCore() {

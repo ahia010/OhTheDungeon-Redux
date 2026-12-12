@@ -112,6 +112,16 @@ public final class ModuleManager implements AutoCloseable {
         return activeOrder.stream().map(module -> module.id).toList();
     }
 
+    /** Returns a published service to the plugin composition root. */
+    public synchronized <T> Optional<T> service(Class<T> serviceType) {
+        Objects.requireNonNull(serviceType, "serviceType");
+        ServiceRegistration<?> registration = services.get(serviceType);
+        if (registration == null) {
+            return Optional.empty();
+        }
+        return Optional.of(serviceType.cast(registration.instance));
+    }
+
     public synchronized boolean isActive() {
         return state == State.ACTIVE;
     }
