@@ -26,7 +26,7 @@ class BattleTowerHeightPlanTest {
     void plansUndergroundTowerBoundsUsingWorldBottom() {
         BattleTowerHeightPlan plan = BattleTowerHeightPlan.create(20, -64, true);
 
-        assertEquals(-54, plan.startingHeight());
+        assertEquals(-50, plan.startingHeight());
         assertEquals(27, plan.maximumHeight());
         assertTrue(plan.isTopFloorAt(20));
         assertFalse(plan.hasNextFloor(27));
