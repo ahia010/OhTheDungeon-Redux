@@ -376,11 +376,20 @@ public final class PaperWorldConfigRepository implements ConfigRepository {
     }
 
     private Path resolveWorldFile(String worldName) {
+        String safeName = sanitizeWorldName(worldName);
+        return worldsDirectory.resolve(safeName + "-" + digest(worldName).substring(0, 12) + ".yml");
+    }
+
+    private Path resolveLegacyWorldFile(String worldName) {
+        return worldsDirectory.resolve(sanitizeWorldName(worldName) + ".yml");
+    }
+
+    private static String sanitizeWorldName(String worldName) {
         String safeName = worldName.replaceAll("[^a-zA-Z0-9_\\-.]", "_");
         if (safeName.isBlank() || ".".equals(safeName) || "..".equals(safeName)) {
-            safeName = "world";
+            return "world";
         }
-        return worldsDirectory.resolve(safeName + "-" + digest(worldName).substring(0, 12) + ".yml");
+        return safeName;
     }
 
     private static String digest(String value) {
