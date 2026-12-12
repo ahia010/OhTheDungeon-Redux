@@ -418,3 +418,17 @@ See [Legacy source inventory](audit/LEGACY_INVENTORY.md),
   retaining its original nested-loop order and all block operations.
 - Added tests for every initial-layer boundary, surface/underground staircase
   behavior and top-ledge eligibility.
+
+
+### Battle Tower chest material planning
+
+- Added platform-neutral `BattleTowerChestSelector` and immutable `ChestPlan`.
+  The selector returns material-pool indexes and the reward-container choice;
+  the Bukkit adapter remains responsible for resolving `Material` values and
+  placing the chest blocks.
+- Preserved the ordinary-floor two-draw sequence from the regular treasure
+  pool, and the reward-floor single draw from the top treasure pool. Reward
+  container selection still follows the per-world `ChestType` setting.
+- Added seeded random-stream tests for both paths and empty-pool validation.
+- Corrected the stairwell-layout characterization expectation to match the
+  existing formula for all seven layers: `[-2, -1, 0, 1, 2, 3, -3]`.

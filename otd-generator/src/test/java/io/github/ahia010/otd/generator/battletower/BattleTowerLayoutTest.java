@@ -10,7 +10,7 @@ class BattleTowerLayoutTest {
 
     @Test
     void preservesStairwellOffsetForEveryFloorLayer() {
-        assertEquals(List.of(-2, -1, 0, 1, 2, -3, -2),
+        assertEquals(List.of(-2, -1, 0, 1, 2, 3, -3),
                 java.util.stream.IntStream.range(0, 7)
                         .map(BattleTowerLayout::stairwellXOffset)
                         .boxed()

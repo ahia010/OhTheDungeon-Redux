@@ -51,6 +51,8 @@ import io.github.ahia010.otd.generator.battletower.BattleTowerHoleSelector;
 import io.github.ahia010.otd.generator.battletower.BattleTowerHeightPlan;
 import io.github.ahia010.otd.generator.battletower.BattleTowerLayout;
 import io.github.ahia010.otd.generator.battletower.BattleTowerFloorPolicy;
+import io.github.ahia010.otd.generator.battletower.BattleTowerChestSelector;
+import io.github.ahia010.otd.generator.battletower.BattleTowerChestSelector.ChestPlan;
 import io.github.ahia010.otd.generator.battletower.BattleTowerLayout.Offset;
 
 public class BattleTower {
@@ -309,27 +311,23 @@ try {
 				floor = 2;
 			}
 			if (towerChosen != TowerTypes.Null) {
-				boolean best_chest = false;
-				best_chest = BattleTowerFloorPolicy.isRewardFloor(underground, floor, topFloor);
-				Material material1, material2;
-				if (!best_chest) {
-					material1 = TreasureList.treasure_block[random.nextInt(TreasureList.treasure_block.length)];
-					material2 = TreasureList.treasure_block[random.nextInt(TreasureList.treasure_block.length)];
-				} else {
-					String world_name = world.getName();
-					boolean box = true;
-					if (WorldConfig.wc.dict.containsKey(world_name)) {
-						SimpleWorldConfig swc = WorldConfig.wc.dict.get(world_name);
-						if (swc.battletower.chest == ChestType.CHEST)
-							box = false;
+				boolean best_chest = BattleTowerFloorPolicy.isRewardFloor(underground, floor, topFloor);
+				boolean box = true;
+				if (best_chest && WorldConfig.wc.dict.containsKey(world.getName())) {
+					SimpleWorldConfig swc = WorldConfig.wc.dict.get(world.getName());
+					if (swc.battletower.chest == ChestType.CHEST) {
+						box = false;
 					}
-
-					if (box)
-						material1 = Material.SHULKER_BOX;
-					else
-						material1 = Material.CHEST;
-					material2 = TreasureList.top_treasure_block[random.nextInt(TreasureList.top_treasure_block.length)];
 				}
+				ChestPlan chestPlan = BattleTowerChestSelector.select(best_chest, box, random,
+						TreasureList.treasure_block.length, TreasureList.top_treasure_block.length);
+				Material material1 = best_chest
+						? (chestPlan.useShulkerBox() ? Material.SHULKER_BOX : Material.CHEST)
+						: TreasureList.treasure_block[chestPlan.firstMaterialIndex()];
+				Material material2 = best_chest
+						? TreasureList.top_treasure_block[chestPlan.secondMaterialIndex()]
+						: TreasureList.treasure_block[chestPlan.secondMaterialIndex()];
+
 				loc.add(new Location(world, ix, builderHeight + 7, kz + 3));
 				loc.add(new Location(world, ix - 1, builderHeight + 7, kz + 3));
 				mat.add(material1);
