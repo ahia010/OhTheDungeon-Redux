@@ -73,3 +73,18 @@ Do not migrate a generator family until its fixture, fixed-seed baseline,
 invariants and platform mutation boundary are documented. Do not remove the
 legacy family until all existing configurations have either migrated or have
 a documented unsupported/deprecated path.
+
+
+## Battle Tower theme selection
+
+The Battle Tower theme selector is now pure code in
+`otd-generator/battletower`. It accepts only a seeded `Random` and a set of
+platform-neutral biome tags. The legacy Paper wrapper performs the Bukkit biome
+lookup and translates the resulting tags.
+
+`BattleTowerTypeSelectorTest` compares every possible subset of the ten
+biome tags against a reference transcription of the previous integer
+`HashSet` selection logic over fixed random seeds. It also checks the follow-up
+underground boolean draw, the rare Netherrack branch's lazy biome lookup, and
+the explicit legacy theme ordinal mapping. The tower builder, terrain sampling,
+loot placement, spawner placement and block mutations remain unchanged.

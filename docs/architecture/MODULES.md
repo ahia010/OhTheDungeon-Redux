@@ -30,7 +30,7 @@ extension point, not a claim that the corresponding feature is implemented.
 | `otd-core` | runtime root, `execution`, `integration`, `lifecycle`, `module` |
 | `otd-config` | `schema`, `migration`, `repository`, `module` plus current snapshot and migration services |
 | `otd-dungeon` | `model`, `instance`, `party`, `progression` |
-| `otd-generator` | `random`, `registry`, `module`, `spawn`, `planning`, `layout`, `placement`, `structure` |
+| `otd-generator` | `random`, `registry`, `module`, `spawn`, `planning`, `layout`, `placement`, `structure`, `battletower` |
 | `otd-loot` | `table`, `entry`, `condition`, `context`, `reward` |
 | `otd-ui` | `menu`, `screen`, `component`, `session`, `flow` |
 | `otd-platform-paper` | `config`, `integration`, `task`, `world`, `block`, `entity`, `inventory`, `scheduler` |

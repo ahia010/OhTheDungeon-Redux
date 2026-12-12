@@ -8,7 +8,7 @@ algorithm it invokes.
 | --- | --- | --- |
 | Roguelike | `AsyncRoguelikeDungeon` + `AsyncWorldEditor` + `forge_sandbox.greymerk` task pipeline | Pure settings/layout planning in `otd-generator`; chunk/block application in `otd-platform-paper` |
 | Doomlike | `forge_sandbox.jaredbgreat.dldungeons.builder.Builder.placeDungeonAsync` | DLDungeons planning adapter, then Paper application adapter |
-| Battle Tower | OTD-owned `otd.dungeon.battletower.BattleTower`; selects type from OTD biome dictionary | Separate pure tower-type selection from Paper terrain and block placement |
+| Battle Tower | OTD-owned `otd.dungeon.battletower.BattleTower`; selects type from OTD biome dictionary | Pure biome-tag/theme selection is now in `otd-generator`; Paper/legacy adapter samples biome and applies the unchanged tower builder |
 | Smoofy | OTD-owned `SmoofyDungeonPopulator.SmoofyDungeonInstance` and `AsyncWorldEditor` | Pure maze/layout plan, then bounded Paper application |
 | Draylar Battle Tower | OTD-owned `otd.dungeon.draylar.BattleTowerSchematics` | Schematic/template plan plus Paper placement adapter |
 | Ant-Man | `forge_sandbox.com.someguyssoftware.dungeons2.BukkitDungeonGenerator` | Preserve Dungeons2 algorithm and isolate its Bukkit bridge |
@@ -38,8 +38,11 @@ yet isolated Bukkit-level behavioral tests for these four wrapper methods.
 
 ## Migration boundaries
 
-- Keep generator selection and chunk spacing pure; this is now implemented by
+- Keep natural generator selection and chunk spacing pure; this is implemented by
   `otd.generator.spawn.DungeonSpawnPlanner`.
+- Keep Battle Tower theme choice pure; `otd.generator.battletower.BattleTowerTypeSelector`
+  now owns biome-tag mapping and deterministic selection, while world sampling
+  and the existing `BattleTower.generate` builder remain in the platform/legacy layer.
 - Keep biome lookup, height sampling, world/chunk reads and block/entity writes
   in Paper platform adapters.
 - Treat WorldEdit as optional and do not load its classes unless the plugin is

@@ -6,10 +6,12 @@ Platform-neutral algorithms for selecting, planning and describing dungeon gener
 - Deterministic random and weighted-selection helpers.
 - Pure dungeon spawn planning and spawn-option construction.
 - A module-owned, thread-safe `DefaultDungeonGeneratorRegistry` exposed through the API `DungeonGeneratorRegistry` contract.
+- Pure Battle Tower biome-tag to theme selection with the legacy random stream and theme index mapping preserved.
 
 ## Planned package boundaries
 - `random`: seeded randomness and weighted selection.
 - `registry`: the concrete registration/lookup implementation behind the API `DungeonGeneratorRegistry` contract.
+- `battletower`: platform-neutral biome-tag to tower-theme selection; world sampling and block placement stay in the Paper/legacy adapter.
 - `module`: generator registry lifecycle and service publication.
 - `spawn`: world/chunk-level spawn decisions expressed as plain data.
 - `planning`: high-level generation plans.

@@ -30,6 +30,8 @@ import otd.MultiVersion;
 import otd.api.event.DungeonGeneratedEvent;
 import otd.config.SimpleWorldConfig;
 import otd.config.WorldConfig;
+import io.github.ahia010.otd.generator.battletower.BattleTowerBiomeTag;
+import io.github.ahia010.otd.generator.battletower.BattleTowerTypeSelector;
 import otd.dungeon.battletower.BattleTower;
 import otd.lib.BiomeDictionary;
 import otd.lib.BiomeDictionary.Type;
@@ -54,58 +56,28 @@ public class BattleTowerPopulator extends IPopulator {
 		int rz = chunk.getZ() * 16 + 7;
 		int ry = world.getHighestBlockYAt(rx, rz);
 
-		int choose;
+		int choose = BattleTowerTypeSelector.select(random, () -> {
+			Biome biome = MultiVersion.getBiome(world, rx, rz);
+			Set<Type> biomeTypes = BiomeDictionary.getTypes(biome);
+			Set<BattleTowerBiomeTag> tags = new HashSet<>();
+			if (biomeTypes.contains(Type.SANDY)) tags.add(BattleTowerBiomeTag.SANDY);
+			if (biomeTypes.contains(Type.COLD)) tags.add(BattleTowerBiomeTag.COLD);
+			if (biomeTypes.contains(Type.SNOWY)) tags.add(BattleTowerBiomeTag.SNOWY);
+			if (biomeTypes.contains(Type.MOUNTAIN)) tags.add(BattleTowerBiomeTag.MOUNTAIN);
+			if (biomeTypes.contains(Type.HILLS)) tags.add(BattleTowerBiomeTag.HILLS);
+			if (biomeTypes.contains(Type.WET)) tags.add(BattleTowerBiomeTag.WET);
+			if (biomeTypes.contains(Type.OCEAN)) tags.add(BattleTowerBiomeTag.OCEAN);
+			if (biomeTypes.contains(Type.RIVER)) tags.add(BattleTowerBiomeTag.RIVER);
+			if (biomeTypes.contains(Type.JUNGLE)) tags.add(BattleTowerBiomeTag.JUNGLE);
+			if (biomeTypes.contains(Type.PLAINS)) tags.add(BattleTowerBiomeTag.PLAINS);
+			return tags;
+		}).legacyOrdinal();
 
-		if (random.nextInt(100) == 0)
-			choose = 6;
-		else {
-			Biome b = MultiVersion.getBiome(world, rx, rz);
-			Set<Integer> typelist = new HashSet<>();
-			Set<Type> set = BiomeDictionary.getTypes(b);
-			if (set.contains(Type.SANDY))
-				typelist.add(3);
-			if (set.contains(Type.COLD))
-				typelist.add(4);
-			if (set.contains(Type.SNOWY))
-				typelist.add(4);
-			if (set.contains(Type.MOUNTAIN))
-				typelist.add(5);
-			if (set.contains(Type.HILLS))
-				typelist.add(5);
-			if (set.contains(Type.WET))
-				typelist.add(2);
-			if (set.contains(Type.OCEAN))
-				typelist.add(2);
-			if (set.contains(Type.RIVER))
-				typelist.add(2);
-			if (set.contains(Type.JUNGLE))
-				typelist.add(7);
-			if (set.contains(Type.PLAINS))
-				typelist.add(1);
-
-			int size = typelist.size();
-			Integer c = null;
-			if (size > 0) {
-				int item = random.nextInt(size);
-				int i = 0;
-				for (Integer obj : typelist) {
-					if (i == item)
-						c = obj;
-					i++;
-				}
-			}
-			if (c == null)
-				c = 1;
-			choose = c;
-		}
-
-		boolean under = false;
 		int bottom = 5;
 		if (WorldConfig.wc.dict.containsKey(world.getName())) {
 			bottom = WorldConfig.wc.dict.get(world.getName()).worldParameter.bottom;
 		}
-		if (ry > bottom + 5)
-			under = random.nextBoolean();
+		boolean under = BattleTowerTypeSelector.chooseUnderground(random, ry, bottom);
 
 		BattleTower.generate(world, random, rx, ry, rz, choose, under);
 
