@@ -37,6 +37,31 @@ chmod +x ./gradlew
 The first Wrapper invocation downloads the pinned Gradle distribution. Later
 builds use the cached distribution.
 
+## IntelliJ IDEA import validation
+
+Open the repository root folder: the folder containing `settings.gradle.kts`,
+`build.gradle.kts` and `gradlew.bat`. Import that root as one Gradle project
+and use the committed Wrapper with JDK 25.
+
+Do not use **Link Gradle Project** on `otd-ui/build.gradle.kts` or another
+child module. The child is already included by the root `settings.gradle.kts`.
+Linking it again creates a second, partial Gradle project and can lead the IDE
+to request model tasks in the wrong project context.
+
+After import, verify the project list and one child task from the repository
+root:
+
+```powershell
+.\gradlew.bat projects
+.\gradlew.bat :otd-ui:tasks --all
+.\gradlew.bat :otd-ui:build
+```
+
+The same pattern works for every included module, for example
+`.\gradlew.bat :otd-dungeon:build` or
+`.\gradlew.bat :otd-integrations:mythicmobs:build`.
+The full acceptance command remains `.\gradlew.bat clean buildAll`.
+
 ## Module graph
 
 See [architecture/MODULES.md](architecture/MODULES.md) for the authoritative
