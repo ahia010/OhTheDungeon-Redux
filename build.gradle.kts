@@ -163,7 +163,7 @@ val verifyProjectGraph = tasks.register("verifyProjectGraph") {
                 .getByName("compileClasspath")
                 .allDependencies
                 .filterIsInstance<org.gradle.api.artifacts.ProjectDependency>()
-                .map { it.dependencyProject.path }
+                .map { ":" + it.name }
                 .toSet()
             val missingDependencies = expectedDependencies - compileDependencies
             if (missingDependencies.isNotEmpty()) {
