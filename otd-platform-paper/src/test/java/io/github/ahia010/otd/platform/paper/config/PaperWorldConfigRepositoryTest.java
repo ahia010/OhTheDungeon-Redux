@@ -159,18 +159,23 @@ class PaperWorldConfigRepositoryTest {
     private static Map<String, Object> mutableMap(Map<String, Object> source) {
         Map<String, Object> result = new LinkedHashMap<>();
         for (Map.Entry<String, Object> entry : source.entrySet()) {
-            Object value = entry.getValue();
-            if (value instanceof Map<?, ?> map) {
-                Map<String, Object> nested = new LinkedHashMap<>();
-                for (Map.Entry<?, ?> nestedEntry : map.entrySet()) {
-                    nested.put((String) nestedEntry.getKey(), nestedEntry.getValue());
-                }
-                result.put(entry.getKey(), nested);
-            } else {
-                result.put(entry.getKey(), value);
-            }
+            result.put(entry.getKey(), mutableValue(entry.getValue()));
         }
         return result;
+    }
+
+    private static Object mutableValue(Object value) {
+        if (value instanceof Map<?, ?> map) {
+            Map<String, Object> nested = new LinkedHashMap<>();
+            for (Map.Entry<?, ?> entry : map.entrySet()) {
+                nested.put((String) entry.getKey(), mutableValue(entry.getValue()));
+            }
+            return nested;
+        }
+        if (value instanceof java.util.List<?> list) {
+            return list.stream().map(PaperWorldConfigRepositoryTest::mutableValue).toList();
+        }
+        return value;
     }
 
     private static Map<String, Object> map(Object... pairs) {
