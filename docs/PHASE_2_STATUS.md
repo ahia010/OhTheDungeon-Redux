@@ -1,0 +1,259 @@
+# Phase 2 status — legacy inventory and characterization
+
+## Audit baseline
+
+- Source baseline: `3298924e05d275d83374ad86a7a14ef1ee4255d8`
+- Java source files: 1,166
+- `forge_sandbox` sources: 747
+- OTD-owned package sources: 419
+- Resources: 64
+- GUI classes: 37
+- `otd.nms` compatibility-helper classes: 11
+
+See [Legacy source inventory](audit/LEGACY_INVENTORY.md),
+[Populator migration map](audit/POPULATOR_AUDIT.md),
+[WorldConfig migration history](audit/WORLDCONFIG_VERSION_HISTORY.md) and
+[Generator characterization plan](testing/GENERATION_CHARACTERIZATION.md).
+
+## Completed
+
+- Established the Gradle multi-project architecture and Paper/Purpur 26.3 platform boundary.
+- Added platform-neutral generation plan contracts and generator registration.
+- Added deterministic seeded random and a replacement weighted selector.
+- Compiled the legacy `RandomCollection` as a test-only fixture and verified
+  10,000 fixed-seed selections match the new selector for normal positive
+  weights; verified legacy non-positive weight behavior and empty selection.
+- Extracted the weighted generator choice and chunk-spacing calculation from
+  `DungeonPopulator` into the pure `DungeonSpawnPlanner`. Its tests compare
+  against the legacy algorithm across 500 seeds and multiple chunk coordinates.
+- Extracted enabled-generator filtering and immutable spawn-option construction
+  into `DungeonSpawnOptionsFactory`; tests preserve the distinction between an
+  enabled generator and a positive weighted-selection value. The legacy
+  populator now builds this configuration once per chunk and retains Bukkit
+  biome checks and generator invocation at the platform boundary.
+- Added a versioned, forward-only configuration migration registry and tests.
+- Added a platform-neutral ConfigRepository boundary and ConfigService. The service
+  persists an upgraded immutable snapshot only after every migration succeeds;
+  tests verify missing-step failure leaves the original snapshot untouched.
+- Added a thread-safe in-memory repository for service tests and documented the
+  legacy YAML/SQLite/JSON precedence and safe migration requirements in
+  docs/CONFIGURATION_ARCHITECTURE.md.
+- Added two Paper YAML persistence boundaries. `PaperYamlConfigRepository`
+  handles individual global/world snapshots with schema metadata, legacy
+  filename fallback, logical world-name markers and temporary-file validation.
+  `PaperWorldConfigRepository` assembles legacy `global.yml` plus all world
+  files into the composite `otd:world-config` snapshot required by the
+  version migrator. New saves use immutable per-save generations under
+  `worlds/.otd-versions/` and switch the active generation by atomically
+  replacing `global.yml` last. The previous global file is backed up under
+  `old/`; old legacy world files and generations are retained, while the
+  active manifest prevents removed worlds from reappearing. Tests cover legacy
+  loading, version inheritance/defaults, logical names including dotted names,
+  round-trips, stale-file exclusion and missing-manifest targets. Neither
+  repository is connected to legacy startup yet.
+- Added an optional integration SPI with plugin lookup, provider registration,
+  availability checks, late registration, immediate unregister/disable,
+  retry after another plugin becomes enabled, failure isolation and
+  reverse-order shutdown. The Paper bootstrap exposes the registrar through
+  Bukkit ServicesManager.
+- Added a Gradle architecture guard to `buildAll` that rejects Bukkit, NMS
+  and selected third-party API imports from platform-neutral modules.
+- Added a bounded task queue with queue capacity, per-drain execution budget,
+  cancellation, shutdown cleanup and exception isolation. Paper schedules one
+  queue drain per tick.
+- Changed legacy YAML persistence to capture immutable serialized snapshots on
+  the server thread, write strings asynchronously with atomic file replacement,
+  skip stale queued revisions and synchronously flush the latest state at shutdown.
+- Fixed the 11→12 WorldConfig migration so an empty world map still advances,
+  and added an explicit no-field-change 13→14 schema marker.
+- Fixed Aether/Lich biome exclusions reading Ant-Man settings and restored
+  chunk-seeded Random propagation in Ant-Man and Castle wrappers.
+- Removed static filesystem initialization from both Roguelike settings
+  classes. The Greymerk resolver now loads once through the existing
+  `onEnable` initialization point; deprecated no-argument entry points remain
+  as explicit compatibility wrappers.
+- Moved the legacy `Main` environment and filesystem initialization out of the
+  JavaPlugin constructor into the beginning of `onEnable`, and clear its static
+  plugin references after shutdown cleanup.
+- Inventoried legacy source families, GUI, NBT helpers and WorldConfig version
+  steps.
+
+## CI status
+
+- The repository now commits the official Gradle 9.9.4 Wrapper, including
+  `gradlew`, `gradlew.bat` and `gradle/wrapper/gradle-wrapper.jar`. The
+  global `*.jar` ignore rule explicitly un-ignores the Wrapper binary.
+- CI runs `./gradlew --no-daemon clean buildAll` through the committed
+  Wrapper; it no longer relies on a separately installed global Gradle.
+- Added `verifyProjectGraph` to check that all declared modules and build
+  scripts exist and required project dependencies are present.
+- Added `verifyPluginAssembly` to inspect the assembled plugin JAR and verify
+  that `plugin.yml`, the plugin entry point, and representative API/Core/
+  Config/Generator/Paper classes are bundled.
+- JDK 25 / Gradle 9.9.4 Wrapper build and all module tests passed on
+  `cde40913c01559be452562737ef3390085f2ac5d` (workflow run
+  `48909166275`).
+- The legacy Maven `verify` build passed on the same commit (workflow run
+  `48909166165`), including 30 differential cases: 15 source versions
+  comparing the pure migration with the old updater, plus 15 source versions
+  comparing the production `WorldConfig.update()` entry with the old baseline.
+- No live Paper/Purpur server acceptance test has been run yet; runtime
+  generation, GUI parity and optional adapter behavior still require it.
+
+## Known migration risks
+
+- `otd.Main` owns too many startup concerns and exposes static plugin state.
+- `WorldConfig` still exposes static mutable config/storage state. Its async
+  persistence now operates on immutable YAML text snapshots; broader service
+  ownership and config migration are still outstanding.
+- `AsyncRoguelikeDungeon` still mixes generation planning, scheduler use and
+  world mutation; its class-load filesystem side effects have been removed on
+  this branch, but the full pipeline still needs to be separated.
+- `DungeonPopulator` mixes configuration selection, seeded spawn placement,
+  biome checks and Bukkit world/chunk interactions. The pure selection and
+  spacing calculation has now been extracted; config access, biome validation
+  and actual generator invocation still remain in the legacy populator.
+- The populator audit records the Aether/Lich biome-exclusion and Ant-Man/Castle
+  random-seed defects that were corrected on this branch. Bukkit-level tests for
+  those wrapper methods remain to be added.
+- The legacy `WorldConfig` still mutates its static model in place and has not
+  yet been migrated to the new versioned migration registry. The 11→12 empty-map
+  issue and missing 13→14 marker have been corrected in the legacy updater.
+- The new migration transcription expects a composite `otd:world-config`
+  snapshot; `PaperWorldConfigRepository` now assembles this shape and stores
+  new generations behind a global manifest. It is still not wired into
+  production startup, and SQLite/JSON fallback migration is not yet connected.
+- The migration suite now runs the actual legacy updater beside the pure-data
+  migrator on equivalent serialized WorldConfig fixtures for source versions
+  0–14. A second 0–14 suite compares the production update entry point against
+  the preserved legacy baseline (30 differential cases total). Golden YAML
+  fixtures captured from real persisted files and SQLite/JSON fallback cases
+  remain additional acceptance work.
+
+## Next migration targets
+
+1. Add golden YAML fixtures from persisted version 0–14 files and extend the
+   differential suite to cover serialized legacy storage cases, including the
+   empty-world version-11 case.
+2. Bridge SQLite and JSON fallback sources through the composite repository
+   migration flow while preserving the loader's precedence and backup rules.
+3. Add failure-injection/restart-recovery tests and bounded old-generation
+   retention before wiring the new repository into legacy startup.
+4. Move config lookup and biome validation behind Paper platform adapters.
+5. Extract each generator's pure room/layout planning from its world mutation.
+6. Move plugin lifecycle and static global access into explicit services.
+7. Implement concrete optional adapters and migrate GUI screens without
+   changing existing workflows.
+
+
+## Gradle module foundation and runtime lifecycle — 2026-12-12
+
+- Completed the Gradle module skeleton before moving further feature code:
+  all required modules and six optional integration subprojects have build
+  files, source roots, package scaffolds, module READMEs and module metadata.
+- The dependency graph is now exact and one-way: platform-neutral domain
+  modules depend on `otd-api`; `otd-platform-paper` contains server adapters;
+  `otd-plugin` is the composition root; optional adapters compile against
+  `otd-api` without bundling it.
+- `verifyProjectGraph` checks module inclusion, exact project dependencies,
+  Java-library setup, Java source roots, per-module READMEs and metadata.
+  `verifyPluginAssembly` verifies the distributable descriptor, required
+  classes and module metadata entries.
+- The Gradle import guide now explicitly requires linking the repository root
+  as one multi-project build. Child modules such as `otd-ui` must not be
+  linked as standalone Gradle projects.
+- Added the API lifecycle contracts `OtdModule` and `ModuleContext`, plus
+  `ModuleManager` in `otd-core`. It validates namespaced module IDs,
+  missing dependencies and cycles; initializes in dependency order; publishes
+  unique module-owned services; shuts down in reverse order; and rolls back
+  partially initialized modules after failure.
+- `DungeonRuntime` owns only the generic module manager; it no longer holds
+  a generator-specific registry. The API `DungeonGeneratorRegistry` contract
+  is in `otd-api`; `otd-generator` owns
+  `DefaultDungeonGeneratorRegistry`, which `GeneratorModule` publishes and
+  clears through its lifecycle.
+- `IntegrationManager` now implements `OtdModule` and publishes the
+  `IntegrationRegistrar` service from its initialization callback. The plugin
+  composition root registers both `GeneratorModule` and `IntegrationManager`
+  before starting the module manager, then exposes the registrar through
+  Bukkit's ServicesManager for independent adapter plugins.
+- The old Maven build-helper transition now adds `otd-api/src/main/java`
+  alongside the modular generator and config source roots, so the legacy
+  artifact can continue compiling those transitional sources without adding
+  a backwards dependency from generator to core.
+- Added focused tests for module ordering, missing dependencies, cycles,
+  failed-start rollback, service cleanup, duplicate service publication,
+  shutdown-failure isolation, generator registry lifecycle and integration
+  service publication.
+- CI passed on `7cf59f09542339212c523c77583592f38b1d165a`:
+  Gradle architecture build `48917227118` and legacy Maven build
+  `48917227202`. No live Paper/Purpur server acceptance test has been run.
+
+
+## Configuration module composition — 2026-12-12
+
+- Added `ConfigModule` to `otd-config`. The composition root injects the
+  `ConfigRepository` and `ConfigMigrationRegistry`; the module publishes the
+  API `ConfigurationService` contract through `ModuleContext`. The immutable
+  `ConfigSnapshot` value type now lives in `otd-api`.
+- The new Paper/Purpur bootstrap injects `PaperWorldConfigRepository` and
+  `LegacyWorldConfigMigrations.registry()`. Constructing the adapter does not
+  read or rewrite files; the service is available for future modules without
+  changing the old startup loader or configuration precedence.
+- The runtime currently registers three real modules: `otd:config`,
+  `otd:generator` and `otd:integrations`. Dungeon, Loot and UI remain
+  structural modules until their actual domain services are migrated.
+- Added a ConfigModule service-publication test. The plugin assembly guard now
+  verifies `ConfigModule.class` and the config module metadata in the final JAR.
+- The legacy Maven build-helper source roots now include `otd-api`,
+  `otd-generator` and `otd-config`, keeping the old artifact buildable while
+  the Gradle modules evolve independently.
+- CI passed on `dd8412765170450c591dc3c9c7822cc4711dd75c`:
+  Gradle architecture build `48917871275` and Maven build
+  `48917871229`. No live Paper/Purpur acceptance test has been run.
+
+
+## Public service contracts and immutable config data — 2026-12-12
+
+- Moved `ConfigSnapshot` from `otd-config` to `otd-api` as a public immutable
+  value type. Config migration, repository and Paper/YAML adapter
+  implementations now consume this API type.
+- Added the `ConfigurationService` API contract. `ConfigService` remains the
+  implementation in `otd-config`, and `ConfigModule` publishes it under the
+  API interface rather than exposing its implementation class to consumers.
+- Added the `DungeonGeneratorRegistry` API contract. The concrete registry is
+  now `DefaultDungeonGeneratorRegistry` in `otd-generator`; the generator
+  module publishes the API interface and clears its implementation on shutdown.
+- Updated the legacy WorldConfig model and snapshot mapper to use the new API
+  package. No duplicate compatibility `ConfigSnapshot` class is retained.
+- Updated Gradle plugin assembly validation to require the API snapshot,
+  configuration service, registry contract and concrete registry implementation
+  in the distributable JAR.
+- Validation passed on `018bfab60e68ceb77b30a9d788adbb3328229168`:
+  Gradle architecture build `48919405432` and Maven build
+  `48919405436`. No live Paper/Purpur acceptance test has been run.
+
+
+## Battle Tower theme selection extraction — 2026-12-12
+
+- Added platform-neutral `BattleTowerBiomeTag`, `BattleTowerType` and
+  `BattleTowerTypeSelector` to `otd-generator`.
+- The selector owns the biome-tag-to-theme mapping, rare Netherrack roll,
+  default Cobblestone fallback, candidate ordering and underground boolean
+  decision. The legacy `BattleTowerPopulator` now translates Bukkit biome
+  dictionary tags into plain values and delegates those decisions to the
+  generator module.
+- Biome lookup remains lazy: the historical rare-theme branch does not read
+  the biome dictionary, and the adapter now uses a supplier to preserve that
+  behavior. The same `Random` instance is passed through theme selection and
+  the underground decision, preserving the subsequent random stream.
+- Characterization tests compare every one of the 1,024 possible combinations
+  of the ten biome tags against the previous integer-`HashSet` implementation
+  over fixed seeds, and separately verify the following underground random
+  draw, rare-branch lazy lookup and explicit legacy theme indexes.
+- The existing `BattleTower.generate` implementation, `TowerTypes` material
+  definitions, terrain sampling, block edits, spawner placement, chest/loot
+  generation and Bukkit event scheduling remain unchanged.
+- Validation passed on `fd1bcab7100905384be87a4763cf9a7be7310622`:
+  Gradle architecture build `48920384279` and legacy Maven build
+  `48920384259`. No live Paper/Purpur placement acceptance test has been run.

@@ -16,6 +16,8 @@
  */
 package otd.config;
 
+import io.github.ahia010.otd.api.config.ConfigSnapshot;
+import io.github.ahia010.otd.config.LegacyWorldConfigMigrations;
 import java.io.BufferedReader;
 import java.io.File;
 import java.io.FileInputStream;
@@ -31,6 +33,7 @@ import java.util.Map;
 import java.util.Objects;
 import java.util.Set;
 import java.util.UUID;
+import java.util.concurrent.atomic.AtomicLong;
 import java.util.logging.Level;
 
 import org.bukkit.Bukkit;
@@ -199,7 +202,38 @@ public class WorldConfig {
 	}
 
 	public static class AsyncSaver {
+		private static final Object WRITE_LOCK = new Object();
+		private static final AtomicLong SNAPSHOT_REVISION = new AtomicLong();
 		private static AsyncSaverLock lock = new AsyncSaverLock(false);
+
+		private static void enqueueSnapshot(YamlConfig storage, YamlConfig.YamlSnapshot snapshot) {
+			long revision = SNAPSHOT_REVISION.incrementAndGet();
+			Bukkit.getScheduler().runTaskAsynchronously(Main.instance, () -> {
+				synchronized (WRITE_LOCK) {
+					// A newer snapshot was queued while this task was waiting.
+					if (revision != SNAPSHOT_REVISION.get()) {
+						return;
+					}
+					try {
+						storage.saveSnapshot(snapshot);
+						Main.instance.getLogger().info("New config saved");
+					} catch (IOException exception) {
+						Main.instance.getLogger().log(Level.SEVERE, "Failed to write config snapshot", exception);
+					}
+				}
+			});
+		}
+
+		private static void flushSnapshot(YamlConfig storage, YamlConfig.YamlSnapshot snapshot) {
+			SNAPSHOT_REVISION.incrementAndGet();
+			synchronized (WRITE_LOCK) {
+				try {
+					storage.saveSnapshot(snapshot);
+				} catch (IOException exception) {
+					Main.instance.getLogger().log(Level.SEVERE, "Failed to flush final config snapshot", exception);
+				}
+			}
+		}
 
 		public static void save() {
 			synchronized (lock) {
@@ -212,23 +246,33 @@ public class WorldConfig {
 		public static void cancelAsyncSaver() {
 			if (task != null) {
 				Bukkit.getScheduler().cancelTask(task.getTaskId());
-				actualSave();
+				task = null;
 			}
+			actualSave();
 		}
 
 		public static void setupAsyncSaver() {
-			task = Bukkit.getScheduler().runTaskTimerAsynchronously(Main.instance, () -> {
+			task = Bukkit.getScheduler().runTaskTimer(Main.instance, () -> {
 				synchronized (lock) {
 					if (!lock.save) {
 						return;
 					}
 					lock.save = false;
 				}
-				actualSave();
-				Bukkit.getScheduler().runTaskLater(Main.instance, () -> {
-					ConsoleManager.logInfo("New config saved");
-				}, 1L);
-			}, 20 * 1, 20 * 1);
+
+				YamlConfig storage = yamlStorage;
+				if (storage == null) {
+					return;
+				}
+
+				try {
+					// Snapshot the mutable config graph synchronously; workers only write strings.
+					YamlConfig.YamlSnapshot snapshot = storage.createSnapshot(wc);
+					enqueueSnapshot(storage, snapshot);
+				} catch (Exception exception) {
+					Main.instance.getLogger().log(Level.SEVERE, "Failed to capture config snapshot", exception);
+				}
+			}, 20L, 20L);
 		}
 	}
 
@@ -237,10 +281,29 @@ public class WorldConfig {
 	}
 
 	public static void actualSave() {
-		File configDir = Main.instance.getDataFolder();
-		if (!configDir.exists()) configDir.mkdir();
+		YamlConfig storage = yamlStorage;
+		if (storage == null) {
+			// No persistence adapter is installed. This also keeps the
+			// migration routine executable in isolated compatibility tests
+			// without requiring a live Bukkit server.
+			return;
+		}
+		if (!Bukkit.isPrimaryThread()) {
+			throw new IllegalStateException("Final config snapshots must be flushed from the server thread");
+		}
 
-		if (yamlStorage != null) yamlStorage.saveAll(wc);
+		File configDir = Main.instance.getDataFolder();
+		if (!configDir.exists() && !configDir.mkdirs()) {
+			Main.instance.getLogger().severe("Failed to create plugin data directory: " + configDir);
+			return;
+		}
+
+		try {
+			YamlConfig.YamlSnapshot snapshot = storage.createSnapshot(wc);
+			AsyncSaver.flushSnapshot(storage, snapshot);
+		} catch (Exception exception) {
+			Main.instance.getLogger().log(Level.SEVERE, "Failed to capture final config snapshot", exception);
+		}
 	}
 
 	public static void saveold() {
@@ -360,6 +423,27 @@ public class WorldConfig {
 	}
 
 	public static void update() {
+		if (wc == null) {
+			wc = new WorldConfig();
+		}
+
+		ConfigSnapshot source = WorldConfigSnapshotMapper.toSnapshot(wc);
+		ConfigSnapshot migrated = LegacyWorldConfigMigrations.migrateAndNormalize(
+				source,
+				LegacyWorldConfigMigrations.CURRENT_VERSION
+		);
+		WorldConfig replacement = WorldConfigSnapshotMapper.fromSnapshot(migrated);
+		if (!WorldConfigSnapshotMapper.hasSameSerializedValues(wc, replacement)) {
+			wc = replacement;
+			actualSave();
+		}
+	}
+
+	/**
+	 * Retained as the reference implementation for migration differential tests.
+	 * Production startup uses the pure-data migration path in update().
+	 */
+	static void updateLegacyBaselineForTest() {
 		boolean saves = false;
 		if (wc.version == 0) {
 			for (Map.Entry<String, SimpleWorldConfig> entry : wc.dict.entrySet()) {
@@ -470,10 +554,10 @@ public class WorldConfig {
 			for (Map.Entry<String, SimpleWorldConfig> entry : wc.dict.entrySet()) {
 				entry.getValue().initCustomDungeon();
 				entry.getValue().custom_dungeon_weight = 3;
-
-				wc.version = 12;
-				saves = true;
 			}
+			// The schema step must advance even when no world entries exist.
+			wc.version = 12;
+			saves = true;
 		}
 		if (wc.version == 12) {
 			for (Map.Entry<String, SimpleWorldConfig> entry : wc.dict.entrySet()) {
@@ -484,6 +568,13 @@ public class WorldConfig {
 				entry.getValue().initWorldParameter();
 			}
 			wc.version = 13;
+			saves = true;
+		}
+
+		if (wc.version == 13) {
+			// Version 14 introduces no additional field migration. Persist the
+			// current schema marker so version-13 files are not perpetually stale.
+			wc.version = 14;
 			saves = true;
 		}
 		if (addDungeonPlotConfig()) {

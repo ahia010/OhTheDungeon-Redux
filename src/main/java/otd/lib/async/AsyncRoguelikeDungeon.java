@@ -16,12 +16,10 @@
  */
 package otd.lib.async;
 
-import java.io.File;
 import java.io.IOException;
-import java.io.PrintWriter;
-import java.io.StringWriter;
+import java.nio.file.Files;
+import java.nio.file.Path;
 import java.util.ArrayList;
-import java.util.Arrays;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
@@ -35,16 +33,12 @@ import org.bukkit.Chunk;
 import org.bukkit.Material;
 import org.bukkit.block.Block;
 
-import com.google.common.base.Charsets;
-import com.google.common.io.Files;
-
 import forge_sandbox.greymerk.roguelike.dungeon.Dungeon;
 import forge_sandbox.greymerk.roguelike.dungeon.DungeonLevel;
 import forge_sandbox.greymerk.roguelike.dungeon.IDungeonLevel;
 import forge_sandbox.greymerk.roguelike.dungeon.settings.DungeonSettings;
 import forge_sandbox.greymerk.roguelike.dungeon.settings.ISettings;
 import forge_sandbox.greymerk.roguelike.dungeon.settings.LevelSettings;
-import forge_sandbox.greymerk.roguelike.dungeon.settings.SettingsContainer;
 import forge_sandbox.greymerk.roguelike.dungeon.settings.SettingsResolver;
 import forge_sandbox.greymerk.roguelike.dungeon.tasks.DungeonTaskEncase;
 import forge_sandbox.greymerk.roguelike.dungeon.tasks.DungeonTaskFilters;
@@ -64,7 +58,6 @@ import otd.config.SimpleWorldConfig;
 import otd.config.WorldConfig;
 import otd.lib.ZoneWorld;
 import otd.lib.async.later.roguelike.Later;
-import otd.util.FileUtils;
 import otd.util.ProtectBlock;
 
 /**
@@ -72,58 +65,31 @@ import otd.util.ProtectBlock;
  * @author
  */
 public class AsyncRoguelikeDungeon {
-	private static final String SETTINGS_DIRECTORY = Main.instance.getDataFolder().toString() + File.separator
-			+ "forge_sandbox" + File.separator + "roguelike" + File.separator + "settings";
-
-	static {
-		try {
-			initResolver();
-		} catch (Exception e) {
-			StringWriter sw = new StringWriter();
-			PrintWriter pw = new PrintWriter(sw);
-			e.printStackTrace(pw);
-			Bukkit.getLogger().log(Level.SEVERE, sw.toString());
-		}
-	}
-
+	/**
+	 * Compatibility alias for integrations that previously read this field.
+	 * The actual resolver is owned by Greymerk's Dungeon class.
+	 *
+	 * @deprecated Use {@link Dungeon#settingsResolver} after init().
+	 */
+	@Deprecated
 	public static SettingsResolver settingsResolver;
 
+	/**
+	 * Error-report path initialized during plugin enable, never during class loading.
+	 */
+	public static String errfile;
+
+	/**
+	 * Backwards-compatible explicit resolver initializer. The resolver is now
+	 * loaded once by the Greymerk Dungeon owner rather than duplicated here.
+	 */
+	@Deprecated
 	public static void initResolver() throws Exception {
-		Bukkit.getLogger().log(Level.INFO, "AsyncRoguelikeDungeon initResolver");
-
-		File settingsDir = new File(SETTINGS_DIRECTORY);
-
-		if (settingsDir.exists() && !settingsDir.isDirectory()) {
-			throw new Exception("Settings directory is a file");
+		if (Main.instance == null) {
+			throw new IllegalStateException("Plugin is not available; initialize from onEnable");
 		}
-
-		if (!settingsDir.exists()) {
-			settingsDir.mkdir();
-		}
-
-		File[] settingsFiles = settingsDir.listFiles();
-		Arrays.sort(settingsFiles);
-
-		SettingsContainer settings = new SettingsContainer();
-		settingsResolver = new SettingsResolver(settings);
-
-		Map<String, String> files = new HashMap<>();
-
-		for (File file : Arrays.asList(settingsFiles)) {
-
-			if (!FileUtils.getExtension(file).equals("json"))
-				continue;
-
-			try {
-				@SuppressWarnings("deprecation")
-				String content = Files.toString(file, Charsets.UTF_8);
-				files.put(file.getName(), content);
-			} catch (IOException e) {
-				throw new Exception("Error reading file : " + file.getName());
-			}
-		}
-
-		settings.parseCustomSettings(files);
+		Dungeon.initResolver(Main.instance.getDataFolder().toPath());
+		settingsResolver = Dungeon.settingsResolver;
 	}
 
 	private final static IDungeonTask[] TASKS = { new DungeonTaskLayout(), new DungeonTaskEncase(),
@@ -314,10 +280,29 @@ public class AsyncRoguelikeDungeon {
 		return true;
 	}
 
-	public static final String errfile = Main.instance.getDataFolder().toString() + File.separator + "err_rpt.txt";
-
+	/**
+	 * Initializes Roguelike settings after the plugin data directory is ready.
+	 */
 	public static final boolean init() {
-		return errfile != null;
+		try {
+			if (Main.instance == null) {
+				throw new IllegalStateException("Plugin instance is not available");
+			}
+
+			Path dataFolder = Main.instance.getDataFolder().toPath();
+			Files.createDirectories(dataFolder);
+			errfile = dataFolder.resolve("err_rpt.txt").toString();
+			initResolver();
+			Main.instance.getLogger().info("Roguelike settings loaded.");
+			return true;
+		} catch (Exception exception) {
+			if (Main.instance != null) {
+				Main.instance.getLogger().log(Level.SEVERE, "Failed to initialize Roguelike settings", exception);
+			} else {
+				Bukkit.getLogger().log(Level.SEVERE, "Failed to initialize Roguelike settings", exception);
+			}
+			return false;
+		}
 	}
 
 	public static void addLoot(AsyncWorldEditor editor, Random rand, Dungeon dungeon, ISettings setting) {

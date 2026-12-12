@@ -1,0 +1,7 @@
+name: OhTheDungeon-Redux
+version: "${version}"
+main: io.github.ahia010.otd.plugin.OtdPlugin
+api-version: '26.3'
+load: POSTWORLD
+description: Modular dungeon generation framework for Paper and Purpur.
+authors: [ahia010]

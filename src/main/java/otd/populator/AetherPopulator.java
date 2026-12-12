@@ -35,7 +35,7 @@ public class AetherPopulator extends IPopulator {
 	@Override
 	public Set<String> getBiomeExclusions(World world) {
 		SimpleWorldConfig swc = WorldConfig.wc.dict.get(world.getName());
-		return swc.ant_man_dungeon.biomeExclusions;
+		return swc.aether_dungeon.biomeExclusions;
 	}
 
 	@Override

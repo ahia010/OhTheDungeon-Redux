@@ -56,7 +56,7 @@ public class AntManPopulator extends IPopulator {
 		if (ry < bottom + 45)
 			return false;
 		try {
-			BukkitDungeonGenerator.generate(world, new Location(world, rx, ry, rz), new Random());
+			BukkitDungeonGenerator.generate(world, new Location(world, rx, ry, rz), random);
 		} catch (Exception ex) {
 			return false;
 		}
