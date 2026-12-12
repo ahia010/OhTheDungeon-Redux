@@ -25,11 +25,11 @@ class BattleTowerBlockPlanTest {
 
     @Test
     void preservesSurfaceWindowAndUndergroundWallDifference() {
-        var floor = new BattleTowerGenerationPlan.Floor(40, 1, false, false, false, 1, false, 12);
+        var floor = new BattleTowerGenerationPlan.Floor(40, 2, false, false, false, 2, false, 12);
         var surface = BattleTowerBlockPlan.create(floor, false);
         var underground = BattleTowerBlockPlan.create(floor, true);
         assertTrue(surface.stream().anyMatch(op -> op.action() == BattleTowerBlockPlan.Action.CLEAR
-                && op.x() == -7 && op.z() == -1 && op.y() == 4));
+                && op.x() == -7 && op.z() == -1 && op.y() == 0));
         assertFalse(underground.stream().anyMatch(op -> op.action() == BattleTowerBlockPlan.Action.CLEAR
                 && op.x() == -7 && op.z() == -1 && op.y() == 4));
     }
