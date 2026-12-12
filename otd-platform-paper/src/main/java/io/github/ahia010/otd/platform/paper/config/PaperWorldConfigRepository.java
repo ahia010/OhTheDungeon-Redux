@@ -44,6 +44,7 @@ public final class PaperWorldConfigRepository implements ConfigRepository {
 
     private static final String VERSION_KEY = "_otd_schema_version";
     private static final String WORLD_NAME_KEY = "_otd_world_name";
+    private static final String WORLD_NAMES_KEY = "_otd_world_names";
     private static final String GLOBAL_ID = "otd:global";
     private static final String WORLD_PREFIX = "otd:world:";
 
@@ -62,14 +63,14 @@ public final class PaperWorldConfigRepository implements ConfigRepository {
         requireConfigId(configId);
 
         Path globalFile = dataDirectory.resolve("global.yml");
-        List<Path> worldFiles = listWorldFiles();
-        if (!Files.isRegularFile(globalFile) && worldFiles.isEmpty()) {
+        if (!Files.isRegularFile(globalFile) && listWorldFiles().isEmpty()) {
             return Optional.empty();
         }
 
         try {
             Map<String, Object> values = new LinkedHashMap<>();
             int version = LegacyWorldConfigMigrations.CURRENT_VERSION;
+            List<String> activeWorldNames = null;
 
             if (Files.isRegularFile(globalFile)) {
                 YamlConfiguration global = loadYaml(globalFile);
@@ -78,41 +79,95 @@ public final class PaperWorldConfigRepository implements ConfigRepository {
                         : global.getInt("version", LegacyWorldConfigMigrations.CURRENT_VERSION);
                 values.putAll(readSection(global));
                 values.remove(VERSION_KEY);
-                values.put("version", version);
-            }
 
-            Map<String, WorldFile> selectedWorlds = new LinkedHashMap<>();
-            for (Path worldFile : worldFiles) {
-                YamlConfiguration yaml = loadYaml(worldFile);
-                boolean hasLogicalName = yaml.isString(WORLD_NAME_KEY)
-                        && !yaml.getString(WORLD_NAME_KEY, "").isBlank();
-                String worldName = hasLogicalName
-                        ? yaml.getString(WORLD_NAME_KEY)
-                        : stripYamlSuffix(worldFile.getFileName().toString());
-
-                Map<String, Object> worldValues = readSection(yaml);
-                worldValues.remove(WORLD_NAME_KEY);
-                worldValues.remove(VERSION_KEY);
-
-                WorldFile candidate = new WorldFile(worldName, hasLogicalName, worldValues, worldFile);
-                WorldFile previous = selectedWorlds.get(worldName);
-                if (previous == null || (candidate.hasLogicalName() && !previous.hasLogicalName())) {
-                    selectedWorlds.put(worldName, candidate);
+                if (global.contains(WORLD_NAMES_KEY)) {
+                    Object rawWorldNames = values.remove(WORLD_NAMES_KEY);
+                    if (!(rawWorldNames instanceof List<?> names)) {
+                        throw new ConfigStorageException("global.yml world manifest must be a YAML list", null);
+                    }
+                    activeWorldNames = new ArrayList<>(names.size());
+                    for (Object rawName : names) {
+                        if (!(rawName instanceof String worldName) || worldName.isBlank()) {
+                            throw new ConfigStorageException("global.yml world manifest contains an invalid name", null);
+                        }
+                        if (activeWorldNames.contains(worldName)) {
+                            throw new ConfigStorageException("global.yml world manifest contains a duplicate: " + worldName, null);
+                        }
+                        activeWorldNames.add(worldName);
+                    }
                 }
+                values.put("version", version);
             }
 
             Map<String, Object> worldValues = new LinkedHashMap<>();
             Object embeddedWorlds = values.remove("dict");
-            if (embeddedWorlds instanceof Map<?, ?> embeddedMap) {
-                worldValues.putAll(copyStringMap(embeddedMap));
-            } else if (embeddedWorlds != null) {
+            Map<String, Object> embeddedMap;
+            if (embeddedWorlds instanceof Map<?, ?> map) {
+                embeddedMap = copyStringMap(map);
+            } else if (embeddedWorlds == null) {
+                embeddedMap = new LinkedHashMap<>();
+            } else {
                 throw new ConfigStorageException("global.yml dict value must be a YAML object", null);
             }
-            for (WorldFile worldFile : selectedWorlds.values()) {
-                worldValues.put(worldFile.worldName(), worldFile.values());
-            }
-            values.put("dict", worldValues);
 
+            if (activeWorldNames != null) {
+                // New-format global.yml is authoritative about which worlds exist.
+                // Stale legacy files remain on disk as recovery sources but cannot
+                // resurrect a world removed from the active manifest.
+                for (String worldName : activeWorldNames) {
+                    Path hashedFile = resolveWorldFile(worldName);
+                    Path legacyFile = resolveLegacyWorldFile(worldName);
+                    Path file = Files.isRegularFile(hashedFile)
+                            ? hashedFile
+                            : Files.isRegularFile(legacyFile) ? legacyFile : null;
+
+                    if (file == null) {
+                        if (embeddedMap.containsKey(worldName)) {
+                            worldValues.put(worldName, embeddedMap.get(worldName));
+                            continue;
+                        }
+                        throw new IOException("World manifest references a missing file: " + worldName);
+                    }
+
+                    YamlConfiguration yaml = loadYaml(file);
+                    if (yaml.contains(WORLD_NAME_KEY)) {
+                        String storedName = yaml.getString(WORLD_NAME_KEY, "");
+                        if (!worldName.equals(storedName)) {
+                            throw new IOException("World file metadata does not match logical name " + worldName);
+                        }
+                    }
+                    Map<String, Object> perWorld = readSection(yaml);
+                    perWorld.remove(WORLD_NAME_KEY);
+                    perWorld.remove(VERSION_KEY);
+                    worldValues.put(worldName, perWorld);
+                }
+            } else {
+                worldValues.putAll(embeddedMap);
+                Map<String, WorldFile> selectedWorlds = new LinkedHashMap<>();
+                for (Path worldFile : listWorldFiles()) {
+                    YamlConfiguration yaml = loadYaml(worldFile);
+                    boolean hasLogicalName = yaml.isString(WORLD_NAME_KEY)
+                            && !yaml.getString(WORLD_NAME_KEY, "").isBlank();
+                    String worldName = hasLogicalName
+                            ? yaml.getString(WORLD_NAME_KEY)
+                            : stripYamlSuffix(worldFile.getFileName().toString());
+
+                    Map<String, Object> perWorld = readSection(yaml);
+                    perWorld.remove(WORLD_NAME_KEY);
+                    perWorld.remove(VERSION_KEY);
+
+                    WorldFile candidate = new WorldFile(worldName, hasLogicalName, perWorld, worldFile);
+                    WorldFile previous = selectedWorlds.get(worldName);
+                    if (previous == null || (candidate.hasLogicalName() && !previous.hasLogicalName())) {
+                        selectedWorlds.put(worldName, candidate);
+                    }
+                }
+                for (WorldFile worldFile : selectedWorlds.values()) {
+                    worldValues.put(worldFile.worldName(), worldFile.values());
+                }
+            }
+
+            values.put("dict", worldValues);
             return Optional.of(new ConfigSnapshot(CONFIG_ID, version, values));
         } catch (IOException | InvalidConfigurationException | RuntimeException exception) {
             if (exception instanceof ConfigStorageException storageException) {
@@ -137,7 +192,9 @@ public final class PaperWorldConfigRepository implements ConfigRepository {
         if (!(rawWorlds instanceof Map<?, ?> worldMap)) {
             throw new IllegalArgumentException("Composite WorldConfig snapshot must contain a dict object");
         }
-        if (values.containsKey(VERSION_KEY) || values.containsKey(WORLD_NAME_KEY)) {
+        if (values.containsKey(VERSION_KEY)
+                || values.containsKey(WORLD_NAME_KEY)
+                || values.containsKey(WORLD_NAMES_KEY)) {
             throw new IllegalArgumentException("Snapshot contains a reserved OTD YAML metadata key");
         }
 
@@ -148,8 +205,8 @@ public final class PaperWorldConfigRepository implements ConfigRepository {
             global.set(entry.getKey(), toYamlValue(entry.getValue()));
         }
         global.set(VERSION_KEY, snapshot.version());
-        documents.put(dataDirectory.resolve("global.yml"), global.saveToString());
 
+        List<String> activeWorldNames = new ArrayList<>();
         for (Map.Entry<?, ?> entry : worldMap.entrySet()) {
             if (!(entry.getKey() instanceof String worldName) || worldName.isBlank()) {
                 throw new IllegalArgumentException("World names must be non-blank strings");
@@ -158,6 +215,7 @@ public final class PaperWorldConfigRepository implements ConfigRepository {
                 throw new IllegalArgumentException("World config must be an object: " + worldName);
             }
 
+            activeWorldNames.add(worldName);
             YamlConfiguration worldYaml = new YamlConfiguration();
             for (Map.Entry<String, Object> worldEntry : copyStringMap(worldConfig).entrySet()) {
                 if (WORLD_NAME_KEY.equals(worldEntry.getKey()) || VERSION_KEY.equals(worldEntry.getKey())) {
@@ -168,6 +226,10 @@ public final class PaperWorldConfigRepository implements ConfigRepository {
             worldYaml.set(WORLD_NAME_KEY, worldName);
             documents.put(resolveWorldFile(worldName), worldYaml.saveToString());
         }
+
+        activeWorldNames.sort(String::compareTo);
+        global.set(WORLD_NAMES_KEY, activeWorldNames);
+        documents.put(dataDirectory.resolve("global.yml"), global.saveToString());
 
         promoteDocuments(documents, snapshot);
     }
