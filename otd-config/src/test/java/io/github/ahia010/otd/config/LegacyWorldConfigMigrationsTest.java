@@ -37,7 +37,8 @@ class LegacyWorldConfigMigrationsTest {
                 object(world, "battletower").get("chest"));
         assertEquals(sourceVersion <= 2 ? 10 : 99,
                 number(migrated.values(), "rollCoolDownInSecond"));
-        assertEquals(sourceVersion <= 2, migrated.values().get("egg_change_spawner"));
+        assertEquals(sourceVersion <= 2,
+                world.get("egg_change_spawner"));
 
         assertEquals(sourceVersion <= 1 ? 3 : 99, number(world, "smoofy_weight"));
         assertEquals(sourceVersion <= 1,
@@ -179,6 +180,7 @@ class LegacyWorldConfigMigrationsTest {
                 "smoofydungeon", map("Skeleton", false),
                 "draylar_weight", 99,
                 "draylar_battletower", map("doNaturalSpawn", true),
+                "egg_change_spawner", false,
                 "silk_vanilla_spawner", true,
                 "antman_weight", 99,
                 "ant_man_dungeon", map("doNaturalSpawn", true),
