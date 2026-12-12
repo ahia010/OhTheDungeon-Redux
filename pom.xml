@@ -162,8 +162,8 @@
 			</resource>
 		</resources>
 		<plugins>
-			<!-- Compile the platform-neutral generation planners from the new module
-			     during the legacy-to-Gradle transition. -->
+			<!-- Compile the public contracts and platform-neutral generator/config sources
+			     while the legacy Maven artifact is retained during the Gradle transition. -->
 			<plugin>
 				<groupId>org.codehaus.mojo</groupId>
 				<artifactId>build-helper-maven-plugin</artifactId>
