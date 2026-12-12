@@ -458,3 +458,12 @@ See [Legacy source inventory](audit/LEGACY_INVENTORY.md),
 - The Bukkit builder now consumes this plan rather than mutating floor/top-floor state during world placement.
 - Kept the historical transition point: floor advancement occurs after the current floor's spawner/pedestal work and before chest selection and hole attempts. The next iteration observes the incremented floor value.
 - Added surface and underground transition tests. Block placement remains in the Bukkit adapter.
+
+
+### Battle Tower 14×14 floor shell planning
+
+- Added platform-independent `BattleTowerBlockPlan` for the complete seven-layer, 14×14 floor shell.
+- Extracted ordered wall, floor, clear, conditional-clear, stair, and first-floor foundation-fill instructions.
+- Preserved legacy layer/X/Z traversal, mutable initial-layer skip, surface window behavior, underground wall behavior, stairwell offset, top ledge, and chest-preserving clear operation.
+- Bukkit now interprets the plan and performs world reads/writes; the plan has no Bukkit dependency.
+- Added tests for operation ordering/immutability, foundation fill, window differences, initial-layer skip, and top ledge/stair placement.

@@ -54,6 +54,7 @@ import io.github.ahia010.otd.generator.battletower.BattleTowerFloorPolicy;
 import io.github.ahia010.otd.generator.battletower.BattleTowerChestSelector;
 import io.github.ahia010.otd.generator.battletower.BattleTowerLootSelector;
 import io.github.ahia010.otd.generator.battletower.BattleTowerGenerationPlan;
+import io.github.ahia010.otd.generator.battletower.BattleTowerBlockPlan;
 import io.github.ahia010.otd.generator.battletower.BattleTowerChestSelector.ChestPlan;
 import io.github.ahia010.otd.generator.battletower.BattleTowerLayout.Offset;
 
@@ -84,177 +85,10 @@ public class BattleTower {
 			int floor = floorPlan.floorAtStart();
 			boolean topFloor = floorPlan.topFloor();
 
-			for (int floorIterator = 0; floorIterator < 7; floorIterator++) // build each floor height block till next
-																			// floor
-			{
-				if (BattleTowerFloorPolicy.shouldSkipInitialFloorLayer(floor, floorIterator)) // initial floor
-				{
-					floorIterator = 4;
-				}
-				for (int xIterator = -7; xIterator < 7; xIterator++) // do each X
-				{
-					for (int zIterator = -7; zIterator < 7; zIterator++) // do each Z
-					{
-						int iCurrent = xIterator + ix;
-						int jCurrent = floorIterator + builderHeight;
-						int zCurrent = zIterator + kz;
-
-						if (zIterator == -7) // last row, 14
-						{
-							if (xIterator > -5 && xIterator < 4) // rear outer wall
-							{
-								buildWallPiece(world, iCurrent, jCurrent, zCurrent, towerWallBlockMaterial, floor,
-										floorIterator);
-							}
-							continue;
-						}
-						if (zIterator == -6 || zIterator == -5) // rows 12 and 13
-						{
-							if (xIterator == -5 || xIterator == 4) // outer wall parts
-							{
-								buildWallPiece(world, iCurrent, jCurrent, zCurrent, towerWallBlockMaterial, floor,
-										floorIterator);
-								continue;
-							}
-							if (zIterator == -6) // row 13 extra
-							{
-								if (xIterator == BattleTowerLayout.stairwellXOffset(floorIterator)) // stairwell!!
-								{
-									if (BattleTowerFloorPolicy.shouldBuildStaircase(underground, floor)) {
-										Directional dir = (Directional) Bukkit
-												.createBlockData(towerChosen.getStairBlockMaterial());
-										dir.setFacing(BlockFace.EAST);
-										world.getBlockAt(iCurrent, jCurrent, zCurrent).setBlockData(dir, false);
-									}
-									if (floorIterator == 5) {
-										world.getBlockAt(iCurrent - 7, jCurrent, zCurrent)
-												.setBlockData(towerFloorBlockData, false);
-									}
-									if (BattleTowerFloorPolicy.shouldBuildTopLedge(floorIterator, topFloor)) // top ledge part
-									{
-										buildWallPiece(world, iCurrent, jCurrent, zCurrent, towerWallBlockMaterial,
-												floor, floorIterator);
-									}
-									continue;
-								}
-								if (xIterator < 4 && xIterator > -5) // tower insides
-								{
-									world.getBlockAt(iCurrent, jCurrent, zCurrent).setType(Material.AIR, false);
-								}
-								continue;
-							}
-							if (zIterator != -5 || xIterator <= -5 || xIterator >= 5) // outside tower
-							{
-								continue;
-							}
-							if (floorIterator != 0 && floorIterator != 6 || xIterator != -4 && xIterator != 3) {
-								if (floorIterator == 5 && (xIterator == 3 || xIterator == -4)) {
-									buildFloorPiece(world, iCurrent, jCurrent, zCurrent, towerFloorBlockData);
-								} else {
-									buildWallPiece(world, iCurrent, jCurrent, zCurrent, towerWallBlockMaterial, floor,
-											floorIterator); // under stairwell
-								}
-							} else {
-								world.getBlockAt(iCurrent, jCurrent, zCurrent).setType(Material.AIR, false);
-							}
-							continue;
-						}
-						if (zIterator == -4 || zIterator == -3 || zIterator == 2 || zIterator == 3) // rows 11, 10, 5, 4
-						{
-							if (xIterator == -6 || xIterator == 5) // outer wall parts
-							{
-								buildWallPiece(world, iCurrent, jCurrent, zCurrent, towerWallBlockMaterial, floor,
-										floorIterator);
-								continue;
-							}
-							if (xIterator <= -6 || xIterator >= 5) // outside tower
-							{
-								continue;
-							}
-							if (floorIterator == 5) {
-								buildFloorPiece(world, iCurrent, jCurrent, zCurrent, towerFloorBlockData);
-								continue;
-							}
-							if (world.getBlockAt(iCurrent, jCurrent, zCurrent).getType() != Material.CHEST) // tower
-																											// inside
-																											// space
-							{
-								world.getBlockAt(iCurrent, jCurrent, zCurrent).setType(Material.AIR, false);
-							}
-							continue;
-						}
-						if (zIterator > -3 && zIterator < 2) // rows 10 to 5
-						{
-							if (xIterator == -7 || xIterator == 6) {
-								if (floorIterator < 0 || floorIterator > 3
-										|| ((xIterator != -7 && xIterator != 6) || underground)
-										|| zIterator != -1 && zIterator != 0) // wall, short of window
-								{
-									buildWallPiece(world, iCurrent, jCurrent, zCurrent, towerWallBlockMaterial, floor,
-											floorIterator);
-								} else {
-									world.getBlockAt(iCurrent, jCurrent, zCurrent).setType(Material.AIR, false);
-								}
-								continue;
-							}
-							if (xIterator <= -7 || xIterator >= 6) {
-								continue;
-							}
-							if (floorIterator == 5) {
-								buildFloorPiece(world, iCurrent, jCurrent, zCurrent, towerFloorBlockData);
-							} else {
-								world.getBlockAt(iCurrent, jCurrent, zCurrent).setType(Material.AIR, false);
-							}
-							continue;
-						}
-						if (zIterator == 4) // row 3
-						{
-							if (xIterator == -5 || xIterator == 4) {
-								buildWallPiece(world, iCurrent, jCurrent, zCurrent, towerWallBlockMaterial, floor,
-										floorIterator);
-								continue;
-							}
-							if (xIterator <= -5 || xIterator >= 4) {
-								continue;
-							}
-							if (floorIterator == 5) {
-								buildFloorPiece(world, iCurrent, jCurrent, zCurrent, towerFloorBlockData);
-							} else {
-								world.getBlockAt(iCurrent, jCurrent, zCurrent).setType(Material.AIR, false);
-							}
-							continue;
-						}
-						if (zIterator == 5) // row 2
-						{
-							if (xIterator == -4 || xIterator == -3 || xIterator == 2 || xIterator == 3) {
-								buildWallPiece(world, iCurrent, jCurrent, zCurrent, towerWallBlockMaterial, floor,
-										floorIterator);
-								continue;
-							}
-							if (xIterator <= -3 || xIterator >= 2) {
-								continue;
-							}
-							if (floorIterator == 5) {
-								buildFloorPiece(world, iCurrent, jCurrent, zCurrent, towerFloorBlockData);
-							} else {
-								buildWallPiece(world, iCurrent, jCurrent, zCurrent, towerWallBlockMaterial, floor,
-										floorIterator);
-							}
-							continue;
-						}
-						if (zIterator != 6 || xIterator <= -3 || xIterator >= 2) {
-							continue;
-						}
-						if (floorIterator < 0 || floorIterator > 3 || xIterator != -1 && xIterator != 0) {
-							buildWallPiece(world, iCurrent, jCurrent, zCurrent, towerWallBlockMaterial, floor,
-									floorIterator);
-						} else {
-							buildWallPiece(world, iCurrent, jCurrent, zCurrent, towerWallBlockMaterial, floor,
-									floorIterator);
-						}
-					}
-
-				}
+			for (BattleTowerBlockPlan.Operation operation : BattleTowerBlockPlan.create(floorPlan, underground)) {
+				applyBlockOperation(world, ix, builderHeight, kz, operation,
+						towerWallBlockMaterial, towerFloorBlockData, towerChosen.getStairBlockMaterial(),
+						floorPlan.floorAtStart());
 			}
 
 			if (floorPlan.secondFloorReinforcements()) {
@@ -407,6 +241,29 @@ try {
 
 				ChestEvent event = new ChestEvent(DungeonType.BattleTower, "", l);
 				Bukkit.getServer().getPluginManager().callEvent(event);
+			}
+		}
+	}
+
+	private static void applyBlockOperation(World world, int originX, int originY, int originZ,
+			BattleTowerBlockPlan.Operation operation, Material wallMaterial, BlockData floorData,
+			Material stairMaterial, int floor) {
+		int x = originX + operation.x();
+		int y = originY + operation.y();
+		int z = originZ + operation.z();
+		switch (operation.action()) {
+			case WALL -> buildWallPiece(world, x, y, z, wallMaterial, floor, operation.y());
+			case WALL_AND_FILL_TO_GROUND -> buildWallPiece(world, x, y, z, wallMaterial, floor, 4);
+			case FLOOR -> buildFloorPiece(world, x, y, z, floorData);
+			case CLEAR -> world.getBlockAt(x, y, z).setType(Material.AIR, false);
+			case CLEAR_IF_NOT_CHEST -> {
+				if (world.getBlockAt(x, y, z).getType() != Material.CHEST)
+					world.getBlockAt(x, y, z).setType(Material.AIR, false);
+			}
+			case STAIR -> {
+				Directional direction = (Directional) Bukkit.createBlockData(stairMaterial);
+				direction.setFacing(BlockFace.EAST);
+				world.getBlockAt(x, y, z).setBlockData(direction, false);
 			}
 		}
 	}
