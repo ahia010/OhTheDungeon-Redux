@@ -67,6 +67,20 @@ public final class PaperBattleTowerBiomeAdapter {
     }
 
     /**
+     * 在旧版相同的三维采样高度读取生物群系标识，供自然生成排除规则精确比较。
+     *
+     * @return 大写注册键路径，例如 DESERT；与旧版 Biome.toString() 的常见原版值一致
+     */
+    public static String identifierAt(World world, int x, int z) {
+        if (!Bukkit.isPrimaryThread()) {
+            throw new IllegalStateException("BattleTower biome sampling must run on the server main thread");
+        }
+        int y = world.getHighestBlockYAt(x, z) - 1;
+        y = y <= 0 ? 0 : y;
+        return world.getBiome(x, y, z).getKey().getKey().toUpperCase(Locale.ROOT);
+    }
+
+    /**
      * 将 Paper Biome 注册键映射为领域标签。此方法只读取已提供的注册键，不初始化 Bukkit 服务。
      */
     public static Set<BattleTowerBiomeTag> tags(Biome biome) {

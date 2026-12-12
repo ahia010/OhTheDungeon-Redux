@@ -6,6 +6,7 @@ import io.github.ahia010.otd.platform.paper.block.PaperBattleTowerBlockExecutor;
 import io.github.ahia010.otd.platform.paper.block.PaperBattleTowerHoleExecutor;
 import io.github.ahia010.otd.platform.paper.event.PaperBattleTowerChestEventPublisher;
 import io.github.ahia010.otd.platform.paper.world.PaperBattleTowerGenerationService;
+import io.github.ahia010.otd.platform.paper.world.PaperNaturalDungeonSpawnService;
 import io.github.ahia010.otd.platform.paper.inventory.PaperBattleTowerChestExecutor;
 import io.github.ahia010.otd.platform.paper.inventory.PaperBattleTowerLootPopulator;
 import io.github.ahia010.otd.platform.paper.spawner.BattleTowerSpawnerMarker;
@@ -51,6 +52,7 @@ public final class OtdPlugin extends JavaPlugin {
     private PaperBattleTowerInputSampler battleTowerInputSampler;
     private PaperBattleTowerExecutionService battleTowerExecutionService;
     private PaperBattleTowerGenerationService battleTowerGenerationService;
+    private PaperNaturalDungeonSpawnService naturalDungeonSpawnService;
 
     @Override
     public void onEnable() {
@@ -102,6 +104,17 @@ public final class OtdPlugin extends JavaPlugin {
         getServer().getServicesManager().register(
                 PaperBattleTowerGenerationService.class,
                 battleTowerGenerationService,
+                this,
+                ServicePriority.Normal
+        );
+
+        // 暴露旧版等价的权重、间距和生物群系排除选择服务；不直接监听区块事件。
+        naturalDungeonSpawnService = new PaperNaturalDungeonSpawnService(
+                battleTowerWorldSettings, battleTowerGenerationService
+        );
+        getServer().getServicesManager().register(
+                PaperNaturalDungeonSpawnService.class,
+                naturalDungeonSpawnService,
                 this,
                 ServicePriority.Normal
         );
