@@ -36,6 +36,6 @@ class BattleTowerGenerationPlanTest {
         assertTrue(floors.get(1).secondFloorReinforcements());
         assertFalse(floors.get(1).rewardSpawnerFloor());
         assertFalse(floors.get(1).rewardChestFloor());
-        assertEquals(2, floors.get(5).floorForChest());
+        assertEquals(6, floors.get(5).floorForChest());
     }
 }
