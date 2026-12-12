@@ -41,16 +41,18 @@ class LegacyWorldConfigMigrationsTest {
                 object(world, "smoofydungeon").get("Skeleton"));
 
         assertEquals(sourceVersion <= 4 ? 3 : 99, number(world, "draylar_weight"));
-        assertEquals(sourceVersion <= 4,
+        assertEquals(sourceVersion > 4,
                 object(world, "draylar_battletower").get("doNaturalSpawn"));
 
         assertEquals(sourceVersion <= 5 ? false : true, world.get("silk_vanilla_spawner"));
         assertEquals(sourceVersion <= 6 ? 3 : 99, number(world, "antman_weight"));
-        assertEquals(sourceVersion <= 6,
+        assertEquals(sourceVersion > 6,
                 object(world, "ant_man_dungeon").get("doNaturalSpawn"));
 
         assertEquals(sourceVersion <= 7 ? 3 : 99, number(world, "aether_weight"));
         assertEquals(sourceVersion <= 7 ? 180 : 77, number(world, "aether_dungeon", "height"));
+        assertEquals(sourceVersion > 7,
+                object(world, "aether_dungeon").get("doNaturalSpawn"));
         assertEquals(sourceVersion <= 7 ? false : true, world.get("prevent_spawner_dropping"));
 
         assertEquals(sourceVersion <= 8 ? 3 : 99, number(world, "lich_weight"));
