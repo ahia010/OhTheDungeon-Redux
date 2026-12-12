@@ -187,7 +187,6 @@ class LegacyWorldConfigMigrationsTest {
                 "prevent_spawner_dropping", true,
                 "lich_weight", 99,
                 "lich_tower", map("doArt", false),
-                "map_house", 43,
                 "spawner_rejection_rate", 99,
                 "roguelike", map("encase", false, "themes", map("forest", false)),
                 "custom_dungeon_weight", 99,
@@ -205,6 +204,7 @@ class LegacyWorldConfigMigrationsTest {
                 map(
                         "version", version,
                         "furniture", false,
+                        "map_house", 43,
                         "dict", map("legacy_world", world),
                         "rollCoolDownInSecond", 99,
                         "egg_change_spawner", false,
