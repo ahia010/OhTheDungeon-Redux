@@ -349,3 +349,10 @@ See [Legacy source inventory](audit/LEGACY_INVENTORY.md),
   non-positive weights, random-stream preservation and immutable exclusion data.
 - This is a selection-layer migration only; it does not claim that custom
   schematic I/O or WorldEdit integration has moved out of the legacy adapter.
+
+- Final JDK 25 / Gradle 9.9.4 verification passed on
+  `f47c1c2806fc6ee996737f3cbefaac56ca1d6e06`: push run `48999899726`
+  and PR run `48999903369`. The legacy Maven build also passed on that
+  commit: push run `48999899727` and PR run `48999903438`.
+- No live Paper/Purpur generation test has been run for this migration.
+
