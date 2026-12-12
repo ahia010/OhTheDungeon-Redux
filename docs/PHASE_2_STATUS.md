@@ -168,8 +168,10 @@ See [Legacy source inventory](audit/LEGACY_INVENTORY.md),
   unique module-owned services; shuts down in reverse order; and rolls back
   partially initialized modules after failure.
 - `DungeonRuntime` owns only the generic module manager; it no longer holds
-  a generator-specific registry. `DungeonGeneratorRegistry` now belongs to
-  `otd-generator`, where `GeneratorModule` creates, publishes and clears it.
+  a generator-specific registry. The API `DungeonGeneratorRegistry` contract
+  is in `otd-api`; `otd-generator` owns
+  `DefaultDungeonGeneratorRegistry`, which `GeneratorModule` publishes and
+  clears through its lifecycle.
 - `IntegrationManager` now implements `OtdModule` and publishes the
   `IntegrationRegistrar` service from its initialization callback. The plugin
   composition root registers both `GeneratorModule` and `IntegrationManager`
@@ -191,8 +193,9 @@ See [Legacy source inventory](audit/LEGACY_INVENTORY.md),
 ## Configuration module composition — 2026-12-12
 
 - Added `ConfigModule` to `otd-config`. The composition root injects the
-  platform-neutral `ConfigRepository` contract and `ConfigMigrationRegistry`;
-  the module publishes its configured `ConfigService` through `ModuleContext`.
+  `ConfigRepository` and `ConfigMigrationRegistry`; the module publishes the
+  API `ConfigurationService` contract through `ModuleContext`. The immutable
+  `ConfigSnapshot` value type now lives in `otd-api`.
 - The new Paper/Purpur bootstrap injects `PaperWorldConfigRepository` and
   `LegacyWorldConfigMigrations.registry()`. Constructing the adapter does not
   read or rewrite files; the service is available for future modules without
@@ -208,3 +211,24 @@ See [Legacy source inventory](audit/LEGACY_INVENTORY.md),
 - CI passed on `dd8412765170450c591dc3c9c7822cc4711dd75c`:
   Gradle architecture build `48917871275` and Maven build
   `48917871229`. No live Paper/Purpur acceptance test has been run.
+
+
+## Public service contracts and immutable config data — 2026-12-12
+
+- Moved `ConfigSnapshot` from `otd-config` to `otd-api` as a public immutable
+  value type. Config migration, repository and Paper/YAML adapter
+  implementations now consume this API type.
+- Added the `ConfigurationService` API contract. `ConfigService` remains the
+  implementation in `otd-config`, and `ConfigModule` publishes it under the
+  API interface rather than exposing its implementation class to consumers.
+- Added the `DungeonGeneratorRegistry` API contract. The concrete registry is
+  now `DefaultDungeonGeneratorRegistry` in `otd-generator`; the generator
+  module publishes the API interface and clears its implementation on shutdown.
+- Updated the legacy WorldConfig model and snapshot mapper to use the new API
+  package. No duplicate compatibility `ConfigSnapshot` class is retained.
+- Updated Gradle plugin assembly validation to require the API snapshot,
+  configuration service, registry contract and concrete registry implementation
+  in the distributable JAR.
+- Validation passed on `018bfab60e68ceb77b30a9d788adbb3328229168`:
+  Gradle architecture build `48919405432` and Maven build
+  `48919405436`. No live Paper/Purpur acceptance test has been run.
