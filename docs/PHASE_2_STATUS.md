@@ -322,5 +322,6 @@ See [Legacy source inventory](audit/LEGACY_INVENTORY.md),
 - Preserved the original distribution: Skeleton 3/10, Zombie 4/10, Spider
   2/10, Cave Spider 1/10. Tests cover all ten outcomes and verify the next
   random value matches the legacy implementation across 1,000 seeds.
-- Pending validation on the current commit. No live Paper/Purpur acceptance
-  test has been run.
+- Validation passed on `24664138a81e78e90b4a51be78da481de3246370`:
+  Gradle architecture build `48998052686` and Maven build
+  `48998052680`. No live Paper/Purpur acceptance test has been run.
