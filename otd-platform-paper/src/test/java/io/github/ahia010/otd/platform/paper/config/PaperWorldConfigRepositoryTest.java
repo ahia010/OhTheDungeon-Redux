@@ -185,4 +185,16 @@ class PaperWorldConfigRepositoryTest {
         }
         return result;
     }
+
+    @Test
+    void defaultsToCurrentLegacySchemaWhenOnlyWorldFilesExist() throws Exception {
+        Path worlds = Files.createDirectories(dataDirectory.resolve("worlds"));
+        Files.writeString(worlds.resolve("survival.yml"), "distance: 62\\n", StandardCharsets.UTF_8);
+
+        PaperWorldConfigRepository repository = new PaperWorldConfigRepository(dataDirectory);
+        ConfigSnapshot loaded = repository.load(PaperWorldConfigRepository.CONFIG_ID).orElseThrow();
+
+        assertEquals(14, loaded.version());
+        assertEquals(62, object(object(loaded.values(), "dict"), "survival").get("distance"));
+    }
 }
