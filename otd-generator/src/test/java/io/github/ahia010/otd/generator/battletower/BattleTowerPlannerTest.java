@@ -2,10 +2,11 @@ package io.github.ahia010.otd.generator.battletower;
 
 import org.junit.jupiter.api.Test;
 
+import java.util.ArrayList;
 import java.util.HashSet;
+import java.util.List;
 import java.util.Random;
 import java.util.Set;
-import java.util.concurrent.atomic.AtomicBoolean;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
@@ -17,14 +18,14 @@ class BattleTowerPlannerTest {
     @Test
     void combinesSpawnDecisionAndGeometryWithoutReplacingCallerRandom() {
         BattleTowerGenerationInput input = new BattleTowerGenerationInput(
-                "world", 8, 100, -8, -64, Set.of(BattleTowerBiomeTag.PLAINS));
+                "world", 8, 100, -8, Set.of(BattleTowerBiomeTag.PLAINS));
         Random random = new Random(42L);
         Random expected = new Random(42L);
 
         BattleTowerPlannedGeneration planned = BattleTowerPlanner.plan(input, random);
 
         BattleTowerSpawnDecision expectedDecision = BattleTowerSpawnPlanner.plan(
-                expected, 100, () -> -64, () -> Set.of(BattleTowerBiomeTag.PLAINS));
+                expected, 100, () -> 5, () -> Set.of(BattleTowerBiomeTag.PLAINS));
         assertEquals(expectedDecision, planned.spawnDecision());
         assertEquals(expected.nextInt(), random.nextInt());
         assertEquals(input.worldKey(), planned.worldKey());
@@ -36,10 +37,9 @@ class BattleTowerPlannerTest {
     }
 
     @Test
-    void doesNotReadBiomeTagsWhenRareThemeRollSucceeds() {
-        BattleTowerGenerationInput input = new BattleTowerGenerationInput(
-                "world", 0, 80, 0, 5, Set.of());
-        AtomicBoolean biomeRead = new AtomicBoolean();
+    void rareThemeSkipsBiomeReadButStillReadsWorldBottomAfterThemeDecision() {
+        BattleTowerGenerationInput input = new BattleTowerGenerationInput("world", 0, 80, 0, Set.of());
+        List<String> calls = new ArrayList<>();
         Random rareRoll = new Random(1L) {
             @Override
             public int nextInt(int bound) {
@@ -47,37 +47,78 @@ class BattleTowerPlannerTest {
             }
         };
 
-        BattleTowerPlannedGeneration planned = BattleTowerPlanner.plan(input, rareRoll, () -> {
-            biomeRead.set(true);
-            return Set.of(BattleTowerBiomeTag.PLAINS);
-        });
+        BattleTowerPlannedGeneration planned = BattleTowerPlanner.plan(
+                input,
+                rareRoll,
+                () -> {
+                    calls.add("bottom");
+                    return 5;
+                },
+                () -> {
+                    calls.add("biome");
+                    return Set.of(BattleTowerBiomeTag.PLAINS);
+                }
+        );
 
         assertEquals(BattleTowerType.NETHERRACK, planned.spawnDecision().type());
-        assertFalse(biomeRead.get());
+        assertEquals(List.of("bottom"), calls);
+    }
+
+    @Test
+    void nonRareThemeReadsBiomeBeforeWorldBottom() {
+        BattleTowerGenerationInput input = new BattleTowerGenerationInput("world", 0, 80, 0, Set.of());
+        List<String> calls = new ArrayList<>();
+        Random nonRareRoll = new Random(1L) {
+            @Override
+            public int nextInt(int bound) {
+                return bound == 100 ? 1 : 0;
+            }
+
+            @Override
+            public boolean nextBoolean() {
+                return false;
+            }
+        };
+
+        BattleTowerPlanner.plan(
+                input,
+                nonRareRoll,
+                () -> {
+                    calls.add("bottom");
+                    return 5;
+                },
+                () -> {
+                    calls.add("biome");
+                    return Set.of(BattleTowerBiomeTag.PLAINS);
+                }
+        );
+
+        assertEquals(List.of("biome", "bottom"), calls);
     }
 
     @Test
     void inputDefensivelyCopiesBiomeTagsAndRejectsInvalidWorldKey() {
         var tags = new HashSet<>(Set.of(BattleTowerBiomeTag.PLAINS));
         BattleTowerGenerationInput input = new BattleTowerGenerationInput(
-                "world", 0, 80, 0, -64, tags);
+                "world", 0, 80, 0, tags);
         tags.clear();
 
         assertEquals(Set.of(BattleTowerBiomeTag.PLAINS), input.biomeTags());
         assertThrows(UnsupportedOperationException.class, () -> input.biomeTags().clear());
         assertThrows(IllegalArgumentException.class, () -> new BattleTowerGenerationInput(
-                " ", 0, 80, 0, -64, Set.of()));
+                " ", 0, 80, 0, Set.of()));
     }
 
     @Test
     void rejectsMissingPlanningArguments() {
+        BattleTowerGenerationInput input = new BattleTowerGenerationInput("world", 0, 80, 0, Set.of());
         assertThrows(NullPointerException.class,
                 () -> BattleTowerPlanner.plan(null, new Random()));
         assertThrows(NullPointerException.class,
-                () -> BattleTowerPlanner.plan(new BattleTowerGenerationInput(
-                        "world", 0, 80, 0, -64, Set.of()), null));
+                () -> BattleTowerPlanner.plan(input, null));
         assertThrows(NullPointerException.class,
-                () -> BattleTowerPlanner.plan(new BattleTowerGenerationInput(
-                        "world", 0, 80, 0, -64, Set.of()), new Random(), null));
+                () -> BattleTowerPlanner.plan(input, new Random(), (java.util.function.Supplier<Set<BattleTowerBiomeTag>>) null));
+        assertThrows(NullPointerException.class,
+                () -> BattleTowerPlanner.plan(input, new Random(), null, Set::of));
     }
 }

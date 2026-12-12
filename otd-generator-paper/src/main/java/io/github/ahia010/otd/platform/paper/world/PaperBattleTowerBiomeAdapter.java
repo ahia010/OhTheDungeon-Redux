@@ -6,10 +6,11 @@ import org.bukkit.World;
 import org.bukkit.block.Biome;
 
 import java.util.EnumSet;
+import java.util.Locale;
 import java.util.Set;
 
 /**
- * 将 Paper 原版生物群系映射为 BattleTower 需要的领域标签。
+ * 将 Paper 原版生物群系键映射为 BattleTower 需要的领域标签。
  *
  * <p>映射逐项沿用旧版 BiomeDictionary.registerVanillaBiomes_v2 中与 BattleTower
  * 相关的十种标签，不依赖旧版 MultiVersion 或静态字典。未知或新增生物群系返回空集合，
@@ -55,11 +56,6 @@ public final class PaperBattleTowerBiomeAdapter {
      *
      * <p>与旧版 MultiVersion.Biome3D 一致：先读取地表高度，再向下一个方块取 Biome；
      * Y 小于等于 0 时固定使用 0。此方法会执行 Bukkit 世界读取，不得异步调用。</p>
-     *
-     * @param world 目标世界
-     * @param x 方块 X 坐标
-     * @param z 方块 Z 坐标
-     * @return 不可变的 BattleTower 生物群系标签集合
      */
     public static Set<BattleTowerBiomeTag> tagsAt(World world, int x, int z) {
         if (!Bukkit.isPrimaryThread()) {
@@ -70,12 +66,23 @@ public final class PaperBattleTowerBiomeAdapter {
         return tags(world.getBiome(x, y, z));
     }
 
-    /** 将一个已读取的 Bukkit Biome 映射为纯领域标签，供单元测试直接验证。 */
+    /**
+     * 将 Paper Biome 注册键映射为领域标签。此方法只读取已提供的注册键，不初始化 Bukkit 服务。
+     */
     public static Set<BattleTowerBiomeTag> tags(Biome biome) {
-        if (biome == null) {
+        return biome == null ? Set.of() : tags(biome.getKey().getKey());
+    }
+
+    /**
+     * 将生物群系注册键的路径部分映射为领域标签，纯字符串实现可在无服务端测试环境运行。
+     *
+     * @param biomeKey 生物群系键路径，例如 `desert` 或 `frozen_river`
+     */
+    public static Set<BattleTowerBiomeTag> tags(String biomeKey) {
+        if (biomeKey == null || biomeKey.isBlank()) {
             return Set.of();
         }
-        String name = biome.name();
+        String name = biomeKey.toUpperCase(Locale.ROOT);
         EnumSet<BattleTowerBiomeTag> tags = EnumSet.noneOf(BattleTowerBiomeTag.class);
         addIf(tags, SANDY.contains(name), BattleTowerBiomeTag.SANDY);
         addIf(tags, COLD.contains(name), BattleTowerBiomeTag.COLD);

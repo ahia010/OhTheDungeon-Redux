@@ -20,8 +20,8 @@ import java.util.Set;
  *
  * <p>调用方应先通过自然地牢权重/间距调度器选中当前区块，再调用本服务；本服务不
  * 自行决定是否应在该区块生成，也不注册 ChunkPopulateEvent，以免绕过现有生成权重。
- * 本方法在主线程先采样结构中心和世界下界，再把生物群系读取作为惰性供应器传给规划器，
- * 仅在非稀有主题路径读取。规划后将同一个 Random 实例交给整塔执行服务。结构完成后
+ * 本方法在主线程采样结构中心和地表高度；生物群系与世界下界通过供应器传给规划器，
+ * 保留旧版的惰性读取顺序。规划后将同一个 Random 实例交给整塔执行服务。结构完成后
  * 延迟一个 tick 派发生成事件。</p>
  */
 public final class PaperBattleTowerGenerationService {
@@ -65,14 +65,14 @@ public final class PaperBattleTowerGenerationService {
                 world,
                 location.x(),
                 location.z(),
-                settings.worldBottom(worldName),
                 Set.of()
         );
 
-        // 生物群系在主题选择器需要时才读取，保留稀有 Netherrack 路径的惰性采样。
+        // 先按旧版时点惰性读取主题所需生物群系，再读取当前世界生成下界。
         BattleTowerPlannedGeneration planned = BattleTowerPlanner.plan(
                 input,
                 random,
+                () -> settings.worldBottom(worldName),
                 () -> PaperBattleTowerBiomeAdapter.tagsAt(world, location.x(), location.z())
         );
 
@@ -84,9 +84,9 @@ public final class PaperBattleTowerGenerationService {
         );
 
         Set<BattleTowerGeneratedEvent.ChunkCoordinate> affected = new LinkedHashSet<>();
-        for (int x = chunkX - 1; x <= chunkX + 1; x++) {
-            for (int z = chunkZ - 1; z <= chunkZ + 1; z++) {
-                affected.add(new BattleTowerGeneratedEvent.ChunkCoordinate(x, z));
+        for (int dx = -1; dx <= 1; dx++) {
+            for (int dz = -1; dz <= 1; dz++) {
+                affected.add(new BattleTowerGeneratedEvent.ChunkCoordinate(chunkX + dx, chunkZ + dz));
             }
         }
 

@@ -16,9 +16,9 @@ import java.util.function.Consumer;
 /**
  * BattleTower 刷怪笼的 Paper 持久化标记实现。
  *
- * <p>复用旧版识别所需的三个命名键：decry（SpawnerManager 识别）、ohthedungeon
- *（OTD 刷怪笼标识）和 BattleTower（地牢类型）。拒绝概率使用独立随机源，不消耗
- * 地牢生成 Random；可选光照更新通过注入回调执行，不直接依赖旧版 MultiVersion 单例。</p>
+ * <p>复用旧版 SpawnerDecryAPI 的 decry、ohthedungeon、BattleTower 和 lightrule
+ * 命名键。拒绝概率使用独立随机源，不消耗地牢生成 Random。lightrule 标记与具体版本
+ * 光照更新实现分开：标记始终按旧版版本能力写入，更新回调由可选适配器注入。</p>
  */
 public final class PaperBattleTowerSpawnerMarker implements BattleTowerSpawnerMarker {
 
@@ -29,7 +29,7 @@ public final class PaperBattleTowerSpawnerMarker implements BattleTowerSpawnerMa
     private final NamespacedKey otdKey;
     private final NamespacedKey dungeonTypeKey;
     private final NamespacedKey lightRuleKey;
-    private final boolean lightRuleRequired;
+    private final boolean writeLightRuleTag;
     private final Consumer<Block> lightRuleUpdater;
 
     /**
@@ -38,16 +38,16 @@ public final class PaperBattleTowerSpawnerMarker implements BattleTowerSpawnerMa
      * @param plugin OTD 插件实例，用于生成命名空间与安排延迟任务
      * @param settings 世界级拒绝概率配置
      * @param rejectionRandom 独立随机源，不能与地牢生成随机流共用
-     * @param lightRuleRequired 当前服务端是否需要旧版刷怪笼光照规则更新
-     * @param lightRuleUpdater 可选的服务端光照更新实现；为空时仅写持久化标记
+     * @param writeLightRuleTag 是否写入旧版 lightrule 持久化键
+     * @param lightRuleUpdater 可选的服务端光照更新实现；存在时在标记写入后的一个 tick 调用
      */
     public PaperBattleTowerSpawnerMarker(Plugin plugin, PaperBattleTowerWorldSettings settings,
-                                         RandomGenerator rejectionRandom, boolean lightRuleRequired,
+                                         RandomGenerator rejectionRandom, boolean writeLightRuleTag,
                                          Consumer<Block> lightRuleUpdater) {
         this.plugin = Objects.requireNonNull(plugin, "plugin");
         this.settings = Objects.requireNonNull(settings, "settings");
         this.rejectionRandom = Objects.requireNonNull(rejectionRandom, "rejectionRandom");
-        this.lightRuleRequired = lightRuleRequired;
+        this.writeLightRuleTag = writeLightRuleTag;
         this.lightRuleUpdater = lightRuleUpdater;
         this.decryKey = new NamespacedKey(plugin, "decry");
         this.otdKey = new NamespacedKey(plugin, "ohthedungeon");
@@ -72,12 +72,12 @@ public final class PaperBattleTowerSpawnerMarker implements BattleTowerSpawnerMa
         data.set(decryKey, PersistentDataType.BYTE, (byte) 15);
         data.set(otdKey, PersistentDataType.BYTE, (byte) 15);
         data.set(dungeonTypeKey, PersistentDataType.BYTE, (byte) 15);
-        if (lightRuleRequired) {
+        if (writeLightRuleTag) {
             data.set(lightRuleKey, PersistentDataType.BYTE, (byte) 15);
         }
         spawner.update(true, false);
 
-        if (lightRuleRequired && lightRuleUpdater != null) {
+        if (lightRuleUpdater != null) {
             Bukkit.getScheduler().runTaskLater(plugin, () -> lightRuleUpdater.accept(block), 1L);
         }
     }

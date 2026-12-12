@@ -83,7 +83,7 @@ public final class OtdPlugin extends JavaPlugin {
 
         // 组装 BattleTower Paper 执行链，并通过 Bukkit 服务注册表向自然生成调度器公开调用入口。
         BattleTowerSpawnerMarker spawnerMarker = new PaperBattleTowerSpawnerMarker(
-                this, battleTowerWorldSettings, new SplittableRandom(), false, null
+                this, battleTowerWorldSettings, new SplittableRandom(), true, null
         );
         PaperBattleTowerChestExecutor chestExecutor = new PaperBattleTowerChestExecutor(
                 new PaperBattleTowerLootPopulator(battleTowerWorldSettings),
