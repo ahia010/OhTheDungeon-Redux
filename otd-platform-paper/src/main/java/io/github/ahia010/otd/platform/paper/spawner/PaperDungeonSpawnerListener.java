@@ -22,9 +22,13 @@ import org.bukkit.persistence.PersistentDataContainer;
 import org.bukkit.persistence.PersistentDataType;
 import org.bukkit.plugin.Plugin;
 
+import java.util.ArrayList;
+import java.util.HashSet;
 import java.util.Iterator;
+import java.util.List;
 import java.util.Objects;
 import java.util.Random;
+import java.util.Set;
 import java.util.function.Consumer;
 
 /**
@@ -40,19 +44,24 @@ import java.util.function.Consumer;
  */
 public final class PaperDungeonSpawnerListener implements Listener {
 
+    private static final String OLD_PLUGIN_NAMESPACE = "oh_the_dungeons_youll_go_redux";
     private static final String LEGACY_NAMESPACE = "oh_the_dungeons_youll_go";
     private static final String ADMIN_PERMISSION = "oh_the_dungeons.admin";
 
-    private final Plugin plugin;
     private final PaperDungeonSpawnerSettings settings;
     private final Consumer<Block> lightRuleUpdater;
     private final Random random = new Random();
+    private final Set<String> warnedSpecialSpawners = new HashSet<>();
 
-    private final NamespacedKey decryKey;
-    private final NamespacedKey legacyDecryKey;
+    // 一个概念键同时读取当前命名空间、旧版主插件真实命名空间和更早期手动兼容命名空间。
+    private final List<NamespacedKey> decryKeys;
+    private final List<NamespacedKey> otdMobKeys;
     private final NamespacedKey otdMobKey;
-    private final NamespacedKey legacyOtdMobKey;
-    private final NamespacedKey vanillaNoDropKey;
+    private final List<NamespacedKey> vanillaNoDropKeys;
+    private final List<NamespacedKey> lightRuleKeys;
+    private final List<NamespacedKey> chunkLightUpdateKeys;
+    private final List<NamespacedKey> lichSpawnerKeys;
+    private final List<NamespacedKey> castleKingSpawnerKeys;
     private final NamespacedKey lightRuleKey;
     private final NamespacedKey chunkLightUpdateKey;
 
@@ -65,15 +74,18 @@ public final class PaperDungeonSpawnerListener implements Listener {
      */
     public PaperDungeonSpawnerListener(Plugin plugin, PaperDungeonSpawnerSettings settings,
                                        Consumer<Block> lightRuleUpdater) {
-        this.plugin = Objects.requireNonNull(plugin, "plugin");
+        Objects.requireNonNull(plugin, "plugin");
         this.settings = Objects.requireNonNull(settings, "settings");
         this.lightRuleUpdater = Objects.requireNonNull(lightRuleUpdater, "lightRuleUpdater");
 
-        decryKey = new NamespacedKey(plugin, "decry");
-        legacyDecryKey = new NamespacedKey(LEGACY_NAMESPACE, "decry");
+        decryKeys = keys(plugin, "decry");
+        otdMobKeys = keys(plugin, "otd_mob");
         otdMobKey = new NamespacedKey(plugin, "otd_mob");
-        legacyOtdMobKey = new NamespacedKey(LEGACY_NAMESPACE, "otd_mob");
-        vanillaNoDropKey = new NamespacedKey(plugin, "vanilla_no_drop");
+        vanillaNoDropKeys = keys(plugin, "vanilla_no_drop");
+        lightRuleKeys = keys(plugin, "lightrule");
+        chunkLightUpdateKeys = keys(plugin, "lightupdate_v118");
+        lichSpawnerKeys = keys(plugin, "otd_boss_lich");
+        castleKingSpawnerKeys = keys(plugin, "otd_boss_castle_king");
         lightRuleKey = new NamespacedKey(plugin, "lightrule");
         chunkLightUpdateKey = new NamespacedKey(plugin, "lightupdate_v118");
     }
@@ -132,7 +144,15 @@ public final class PaperDungeonSpawnerListener implements Listener {
     @EventHandler(priority = EventPriority.HIGHEST, ignoreCancelled = true)
     public void onSpawnerBreak(BlockBreakEvent event) {
         Block block = event.getBlock();
-        if (block.getType() != Material.SPAWNER || !isOtdSpawner(block)) {
+        if (block.getType() != Material.SPAWNER) {
+            return;
+        }
+        if (isSpecialBossSpawner(block)) {
+            event.setCancelled(true);
+            warnSpecialSpawner(block, "破坏");
+            return;
+        }
+        if (!isOtdSpawner(block)) {
             return;
         }
 
@@ -169,6 +189,13 @@ public final class PaperDungeonSpawnerListener implements Listener {
 
         Block block = event.getSpawner().getBlock();
         String worldName = block.getWorld().getName();
+        if (isSpecialBossSpawner(block)) {
+            // 不得把 Lich/CastleKing 专用刷怪笼当作原版刷怪笼处理。
+            // 新版 Boss 执行器尚未注册时先取消原版实体生成并保留标记，避免刷出错误的普通怪物。
+            event.setCancelled(true);
+            warnSpecialSpawner(block, "触发");
+            return;
+        }
         Entity entity = event.getEntity();
 
         if (isOtdSpawner(block)) {
@@ -196,11 +223,10 @@ public final class PaperDungeonSpawnerListener implements Listener {
     public void onEntityDeath(EntityDeathEvent event) {
         Entity entity = event.getEntity();
         PersistentDataContainer data = entity.getPersistentDataContainer();
-        boolean dungeonMob = data.has(otdMobKey, PersistentDataType.BYTE)
-                || data.has(legacyOtdMobKey, PersistentDataType.BYTE);
+        boolean dungeonMob = hasAny(data, otdMobKeys);
 
         if (!dungeonMob) {
-            if (data.has(vanillaNoDropKey, PersistentDataType.BYTE)) {
+            if (hasAny(data, vanillaNoDropKeys)) {
                 clearDrops(event);
             }
             return;
@@ -223,7 +249,7 @@ public final class PaperDungeonSpawnerListener implements Listener {
             chunkData.set(chunkLightUpdateKey, PersistentDataType.BYTE, (byte) 15);
             return;
         }
-        if (chunkData.has(chunkLightUpdateKey, PersistentDataType.BYTE)) {
+        if (hasAny(chunkData, chunkLightUpdateKeys)) {
             return;
         }
 
@@ -231,7 +257,7 @@ public final class PaperDungeonSpawnerListener implements Listener {
             if (!(state instanceof CreatureSpawner spawner) || !isOtdSpawner(spawner)) {
                 continue;
             }
-            if (spawner.getPersistentDataContainer().has(lightRuleKey, PersistentDataType.BYTE)) {
+            if (hasAny(spawner.getPersistentDataContainer(), lightRuleKeys)) {
                 continue;
             }
 
@@ -242,6 +268,60 @@ public final class PaperDungeonSpawnerListener implements Listener {
             }
         }
         chunkData.set(chunkLightUpdateKey, PersistentDataType.BYTE, (byte) 15);
+    }
+
+    /**
+     * 为一个持久化键生成当前版、旧版主插件及更早期兼容命名空间的读取集合。
+     * 旧版 plugin.yml 的正式名称为 Oh_the_dungeons_youll_go_Redux，Bukkit
+     * 会将插件名转换为小写 NamespacedKey namespace。
+     */
+    private static List<NamespacedKey> keys(Plugin plugin, String key) {
+        return List.of(
+                new NamespacedKey(plugin, key),
+                new NamespacedKey(OLD_PLUGIN_NAMESPACE, key),
+                new NamespacedKey(LEGACY_NAMESPACE, key)
+        );
+    }
+
+    /** 检查任意兼容命名空间中的 BYTE 标记。 */
+    private static boolean hasAny(PersistentDataContainer data, List<NamespacedKey> keys) {
+        for (NamespacedKey key : keys) {
+            if (data.has(key, PersistentDataType.BYTE)) {
+                return true;
+            }
+        }
+        return false;
+    }
+
+    /** 返回刷怪笼上存在的特殊 Boss 类型；普通刷怪笼返回 null。 */
+    private String specialBossSpawner(Block block) {
+        if (!(block.getState() instanceof CreatureSpawner spawner)) {
+            return null;
+        }
+        PersistentDataContainer data = spawner.getPersistentDataContainer();
+        if (hasAny(data, lichSpawnerKeys)) {
+            return "Lich";
+        }
+        if (hasAny(data, castleKingSpawnerKeys)) {
+            return "CastleKing";
+        }
+        return null;
+    }
+
+    /** 特殊 Boss 标记暂未接入新执行器时，取消错误的普通实体生成并仅警告一次。 */
+    private void warnSpecialSpawner(Block block, String action) {
+        String type = specialBossSpawner(block);
+        String key = block.getWorld().getName() + ":" + type;
+        if (warnedSpecialSpawners.add(key)) {
+            pluginLogger().warning("检测到尚未迁移的 " + type + " 特殊刷怪笼（" + action
+                    + "），已阻止普通刷怪逻辑；请在 Boss 生成适配器迁移完成后启用该功能。世界="
+                    + block.getWorld().getName() + "，坐标=" + block.getX() + "," + block.getY() + "," + block.getZ());
+        }
+    }
+
+    /** 通过配置所属的事件/插件对象不持有 Plugin 引用，改用 Bukkit 服务器日志。 */
+    private java.util.logging.Logger pluginLogger() {
+        return Bukkit.getLogger();
     }
 
     /** 判断两种历史命名空间中的普通刷怪笼蛋物品。 */
@@ -256,9 +336,12 @@ public final class PaperDungeonSpawnerListener implements Listener {
 
     /** 检查刷怪笼状态中的 decry 标记，不依赖旧版 SpawnerManager 单例。 */
     private boolean isOtdSpawner(CreatureSpawner spawner) {
-        PersistentDataContainer data = spawner.getPersistentDataContainer();
-        return data.has(decryKey, PersistentDataType.BYTE)
-                || data.has(legacyDecryKey, PersistentDataType.BYTE);
+        return hasAny(spawner.getPersistentDataContainer(), decryKeys);
+    }
+
+    /** 检查是否为 Lich 或 CastleKing 专用刷怪笼。 */
+    private boolean isSpecialBossSpawner(Block block) {
+        return specialBossSpawner(block) != null;
     }
 
     /** 从爆炸列表删除被 OTD 标记的刷怪笼。 */
