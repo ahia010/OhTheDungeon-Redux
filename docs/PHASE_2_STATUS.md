@@ -80,13 +80,23 @@ See [Legacy source inventory](audit/LEGACY_INVENTORY.md),
 
 ## CI status
 
-- JDK 25 / Gradle 9.9.4 `buildAll` and all unit tests passed on
-  `dd7d5bc3811913c513b416d3f833317c83e41b9f` (workflow run
-  `48906222915`), including the 0–14 migration characterization tests and
-  the Paper YAML repository tests.
-- The legacy Maven package build also passed on
-  `dd7d5bc3811913c513b416d3f833317c83e41b9f` (workflow run
-  `48906222925`).
+- The repository now commits the official Gradle 9.9.4 Wrapper, including
+  `gradlew`, `gradlew.bat` and `gradle/wrapper/gradle-wrapper.jar`. The
+  global `*.jar` ignore rule explicitly un-ignores the Wrapper binary.
+- CI runs `./gradlew --no-daemon clean buildAll` through the committed
+  Wrapper; it no longer relies on a separately installed global Gradle.
+- Added `verifyProjectGraph` to check that all declared modules and build
+  scripts exist and required project dependencies are present.
+- Added `verifyPluginAssembly` to inspect the assembled plugin JAR and verify
+  that `plugin.yml`, the plugin entry point, and representative API/Core/
+  Config/Generator/Paper classes are bundled.
+- JDK 25 / Gradle 9.9.4 Wrapper build and all module tests passed on
+  `cde40913c01559be452562737ef3390085f2ac5d` (workflow run
+  `48909166275`).
+- The legacy Maven `verify` build passed on the same commit (workflow run
+  `48909166165`), including 30 differential cases: 15 source versions
+  comparing the pure migration with the old updater, plus 15 source versions
+  comparing the production `WorldConfig.update()` entry with the old baseline.
 - No live Paper/Purpur server acceptance test has been run yet; runtime
   generation, GUI parity and optional adapter behavior still require it.
 
