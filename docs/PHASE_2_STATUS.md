@@ -576,3 +576,11 @@ See [Legacy source inventory](audit/LEGACY_INVENTORY.md),
 - Added tests for stage order/retry indexes, tracker completion, independent generations, unknown IDs and legacy zero-chunk behavior.
 - Corrected the natural-spawn spacing test fixture: spacing rejection is determined by world seed/name/chunk coordinates, not the weighted-selection Random seed. The test now searches a deterministic rejected coordinate.
 - No live Paper/Purpur asynchronous generation acceptance test has been run.
+
+
+### Roguelike Bukkit chunk commit adapter — 2026-12-13
+
+- Extracted the loaded-chunk write path from AsyncRoguelikeDungeon into RoguelikeChunkCommitAdapter. The orchestration class now handles scheduling/loading and generation completion; the adapter owns Bukkit block writes, protected-block checks, physics-sensitive delayed writes, and per-chunk Later operations.
+- Preserved the exact three-stage commit order: ordinary block writes first, physics-sensitive blocks second, then Later callbacks. The same vertical offset, BlockData/material handling, update flags, and protection checks are retained.
+- Async chunk acquisition, callback registration, and completion/loot transition remain in AsyncRoguelikeDungeon; Greymerk generation and loot algorithms are unchanged.
+- This is a platform-specific adapter extraction; behavior still requires runtime validation on Paper/Purpur. CI validates compilation and module tests only.

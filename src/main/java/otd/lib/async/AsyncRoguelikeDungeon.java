@@ -28,8 +28,6 @@ import java.util.logging.Level;
 
 import org.bukkit.Bukkit;
 import org.bukkit.Chunk;
-import org.bukkit.Material;
-import org.bukkit.block.Block;
 
 import forge_sandbox.greymerk.roguelike.dungeon.Dungeon;
 import forge_sandbox.greymerk.roguelike.dungeon.DungeonLevel;
@@ -56,7 +54,6 @@ import otd.config.SimpleWorldConfig;
 import otd.config.WorldConfig;
 import otd.lib.ZoneWorld;
 import otd.lib.async.later.roguelike.Later;
-import otd.util.ProtectBlock;
 import io.github.ahia010.otd.generator.roguelike.RoguelikeGenerationTracker;
 import io.github.ahia010.otd.generator.roguelike.RoguelikeTaskPipeline;
 
@@ -190,57 +187,7 @@ public class AsyncRoguelikeDungeon {
 
 					PaperLib.getChunkAtAsync(editor.getWorld(), chunkX, chunkZ, true).thenAccept((Chunk c) -> {
 						// Bukkit.getLogger().log(Level.INFO, chunkX + "," + chunkZ);
-						List<int[]> delay_pos = new ArrayList<>();
-						List<Material> delay_materials = new ArrayList<>();
-
-						for (ZoneWorld.CriticalNode node : cn) {
-							int[] pos = node.pos;
-							Material material;
-							if (node.bd != null)
-								material = node.bd.getMaterial();
-							else
-								material = node.material;
-							boolean patch = false;
-							if (material == Material.IRON_BARS || material == Material.REDSTONE_WIRE
-									|| material == Material.WATER || material == Material.LAVA
-									|| material == Material.OAK_FENCE || material == Material.SPRUCE_FENCE
-									|| material == Material.JUNGLE_FENCE || material == Material.BIRCH_FENCE
-									|| material == Material.DARK_OAK_FENCE || material == Material.ACACIA_FENCE
-									|| material == Material.NETHER_BRICK_FENCE) {
-								patch = true;
-							}
-							if (patch) {
-								delay_materials.add(material);
-								delay_pos.add(pos);
-							} else {
-								if (node.bd != null) {
-									Block block = c.getBlock(pos[0], pos[1] + offset_y, pos[2]);
-									Material type = block.getType();
-									if (!ProtectBlock.isProtectedType(type))
-										block.setBlockData(node.bd, false);
-								} else {
-									Block block = c.getBlock(pos[0], pos[1] + offset_y, pos[2]);
-									Material type = block.getType();
-									if (!ProtectBlock.isProtectedType(type))
-										block.setType(node.material, false);
-								}
-							}
-						}
-
-						int len = delay_pos.size();
-						for (int i = 0; i < len; i++) {
-							int[] pos = delay_pos.get(i);
-							Block block = c.getBlock(pos[0], pos[1] + offset_y, pos[2]);
-							if (!ProtectBlock.isProtectedType(block.getType()))
-								block.setType(delay_materials.get(i), true);
-						}
-
-						if (later != null) {
-							for (Later l : later) {
-								l.setOffset(0, offset_y, 0);
-								l.doSomethingInChunk(c);
-							}
-						}
+						RoguelikeChunkCommitAdapter.commit(c, cn, later, offset_y);
 
 						boolean isFinish = GENERATIONS.completeChunk(uuid);
 
