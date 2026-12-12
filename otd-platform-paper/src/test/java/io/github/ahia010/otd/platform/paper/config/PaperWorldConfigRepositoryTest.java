@@ -197,4 +197,39 @@ class PaperWorldConfigRepositoryTest {
         assertEquals(14, loaded.version());
         assertEquals(62, object(object(loaded.values(), "dict"), "survival").get("distance"));
     }
+
+    @Test
+    void removedWorldsStayAbsentEvenWhenLegacyFilesAreRetained() throws Exception {
+        Path worlds = Files.createDirectories(dataDirectory.resolve("worlds"));
+        Path legacyFile = worlds.resolve("abandoned.yml");
+        Files.writeString(dataDirectory.resolve("global.yml"), "version: 14\\n", StandardCharsets.UTF_8);
+        Files.writeString(legacyFile, "distance: 62\\n", StandardCharsets.UTF_8);
+
+        PaperWorldConfigRepository repository = new PaperWorldConfigRepository(dataDirectory);
+        ConfigSnapshot original = repository.load(PaperWorldConfigRepository.CONFIG_ID).orElseThrow();
+        Map<String, Object> values = mutableMap(original.values());
+        object(values, "dict").clear();
+
+        repository.save(new ConfigSnapshot(original.configId(), 14, values));
+
+        ConfigSnapshot loaded = repository.load(PaperWorldConfigRepository.CONFIG_ID).orElseThrow();
+        assertTrue(object(loaded.values(), "dict").isEmpty());
+        assertTrue(Files.isRegularFile(legacyFile));
+    }
+
+    @Test
+    void activeWorldManifestFailsClosedWhenAListedWorldIsMissing() throws Exception {
+        Files.writeString(
+                dataDirectory.resolve("global.yml"),
+                "version: 14\\n_otd_world_names:\\n  - missing-world\\n",
+                StandardCharsets.UTF_8
+        );
+
+        PaperWorldConfigRepository repository = new PaperWorldConfigRepository(dataDirectory);
+
+        assertThrows(
+                PaperWorldConfigRepository.ConfigStorageException.class,
+                () -> repository.load(PaperWorldConfigRepository.CONFIG_ID)
+        );
+    }
 }
