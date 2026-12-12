@@ -232,3 +232,28 @@ See [Legacy source inventory](audit/LEGACY_INVENTORY.md),
 - Validation passed on `018bfab60e68ceb77b30a9d788adbb3328229168`:
   Gradle architecture build `48919405432` and Maven build
   `48919405436`. No live Paper/Purpur acceptance test has been run.
+
+
+## Battle Tower theme selection extraction — 2026-12-12
+
+- Added platform-neutral `BattleTowerBiomeTag`, `BattleTowerType` and
+  `BattleTowerTypeSelector` to `otd-generator`.
+- The selector owns the biome-tag-to-theme mapping, rare Netherrack roll,
+  default Cobblestone fallback, candidate ordering and underground boolean
+  decision. The legacy `BattleTowerPopulator` now translates Bukkit biome
+  dictionary tags into plain values and delegates those decisions to the
+  generator module.
+- Biome lookup remains lazy: the historical rare-theme branch does not read
+  the biome dictionary, and the adapter now uses a supplier to preserve that
+  behavior. The same `Random` instance is passed through theme selection and
+  the underground decision, preserving the subsequent random stream.
+- Characterization tests compare every one of the 1,024 possible combinations
+  of the ten biome tags against the previous integer-`HashSet` implementation
+  over fixed seeds, and separately verify the following underground random
+  draw, rare-branch lazy lookup and explicit legacy theme indexes.
+- The existing `BattleTower.generate` implementation, `TowerTypes` material
+  definitions, terrain sampling, block edits, spawner placement, chest/loot
+  generation and Bukkit event scheduling remain unchanged.
+- Validation passed on `fd1bcab7100905384be87a4763cf9a7be7310622`:
+  Gradle architecture build `48920384279` and legacy Maven build
+  `48920384259`. No live Paper/Purpur placement acceptance test has been run.
