@@ -32,12 +32,18 @@
 - Route scheduler operations through the platform task dispatcher.
 - Isolate any unavoidable version-specific code behind platform adapters.
 
-### Phase 4 — Generator migration
+### Phase 4 — Generator migration (vertical slices)
 
-- Move pure layout and random planning code first.
-- Keep world mutation in Paper platform services.
-- Migrate one generator family at a time and compare fixed-seed output.
-- Preserve room, corridor, theme and dungeon-type semantics.
+- Migrate one complete generator family at a time, from spawn admission through
+  planning, platform execution, rewards and generation events.
+- Finish BattleTower as the first end-to-end reference implementation before
+  resuming broad extraction work on Roguelike or other generators.
+- Keep planning platform-neutral and all Bukkit/Paper world access in
+  `otd-platform-paper`.
+- Compare fixed-seed decisions and observable output against the legacy
+  implementation before declaring a generator complete.
+- Do not count a family as migrated until the new Gradle plugin can register,
+  invoke and execute it without its legacy Populator entry point.
 
 ### Phase 5 — GUI and integration migration
 
@@ -55,3 +61,11 @@
 ## Acceptance gates
 
 A phase is not complete just because it compiles. Each phase must have tests, a migration note, and a rollback path. The new bootstrap jar must not replace the legacy jar before feature parity is demonstrated.
+
+## Current vertical-slice status
+
+See [BattleTower vertical migration](BATTLETOWER_MIGRATION.md). BattleTower remains
+in progress: the aggregate immutable geometry plan is now consumed by the
+legacy execution adapter, but registration in the new runtime, Paper-module
+execution, configuration/reward migration and server acceptance are still
+outstanding.

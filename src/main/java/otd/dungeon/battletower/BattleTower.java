@@ -22,9 +22,8 @@ import java.util.Random;
 
 import org.bukkit.World;
 
-import io.github.ahia010.otd.generator.battletower.BattleTowerFloorPlan;
-import io.github.ahia010.otd.generator.battletower.BattleTowerGenerationPlan;
-import io.github.ahia010.otd.generator.battletower.BattleTowerHeightPlan;
+import io.github.ahia010.otd.generator.battletower.BattleTowerDungeonPlan;
+import io.github.ahia010.otd.generator.battletower.BattleTowerType;
 
 public class BattleTower {
 
@@ -32,12 +31,11 @@ public class BattleTower {
                                 boolean underground) {
         BattleTowerThemeAdapter.ResolvedTheme theme = BattleTowerThemeAdapter.resolve(towerchoice);
         int bottom = BattleTowerWorldConfigAdapter.bottom(world);
-        BattleTowerHeightPlan heightPlan = BattleTowerHeightPlan.create(jy, bottom, underground);
+        BattleTowerDungeonPlan plan = BattleTowerDungeonPlan.create(
+                jy, bottom, underground, BattleTowerType.fromLegacyOrdinal(theme.legacyOrdinal()));
 
         List<BattleTowerChestPlacementAdapter.Placement> chestPlacements = new ArrayList<>();
-        for (BattleTowerGenerationPlan.Floor floor : BattleTowerGenerationPlan.create(
-                heightPlan, underground, theme.legacyOrdinal())) {
-            BattleTowerFloorPlan floorPlan = BattleTowerFloorPlan.create(floor, underground);
+        for (var floorPlan : plan.floors()) {
             BattleTowerFloorExecutionAdapter.execute(world, random, ix, kz, theme, floorPlan,
                     chestPlacements);
         }
