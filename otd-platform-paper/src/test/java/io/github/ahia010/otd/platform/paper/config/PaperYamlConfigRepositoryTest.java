@@ -3,6 +3,7 @@ package io.github.ahia010.otd.platform.paper.config;
 import io.github.ahia010.otd.config.ConfigSnapshot;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
+import org.bukkit.configuration.file.YamlConfiguration;
 
 import java.nio.file.Files;
 import java.nio.file.Path;
@@ -69,5 +70,28 @@ class PaperYamlConfigRepositoryTest {
 
         assertTrue(Files.isDirectory(dataDirectory.resolve("worlds")));
         assertEquals(expected, repository.load("otd:world:survival").orElseThrow());
+    }
+
+    @Test
+    void hashedWorldFileStoresAndValidatesItsLogicalName() throws Exception {
+        PaperYamlConfigRepository repository = new PaperYamlConfigRepository(dataDirectory);
+        ConfigSnapshot source = new ConfigSnapshot(
+                "otd:world:海洋生存",
+                14,
+                Map.of("distance", 80, "enabled", true)
+        );
+
+        repository.save(source);
+
+        Path worlds = dataDirectory.resolve("worlds");
+        try (var files = Files.list(worlds)) {
+            Path worldFile = files.filter(path -> path.getFileName().toString().endsWith(".yml"))
+                    .findFirst()
+                    .orElseThrow();
+            YamlConfiguration yaml = YamlConfiguration.loadConfiguration(worldFile.toFile());
+            assertEquals("海洋生存", yaml.getString("_otd_world_name"));
+        }
+
+        assertEquals(source, repository.load(source.configId()).orElseThrow());
     }
 }
