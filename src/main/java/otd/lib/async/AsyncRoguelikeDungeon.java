@@ -29,19 +29,15 @@ import forge_sandbox.greymerk.roguelike.dungeon.Dungeon;
 import forge_sandbox.greymerk.roguelike.dungeon.settings.DungeonSettings;
 import forge_sandbox.greymerk.roguelike.dungeon.settings.ISettings;
 import forge_sandbox.greymerk.roguelike.dungeon.settings.SettingsResolver;
-import forge_sandbox.greymerk.roguelike.dungeon.tasks.DungeonTaskLoot;
-import forge_sandbox.greymerk.roguelike.treasure.ITreasureChest;
 import forge_sandbox.greymerk.roguelike.worldgen.Coord;
-import io.github.ahia010.otd.generator.roguelike.RoguelikeGenerationTracker;
-import io.github.ahia010.otd.generator.roguelike.RoguelikeTaskPipeline;
 import otd.Main;
 import otd.config.SimpleWorldConfig;
 import otd.config.WorldConfig;
 
 /**
  * Compatibility entry point for asynchronous Greymerk Roguelike generation.
- * Preparation, delayed dispatch and Bukkit chunk commits are delegated to
- * focused components while legacy admission and loot behavior remain here.
+ * Admission, preparation/execution, chunk dispatch and loot completion are
+ * delegated to focused adapters while the public legacy API remains intact.
  */
 public class AsyncRoguelikeDungeon {
     /**
@@ -71,8 +67,6 @@ public class AsyncRoguelikeDungeon {
         settingsResolver = Dungeon.settingsResolver;
     }
 
-    private static final RoguelikeGenerationTracker GENERATIONS = new RoguelikeGenerationTracker();
-
     public static boolean generateAsync(Random rand, AsyncWorldEditor editor, int x, int z) {
         int offset = 0;
         if (WorldConfig.wc.dict.containsKey(editor.getWorldName())) {
@@ -91,37 +85,17 @@ public class AsyncRoguelikeDungeon {
 
     public static boolean generateAsync(Random rand, AsyncWorldEditor editor, int x, int z,
             Set<String> chunk_set, DungeonSettings theme, int sealevel_offset) {
-        if (Dungeon.settingsResolver == null) {
+        if (!RoguelikeGenerationAdmissionAdapter.isAvailable()) {
             return false;
         }
 
-        UUID id;
-        do {
-            id = UUID.randomUUID();
-        } while (GENERATIONS.contains(id));
-        UUID uuid = id;
-
-        final int offset_y = sealevel_offset;
+        UUID generationId = RoguelikeGenerationExecutionAdapter.createGenerationId();
+        final int verticalOffset = sealevel_offset;
 
         Coord location = new Coord(x, 0, z);
-        ISettings setting;
-        try {
-            if (theme == null) {
-                setting = Dungeon.settingsResolver.getSettings(editor, rand, location);
-            } else {
-                setting = Dungeon.settingsResolver.generateSettings(theme, editor, rand, location);
-            }
-
-            if (setting == null) {
-                return false;
-            }
-            if (WorldConfig.wc.dict.containsKey(editor.getWorldName())) {
-                SimpleWorldConfig swc = WorldConfig.wc.dict.get(editor.getWorldName());
-                if (!swc.roguelike.builtinLoot) {
-                    ((DungeonSettings) setting).clearLootRule();
-                }
-            }
-        } catch (Exception e) {
+        ISettings settings = RoguelikeGenerationAdmissionAdapter.resolveSettings(
+                rand, editor, location, theme);
+        if (settings == null) {
             return false;
         }
 
@@ -129,17 +103,8 @@ public class AsyncRoguelikeDungeon {
         Dungeon dungeon = new Dungeon(editor);
         dungeon.origin = start;
 
-        Bukkit.getScheduler().runTaskAsynchronously(Main.instance, () -> {
-            RoguelikeGenerationPreparation.PreparedGeneration prepared =
-                    RoguelikeGenerationPreparation.prepare(
-                            rand, editor, dungeon, setting, start, chunk_set);
-            GENERATIONS.register(uuid, prepared.expectedCompletionCount());
-
-            RoguelikeChunkDispatchAdapter.dispatch(
-                    uuid, prepared, editor, offset_y, GENERATIONS,
-                    () -> addLoot(editor, rand, dungeon, setting));
-        });
-
+        RoguelikeGenerationExecutionAdapter.execute(
+                generationId, rand, editor, dungeon, settings, start, chunk_set, verticalOffset);
         return true;
     }
 
@@ -170,12 +135,12 @@ public class AsyncRoguelikeDungeon {
         }
     }
 
-    public static void addLoot(AsyncWorldEditor editor, Random rand, Dungeon dungeon, ISettings setting) {
-        DungeonTaskLoot dtl = new DungeonTaskLoot();
-        RoguelikeTaskPipeline.runUntilComplete(subIndex ->
-                dtl.execute(editor, rand, dungeon, setting, subIndex));
-        for (ITreasureChest chest : editor.getTreasure().chests) {
-            chest.addBufferedItems(editor);
-        }
+    /**
+     * Compatibility method retained for callers that previously invoked the
+     * loot stage directly.
+     */
+    public static void addLoot(AsyncWorldEditor editor, Random rand,
+            Dungeon dungeon, ISettings setting) {
+        RoguelikeLootCompletionAdapter.complete(editor, rand, dungeon, setting);
     }
 }

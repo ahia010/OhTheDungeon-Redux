@@ -617,3 +617,11 @@ See [Legacy source inventory](audit/LEGACY_INVENTORY.md),
 - Preserved input order and per-entry delay ticks, the active-generation check at scheduled execution time, and the exact successful callback order: load, commit, decrement completion, then trigger loot only on the final transition.
 - Deliberately preserved existing failure behavior: failed chunk futures and failed commits do not decrement completion; no automatic cancellation, retry, exceptional completion or loot-on-failure policy was introduced.
 - Added coordinator tests for scheduling order/delays, inactive generations, asynchronous loads, successful final completion, failed loads and failed commits. No live Paper/Purpur asynchronous-generation acceptance test has been run.
+
+### Roguelike generation admission, execution and loot completion — 2026-12-13
+
+- Extracted settings resolution and per-world built-in-loot configuration into `RoguelikeGenerationAdmissionAdapter`. The legacy entry point still rejects a missing resolver before creating an ID, creates the ID before settings resolution, and returns false for null settings or caught resolver/config exceptions.
+- Added pure `RoguelikeGenerationIdFactory` with collision-retry tests; the active-generation tracker now has one clear owner in `RoguelikeGenerationExecutionAdapter`.
+- Moved async preparation scheduling, generation registration and dispatch startup into the execution adapter. The compatibility entry point now coordinates admission and delegates execution.
+- Extracted Greymerk loot-task execution and buffered treasure insertion into `RoguelikeLootCompletionAdapter`. The public `AsyncRoguelikeDungeon.addLoot` method remains as a compatibility delegate.
+- Preserved the same Random instance, loot task retry sequence, chest iteration order, built-in-loot clearing point, generation ID collision check, async scheduler boundary and final-chunk loot trigger. No live Paper/Purpur generation or inventory acceptance test has been run.
