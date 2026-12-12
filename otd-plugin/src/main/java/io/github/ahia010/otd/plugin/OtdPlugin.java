@@ -1,5 +1,18 @@
 package io.github.ahia010.otd.plugin;
 
+import io.github.ahia010.otd.api.config.ConfigSnapshot;
+import io.github.ahia010.otd.api.config.ConfigurationService;
+import io.github.ahia010.otd.platform.paper.block.PaperBattleTowerBlockExecutor;
+import io.github.ahia010.otd.platform.paper.block.PaperBattleTowerHoleExecutor;
+import io.github.ahia010.otd.platform.paper.event.PaperBattleTowerChestEventPublisher;
+import io.github.ahia010.otd.platform.paper.inventory.PaperBattleTowerChestExecutor;
+import io.github.ahia010.otd.platform.paper.inventory.PaperBattleTowerLootPopulator;
+import io.github.ahia010.otd.platform.paper.spawner.BattleTowerSpawnerMarker;
+import io.github.ahia010.otd.platform.paper.spawner.PaperBattleTowerSpawnerExecutor;
+import io.github.ahia010.otd.platform.paper.spawner.PaperBattleTowerSpawnerMarker;
+import io.github.ahia010.otd.platform.paper.config.PaperBattleTowerWorldSettings;
+import io.github.ahia010.otd.platform.paper.world.PaperBattleTowerExecutionService;
+import io.github.ahia010.otd.platform.paper.world.PaperBattleTowerInputSampler;
 import io.github.ahia010.otd.api.integration.IntegrationContext;
 import io.github.ahia010.otd.api.integration.IntegrationRegistrar;
 import io.github.ahia010.otd.api.integration.IntegrationStatus;
@@ -18,6 +31,8 @@ import org.bukkit.event.server.PluginEnableEvent;
 import org.bukkit.plugin.ServicePriority;
 import org.bukkit.plugin.java.JavaPlugin;
 
+import java.util.Map;
+import java.util.SplittableRandom;
 import java.util.logging.Level;
 
 /**
@@ -31,6 +46,9 @@ public final class OtdPlugin extends JavaPlugin {
     private PaperTaskDispatcher taskDispatcher;
     private PaperWorldTaskQueue worldTaskQueue;
     private IntegrationManager integrationManager;
+    private PaperBattleTowerWorldSettings battleTowerWorldSettings;
+    private PaperBattleTowerInputSampler battleTowerInputSampler;
+    private PaperBattleTowerExecutionService battleTowerExecutionService;
 
     @Override
     public void onEnable() {
@@ -46,6 +64,35 @@ public final class OtdPlugin extends JavaPlugin {
         integrationManager = new IntegrationManager();
         runtime.modules().register(integrationManager);
         runtime.modules().initializeAll();
+
+        // 从新配置服务读取不可变世界配置快照；首次运行时使用与旧版相同的 BattleTower 默认值。
+        ConfigurationService configurationService = runtime.modules()
+                .service(ConfigurationService.class)
+                .orElseThrow(() -> new IllegalStateException("ConfigurationService was not published"));
+        ConfigSnapshot worldConfig = configurationService
+                .load(PaperWorldConfigRepository.CONFIG_ID, LegacyWorldConfigMigrations.CURRENT_VERSION)
+                .orElseGet(() -> new ConfigSnapshot(
+                        PaperWorldConfigRepository.CONFIG_ID,
+                        LegacyWorldConfigMigrations.CURRENT_VERSION,
+                        Map.of("dict", Map.of())
+                ));
+        battleTowerWorldSettings = new PaperBattleTowerWorldSettings(worldConfig);
+        battleTowerInputSampler = new PaperBattleTowerInputSampler();
+
+        // 组装 BattleTower Paper 执行链。世界生成入口仍待迁移，当前只创建服务，不擅自注册区块生成监听器。
+        BattleTowerSpawnerMarker spawnerMarker = new PaperBattleTowerSpawnerMarker(
+                this, battleTowerWorldSettings, new SplittableRandom(), false, null
+        );
+        PaperBattleTowerChestExecutor chestExecutor = new PaperBattleTowerChestExecutor(
+                new PaperBattleTowerLootPopulator(battleTowerWorldSettings),
+                new PaperBattleTowerChestEventPublisher(getServer().getPluginManager())
+        );
+        battleTowerExecutionService = new PaperBattleTowerExecutionService(
+                new PaperBattleTowerBlockExecutor(),
+                new PaperBattleTowerHoleExecutor(),
+                new PaperBattleTowerSpawnerExecutor(this, spawnerMarker),
+                chestExecutor
+        );
 
         // Expose the module-owned service to independent adapter plugins before
         // their onEnable methods run. Provider activation remains delayed one tick.
