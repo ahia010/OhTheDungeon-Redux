@@ -18,7 +18,7 @@ class BattleTowerBlockPlanTest {
         assertTrue(counts.get(BattleTowerBlockPlan.Action.WALL_AND_FILL_TO_GROUND) > 0);
         assertTrue(counts.get(BattleTowerBlockPlan.Action.CLEAR_IF_NOT_CHEST) > 0);
         assertEquals(new BattleTowerBlockPlan.Operation(
-                BattleTowerBlockPlan.Action.WALL, -7, 4, -2), ops.get(0));
+                BattleTowerBlockPlan.Action.WALL_AND_FILL_TO_GROUND, -7, 4, -2), ops.get(0));
         assertThrows(UnsupportedOperationException.class, () -> ops.add(
                 new BattleTowerBlockPlan.Operation(BattleTowerBlockPlan.Action.CLEAR, 0, 0, 0)));
     }
