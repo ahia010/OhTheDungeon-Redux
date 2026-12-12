@@ -16,6 +16,8 @@
  */
 package otd.config;
 
+import io.github.ahia010.otd.config.ConfigSnapshot;
+import io.github.ahia010.otd.config.LegacyWorldConfigMigrations;
 import java.io.BufferedReader;
 import java.io.File;
 import java.io.FileInputStream;
@@ -421,6 +423,29 @@ public class WorldConfig {
 	}
 
 	public static void update() {
+		if (wc == null) {
+			wc = new WorldConfig();
+		}
+
+		io.github.ahia010.otd.config.ConfigSnapshot source =
+				WorldConfigSnapshotMapper.toSnapshot(wc);
+		io.github.ahia010.otd.config.ConfigSnapshot migrated =
+				io.github.ahia010.otd.config.LegacyWorldConfigMigrations.migrateAndNormalize(
+						source,
+						io.github.ahia010.otd.config.LegacyWorldConfigMigrations.CURRENT_VERSION
+				);
+		WorldConfig replacement = WorldConfigSnapshotMapper.fromSnapshot(migrated);
+		if (!WorldConfigSnapshotMapper.hasSameSerializedValues(wc, replacement)) {
+			wc = replacement;
+			actualSave();
+		}
+	}
+
+	/**
+	 * Retained as the reference implementation for migration differential tests.
+	 * Production startup uses the pure-data migration path in update().
+	 */
+	static void updateLegacyBaselineForTest() {
 		boolean saves = false;
 		if (wc.version == 0) {
 			for (Map.Entry<String, SimpleWorldConfig> entry : wc.dict.entrySet()) {
