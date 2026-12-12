@@ -32,11 +32,11 @@ import java.util.UUID;
  * version migrator. New world files include their logical name in reserved
  * metadata so hashed filenames can be reversed without guessing.</p>
  *
- * <p>Existing world files are deliberately retained after a save. When both
- * a legacy filename and a metadata-bearing file describe the same logical
- * world, the metadata-bearing file wins. Existing destination files are
- * backed up before promotion; an ordinary write/verification failure rolls
- * back every file already promoted.</p>
+ * <p>Each save writes an immutable generation below {@code worlds/.otd-versions}
+ * and atomically switches {@code global.yml} last. The old global file is
+ * backed up, and old generations and legacy world files are retained. A crash
+ * before the global switch leaves the prior generation active; an ordinary
+ * write/verification failure rolls back promoted files.</p>
  */
 public final class PaperWorldConfigRepository implements ConfigRepository {
 
@@ -101,13 +101,14 @@ public final class PaperWorldConfigRepository implements ConfigRepository {
 
                 if (global.contains(WORLD_FILES_KEY)) {
                     Object rawWorldFiles = values.remove(WORLD_FILES_KEY);
-                    if (!(rawWorldFiles instanceof Map<?, ?> fileMap)) {
-                        throw new ConfigStorageException("global.yml world-file manifest must be a YAML object", null);
+                    if (!(rawWorldFiles instanceof List<?> fileEntries)) {
+                        throw new ConfigStorageException("global.yml world-file manifest must be a YAML list", null);
                     }
                     activeWorldFiles = new LinkedHashMap<>();
-                    for (Map.Entry<?, ?> entry : fileMap.entrySet()) {
-                        if (!(entry.getKey() instanceof String worldName) || worldName.isBlank()
-                                || !(entry.getValue() instanceof String relativePath) || relativePath.isBlank()) {
+                    for (Object rawEntry : fileEntries) {
+                        if (!(rawEntry instanceof Map<?, ?> entry)
+                                || !(entry.get("world") instanceof String worldName) || worldName.isBlank()
+                                || !(entry.get("file") instanceof String relativePath) || relativePath.isBlank()) {
                             throw new ConfigStorageException("global.yml world-file manifest contains an invalid entry", null);
                         }
                         if (activeWorldFiles.putIfAbsent(worldName, relativePath) != null) {
@@ -281,12 +282,17 @@ public final class PaperWorldConfigRepository implements ConfigRepository {
         }
 
         activeWorldNames.sort(String::compareTo);
-        Map<String, String> sortedWorldFiles = new LinkedHashMap<>();
+        List<Map<String, String>> worldFileEntries = new ArrayList<>();
         for (String worldName : activeWorldNames) {
-            sortedWorldFiles.put(worldName, activeWorldFiles.get(worldName));
+            worldFileEntries.add(Map.of(
+                    "world", worldName,
+                    "file", activeWorldFiles.get(worldName)
+            ));
         }
         global.set(WORLD_NAMES_KEY, activeWorldNames);
-        global.set(WORLD_FILES_KEY, sortedWorldFiles);
+        // World names are values, not YAML map keys; this preserves names that
+        // contain dots without ConfigurationSection path interpretation.
+        global.set(WORLD_FILES_KEY, worldFileEntries);
         // global.yml is inserted last and acts as the commit pointer to the
         // complete immutable generation of per-world files.
         documents.put(dataDirectory.resolve("global.yml"), global.saveToString());
