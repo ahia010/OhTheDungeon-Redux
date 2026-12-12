@@ -216,14 +216,9 @@ public final class PaperBattleTowerWorldSettings {
     }
 
     private static boolean hasCustomDungeons(Map<String, Object> config) {
-        // 自然生成开关读取的是每个世界 SimpleWorldConfig.custom_dungeons（UUID 集合）。
+        // 仅检查逐世界 SimpleWorldConfig.custom_dungeons UUID 集合，不读取快照根级结构定义表。
         Object perWorldEntries = config.get("custom_dungeons");
-        if (perWorldEntries instanceof Collection<?> collection && !collection.isEmpty()) {
-            return true;
-        }
-        // custom_dungeon 是 WorldConfig 根对象中的 UUID -> 结构定义映射，不代替世界级启用集合。
-        Object globalDefinitions = config.get("custom_dungeon");
-        return globalDefinitions instanceof Map<?, ?> definitions && !definitions.isEmpty();
+        return perWorldEntries instanceof Collection<?> collection && !collection.isEmpty();
     }
 
     private Map<String, Object> world(String worldName) {

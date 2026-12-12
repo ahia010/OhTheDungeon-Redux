@@ -98,9 +98,10 @@ class PaperBattleTowerWorldSettingsTest {
     @Test
     void ignoresGlobalCustomDefinitionsWhenWorldHasNoSelectedCustomDungeons() {
         PaperBattleTowerWorldSettings settings = new PaperBattleTowerWorldSettings(
-                new ConfigSnapshot("otd:world-config", 14, Map.of("dict", Map.of(
-                        "world", Map.of("custom_dungeon", Map.of("global-id", Map.of("file", "test.schem")))
-                )))
+                new ConfigSnapshot("otd:world-config", 14, Map.of(
+                        "dict", Map.of("world", Map.of()),
+                        "custom_dungeon", Map.of("global-id", Map.of("file", "test.schem"))
+                ))
         );
 
         assertFalse(settings.naturalSpawnSettings("world", true).stream()
