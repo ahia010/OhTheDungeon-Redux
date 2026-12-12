@@ -185,6 +185,26 @@ val verifyProjectGraph = tasks.register("verifyProjectGraph") {
             if (!sourceRoot.isDirectory || sourceRoot.walkTopDown().none { it.isFile && it.extension == "java" }) {
                 throw GradleException("Project $projectPath must contain a Java source root and at least one Java source file.")
             }
+            if (!module.file("README.md").isFile) {
+                throw GradleException("Project $projectPath must document its ownership and dependency boundary in README.md.")
+            }
+
+            if (projectPath in requiredPluginProjects + setOf(":otd-plugin")) {
+                val metadataFile = module.file("src/main/resources/META-INF/otd/modules/${module.name}.properties")
+                if (!metadataFile.isFile) {
+                    throw GradleException("Project $projectPath is missing its module metadata resource.")
+                }
+                val metadata = java.util.Properties().apply {
+                    metadataFile.inputStream().use { load(it) }
+                }
+                if (metadata.getProperty("module") != module.name ||
+                    metadata.getProperty("java-version") != "25" ||
+                    metadata.getProperty("metadata-version") != "1" ||
+                    metadata.getProperty("role").isNullOrBlank()
+                ) {
+                    throw GradleException("Project $projectPath has invalid module metadata.")
+                }
+            }
 
             val actualDependencies = module.projectDependencyPaths("compileClasspath")
             val expectedDependencies = expectedProjectDependencies.getValue(projectPath)

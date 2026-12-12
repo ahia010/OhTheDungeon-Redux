@@ -18,6 +18,29 @@ not claim that legacy features have already been migrated into these modules.
 | `otd-plugin` | Composition root, plugin lifecycle and distributable JAR | All required modules above |
 | `otd-integrations` | Gradle aggregation only; no runtime classes | None |
 
+## Source package boundaries
+
+The directories below are deliberately established before feature migration.
+A package may currently contain only `package-info.java`; that is a documented
+extension point, not a claim that the corresponding feature is implemented.
+
+| Module | Package areas |
+| --- | --- |
+| `otd-api` | `generation`, `integration`, `task`, `config`, `dungeon`, `loot`, `platform`, `ui` |
+| `otd-core` | runtime root, `execution`, `generation`, `integration`, `lifecycle`, `registry` |
+| `otd-config` | `schema`, `migration`, `repository` plus current snapshot and migration services |
+| `otd-dungeon` | `model`, `instance`, `party`, `progression` |
+| `otd-generator` | `random`, `spawn`, `planning`, `layout`, `placement`, `structure` |
+| `otd-loot` | `table`, `entry`, `condition`, `context`, `reward` |
+| `otd-ui` | `menu`, `screen`, `component`, `session`, `flow` |
+| `otd-platform-paper` | `config`, `integration`, `task`, `world`, `block`, `entity`, `inventory`, `scheduler` |
+| `otd-plugin` | bootstrap root, `command`, `lifecycle`, `wiring` |
+
+Every required module publishes
+`META-INF/otd/modules/<module>.properties` with its module name, role and
+Java baseline. The build verifies the descriptor, module documentation,
+source root, metadata and dependency graph before the plugin assembly check.
+
 ## Optional integration projects
 
 Each child is an independently buildable Java library and depends on
