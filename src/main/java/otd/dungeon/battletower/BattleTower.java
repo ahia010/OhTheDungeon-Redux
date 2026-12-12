@@ -53,6 +53,7 @@ import io.github.ahia010.otd.generator.battletower.BattleTowerLayout;
 import io.github.ahia010.otd.generator.battletower.BattleTowerFloorPolicy;
 import io.github.ahia010.otd.generator.battletower.BattleTowerChestSelector;
 import io.github.ahia010.otd.generator.battletower.BattleTowerLootSelector;
+import io.github.ahia010.otd.generator.battletower.BattleTowerGenerationPlan;
 import io.github.ahia010.otd.generator.battletower.BattleTowerChestSelector.ChestPlan;
 import io.github.ahia010.otd.generator.battletower.BattleTowerLayout.Offset;
 
@@ -74,18 +75,14 @@ public class BattleTower {
 
 		BattleTowerHeightPlan heightPlan = BattleTowerHeightPlan.create(jy, bottom, underground);
 
-		int floor = 1;
-		boolean topFloor = false;
-		int builderHeight = heightPlan.startingHeight();
-
 		List<Location> loc = new ArrayList<>();
 		List<Material> mat = new ArrayList<>();
 
-		for (; heightPlan.hasNextFloor(builderHeight); builderHeight += heightPlan.floorStep()) // builderHeight jumps floors
-		{
-			if (heightPlan.isTopFloorAt(builderHeight)) {
-				topFloor = true;
-			}
+		for (BattleTowerGenerationPlan.Floor floorPlan : BattleTowerGenerationPlan.create(
+				heightPlan, underground, towerChosen.ordinal())) {
+			int builderHeight = floorPlan.builderHeight();
+			int floor = floorPlan.floorAtStart();
+			boolean topFloor = floorPlan.topFloor();
 
 			for (int floorIterator = 0; floorIterator < 7; floorIterator++) // build each floor height block till next
 																			// floor
@@ -260,13 +257,13 @@ public class BattleTower {
 				}
 			}
 
-			if (BattleTowerFloorPolicy.needsSecondFloorReinforcements(floor)) {
+			if (floorPlan.secondFloorReinforcements()) {
 				for (Offset offset : BattleTowerLayout.secondFloorReinforcements()) {
 					world.getBlockAt(ix + offset.x(), builderHeight + offset.y(), kz + offset.z())
 							.setType(towerWallBlockMaterial, false);
 				}
 			}
-			if (BattleTowerFloorPolicy.isRewardFloor(underground, floor, topFloor)) {
+			if (floorPlan.rewardSpawnerFloor()) {
 //				if (towerChosen != TowerTypes.Null) {
 //					world.spawnEntity(new Location(world, ix + 0.5D, builderHeight + 6, kz + 0.5D),
 //							EntityType.WITHER_SKELETON);
@@ -308,11 +305,8 @@ try {
 						.setBlockData(towerFloorBlockData, false);
 			}
 
-			if (BattleTowerFloorPolicy.shouldAdvanceToSecondFloor(builderHeight, floor)) {
-				floor = 2;
-			}
 			if (towerChosen != TowerTypes.Null) {
-				boolean best_chest = BattleTowerFloorPolicy.isRewardFloor(underground, floor, topFloor);
+				boolean best_chest = floorPlan.rewardChestFloor();
 				boolean box = true;
 				if (best_chest && WorldConfig.wc.dict.containsKey(world.getName())) {
 					SimpleWorldConfig swc = WorldConfig.wc.dict.get(world.getName());
@@ -346,7 +340,7 @@ try {
 			}
 
 			if (towerChosen != TowerTypes.Null) {
-				int limit = BattleTowerFloorPolicy.holeAttemptLimit(floor, towerChosen.ordinal());
+				int limit = floorPlan.holeAttemptLimit();
 				for (int l3 = 0; l3 < limit && !topFloor; l3++) {
 					BattleTowerHoleCandidate candidate = BattleTowerHoleSelector.nextCandidate(random);
 					if (candidate == null) {
@@ -362,8 +356,7 @@ try {
 				}
 			}
 
-			floor++;
-		}
+			}
 
 		int len = loc.size();
 		for (int i = 0; i < len; i++) {

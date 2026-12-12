@@ -449,3 +449,12 @@ See [Legacy source inventory](audit/LEGACY_INVENTORY.md),
 - `TreasureList` is now a thin Bukkit compatibility adapter that resolves catalog identifiers to `Material` and `ItemStack`; generator policy no longer needs Bukkit item classes.
 - Added catalog characterization tests for pool order, representative loot entries, complete entry count and immutable lists.
 - This does not change chest selection, random rolls, custom per-world loot, or inventory behavior.
+
+
+### Battle Tower floor generation planning
+
+- Added immutable `BattleTowerGenerationPlan`, which computes the ordered floor sequence from the existing height plan.
+- Each floor entry captures the legacy floor number at build start, top-floor state, reinforcement decision, reward-spawner decision, post-transition chest floor/reward decision, and hole-attempt limit.
+- The Bukkit builder now consumes this plan rather than mutating floor/top-floor state during world placement.
+- Kept the historical transition point: floor advancement occurs after the current floor's spawner/pedestal work and before chest selection and hole attempts. The next iteration observes the incremented floor value.
+- Added surface and underground transition tests. Block placement remains in the Bukkit adapter.
