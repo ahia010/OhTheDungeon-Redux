@@ -12,8 +12,11 @@ import java.util.concurrent.ConcurrentHashMap;
 import java.util.concurrent.atomic.AtomicBoolean;
 
 /**
- * Paper/Purpur scheduler adapter. World access must only happen in actions
- * submitted to the main-thread method.
+ * Paper/Purpur 调度器适配器，将公共任务接口映射到 BukkitScheduler。
+ *
+ * <p>世界、区块、方块和实体访问必须通过主线程入口提交；异步入口只用于不依赖
+ * Bukkit 世界状态的计算或 I/O。调度器关闭后拒绝新任务并取消仍由其管理的任务，
+ * 防止插件卸载后回调继续执行。</p>
  */
 public final class PaperTaskDispatcher implements TaskDispatcher {
 
@@ -21,6 +24,7 @@ public final class PaperTaskDispatcher implements TaskDispatcher {
     private final AtomicBoolean closed = new AtomicBoolean();
     private final Set<PaperTaskHandle> activeTasks = ConcurrentHashMap.newKeySet();
 
+    /** 创建绑定到指定插件生命周期的调度器。 */
     public PaperTaskDispatcher(Plugin plugin) {
         this.plugin = Objects.requireNonNull(plugin, "plugin");
     }
@@ -51,6 +55,12 @@ public final class PaperTaskDispatcher implements TaskDispatcher {
         activeTasks.clear();
     }
 
+    /**
+     * 统一提交逻辑：包装任务以跟踪完成状态，并处理提交与 close 并发竞争。
+     *
+     * @param action 要执行的业务任务
+     * @param asynchronous true 表示异步执行，false 表示服务器主线程执行
+     */
     private TaskHandle submit(Runnable action, boolean asynchronous) {
         Objects.requireNonNull(action, "action");
         if (closed.get()) {
@@ -75,8 +85,7 @@ public final class PaperTaskDispatcher implements TaskDispatcher {
         handle.attach(task);
         activeTasks.add(handle);
 
-        // Close may race with submission. Recheck after registration so a task
-        // cannot escape lifecycle cleanup.
+        // 提交与关闭可能并发发生；注册后再次检查，确保任务不会逃过生命周期清理。
         if (closed.get()) {
             handle.cancel();
         } else if (handle.isDone()) {
@@ -85,6 +94,7 @@ public final class PaperTaskDispatcher implements TaskDispatcher {
         return handle;
     }
 
+    /** 将 BukkitTask 状态封装为平台无关的 TaskHandle。 */
     private final class PaperTaskHandle implements TaskHandle {
 
         private final AtomicBoolean done = new AtomicBoolean();
