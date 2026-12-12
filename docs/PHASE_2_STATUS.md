@@ -485,3 +485,13 @@ See [Legacy source inventory](audit/LEGACY_INVENTORY.md),
 - Extracted chest/shulker inventory population into `BattleTowerChestLootAdapter`. Built-in loot remains before custom world loot, each rule list is rolled and inserted in legacy order, and `ChestEvent` is still fired by the orchestration method after population.
 - These are Paper/Bukkit adapters: world reads, tile-state access, inventory writes, scheduler use and plugin events remain platform-bound. The generator selectors remain the pure decision layer.
 - No live Paper/Purpur acceptance test has been run.
+
+
+### Battle Tower world-execution adapter consolidation — 2026-12-13
+
+- Moved ordered shell-plan interpretation, stair block-data creation, conditional chest-preserving clears and first-floor ground filling into `BattleTowerShellAdapter`.
+- Moved reinforcement, chest-pedestal and light block writes into `BattleTowerFloorDecorationAdapter`; TORCH continues to use the existing special BlockData.
+- Replaced the parallel deferred chest-location/material lists with typed `BattleTowerChestPlacementAdapter.Placement` records. Deferred block placement, loot population and `ChestEvent` dispatch now live together in the chest-placement adapter.
+- Kept the floor orchestration sequence unchanged: shell, reinforcements, spawners, pedestals, chest random selection, lights, hole attempts; all selected chests are still placed after the floor loop in insertion order.
+- Chest selection still uses the same random source at the same point, and each deferred chest still receives the same material, location, physics flag, loot handling and event.
+- Paper/Bukkit execution adapters remain covered by compilation rather than a claim of live-server validation. No live Paper/Purpur acceptance test has been run.
