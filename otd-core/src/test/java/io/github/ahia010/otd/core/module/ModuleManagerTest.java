@@ -24,9 +24,9 @@ class ModuleManagerTest {
         ModuleManager manager = new ModuleManager();
         List<String> events = new ArrayList<>();
 
-        manager.register(module("otd:ui", Set.of("otd:dungeon"), events, null));
-        manager.register(module("otd:dungeon", Set.of("otd:api"), events, null));
-        manager.register(module("otd:api", Set.of(), events, null));
+        manager.register(module("otd:ui", Set.of("otd:dungeon"), events));
+        manager.register(module("otd:dungeon", Set.of("otd:api"), events));
+        manager.register(module("otd:api", Set.of(), events));
 
         assertEquals(
                 List.of("otd:api", "otd:dungeon", "otd:ui"),
@@ -41,7 +41,7 @@ class ModuleManagerTest {
     void missingDependencyIsDetectedBeforeAnyModuleStarts() {
         ModuleManager manager = new ModuleManager();
         List<String> events = new ArrayList<>();
-        manager.register(module("otd:ui", Set.of("otd:missing"), events, null));
+        manager.register(module("otd:ui", Set.of("otd:missing"), events));
 
         IllegalStateException failure = assertThrows(
                 IllegalStateException.class,
@@ -57,8 +57,8 @@ class ModuleManagerTest {
     void dependencyCycleIsDetectedBeforeAnyModuleStarts() {
         ModuleManager manager = new ModuleManager();
         List<String> events = new ArrayList<>();
-        manager.register(module("otd:alpha", Set.of("otd:beta"), events, null));
-        manager.register(module("otd:beta", Set.of("otd:alpha"), events, null));
+        manager.register(module("otd:alpha", Set.of("otd:beta"), events));
+        manager.register(module("otd:beta", Set.of("otd:alpha"), events));
 
         IllegalStateException failure = assertThrows(
                 IllegalStateException.class,
