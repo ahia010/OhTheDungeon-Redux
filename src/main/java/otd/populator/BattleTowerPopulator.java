@@ -36,7 +36,12 @@ import otd.dungeon.battletower.BattleTowerWorldConfigAdapter;
 import otd.util.AsyncLog;
 import otd.world.DungeonType;
 
-/** Populates the legacy Battle Tower generator from sampled chunk terrain. */
+/**
+ * 旧版 BattleTower 区块生成入口，负责从已生成地形采样并触发地牢构建。
+ * <p>执行顺序为：计算区块中心采样点、读取最高地表高度、执行主题/生物群系/地下高度判定，
+ * 然后调用旧版世界构建器。构建完成后延迟一个 tick 派发生成事件并记录坐标。
+ * 此入口仍依赖旧版 WorldConfig 和事件系统，是迁移期间的兼容执行路径。</p>
+ */
 public class BattleTowerPopulator extends IPopulator {
     @Override
     public Set<String> getBiomeExclusions(World world) {
@@ -44,6 +49,13 @@ public class BattleTowerPopulator extends IPopulator {
         return config.battletower.biomeExclusions;
     }
 
+    /**
+     * 尝试在目标区块生成 BattleTower。
+     * @param world 当前世界
+     * @param random 旧版 Populator 提供的随机数流；调用顺序影响生成结果
+     * @param chunk 当前触发生成的区块
+     * @return 完成生成流程后返回 true
+     */
     @Override
     public boolean generateDungeon(World world, Random random, Chunk chunk) {
         BattleTowerSpawnLocation sample = BattleTowerSpawnLocation.fromChunk(chunk.getX(), chunk.getZ());

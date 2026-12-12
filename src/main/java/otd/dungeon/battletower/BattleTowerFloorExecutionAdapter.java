@@ -10,12 +10,26 @@ import org.bukkit.World;
 import io.github.ahia010.otd.generator.battletower.BattleTowerChestSelector;
 import io.github.ahia010.otd.generator.battletower.BattleTowerFloorPlan;
 
-/** Executes one planned Battle Tower floor in the legacy world-operation order. */
+/**
+ * 将单层纯几何计划应用到旧版 Bukkit 世界，保留历史世界操作顺序。
+ * <p>依次执行外壳、加固结构、刷怪笼、宝箱基座、灯光和洞口操作。宝箱实际放置统一推迟到
+ * 所有楼层执行完毕后，避免改变原生成顺序和事件时机。</p>
+ */
 final class BattleTowerFloorExecutionAdapter {
 
     private BattleTowerFloorExecutionAdapter() {
     }
 
+    /**
+     * 执行一个楼层的全部世界操作；调用方须在服务器主线程调用。
+     * @param world 目标世界
+     * @param random 整座塔共享的随机数流
+     * @param originX 塔中心 X 坐标
+     * @param originZ 塔中心 Z 坐标
+     * @param theme 已解析的主题材质和开关配置
+     * @param floorPlan 当前楼层的不可变几何计划
+     * @param chestPlacements 跨楼层累积、最后统一放置的宝箱列表
+     */
     static void execute(World world, Random random, int originX, int originZ,
                         BattleTowerThemeAdapter.ResolvedTheme theme, BattleTowerFloorPlan floorPlan,
                         List<BattleTowerChestPlacementAdapter.Placement> chestPlacements) {

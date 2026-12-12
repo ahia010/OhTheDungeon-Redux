@@ -25,8 +25,24 @@ import org.bukkit.World;
 import io.github.ahia010.otd.generator.battletower.BattleTowerDungeonPlan;
 import io.github.ahia010.otd.generator.battletower.BattleTowerType;
 
+/**
+ * BattleTower 旧版 Bukkit 世界构建入口。
+ * <p>先解析旧版主题编号并读取世界下界，再构建纯 Java 几何计划；随后严格按楼层顺序执行
+ * 方块、装饰、刷怪笼和洞口操作，最后统一放置延迟宝箱。此类仍调用旧配置和 Bukkit 适配器，
+ * 尚不是新 Paper 平台运行时入口。</p>
+ */
 public class BattleTower {
 
+    /**
+     * 按指定中心坐标和主题生成整座塔。
+     * @param world 目标 Bukkit 世界；所有世界读取和修改均须在服务器主线程进行
+     * @param random 共享随机数流；不得在执行适配器之间重新创建或重排随机调用
+     * @param ix 塔中心 X 坐标
+     * @param jy 采样得到的中心 Y 坐标
+     * @param kz 塔中心 Z 坐标
+     * @param towerchoice 旧版主题枚举序号
+     * @param underground 是否按地下塔布局生成
+     */
     public static void generate(World world, Random random, int ix, int jy, int kz, int towerchoice,
                                 boolean underground) {
         BattleTowerThemeAdapter.ResolvedTheme theme = BattleTowerThemeAdapter.resolve(towerchoice);
