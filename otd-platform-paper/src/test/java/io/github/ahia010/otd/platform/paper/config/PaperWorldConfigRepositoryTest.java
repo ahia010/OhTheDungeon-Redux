@@ -12,7 +12,6 @@ import java.util.LinkedHashMap;
 import java.util.Map;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
-import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
@@ -189,7 +188,7 @@ class PaperWorldConfigRepositoryTest {
     @Test
     void defaultsToCurrentLegacySchemaWhenOnlyWorldFilesExist() throws Exception {
         Path worlds = Files.createDirectories(dataDirectory.resolve("worlds"));
-        Files.writeString(worlds.resolve("survival.yml"), "distance: 62\\n", StandardCharsets.UTF_8);
+        Files.writeString(worlds.resolve("survival.yml"), "distance: 62\n", StandardCharsets.UTF_8);
 
         PaperWorldConfigRepository repository = new PaperWorldConfigRepository(dataDirectory);
         ConfigSnapshot loaded = repository.load(PaperWorldConfigRepository.CONFIG_ID).orElseThrow();
@@ -202,8 +201,8 @@ class PaperWorldConfigRepositoryTest {
     void removedWorldsStayAbsentEvenWhenLegacyFilesAreRetained() throws Exception {
         Path worlds = Files.createDirectories(dataDirectory.resolve("worlds"));
         Path legacyFile = worlds.resolve("abandoned.yml");
-        Files.writeString(dataDirectory.resolve("global.yml"), "version: 14\\n", StandardCharsets.UTF_8);
-        Files.writeString(legacyFile, "distance: 62\\n", StandardCharsets.UTF_8);
+        Files.writeString(dataDirectory.resolve("global.yml"), "version: 14\n", StandardCharsets.UTF_8);
+        Files.writeString(legacyFile, "distance: 62\n", StandardCharsets.UTF_8);
 
         PaperWorldConfigRepository repository = new PaperWorldConfigRepository(dataDirectory);
         ConfigSnapshot original = repository.load(PaperWorldConfigRepository.CONFIG_ID).orElseThrow();
@@ -221,7 +220,7 @@ class PaperWorldConfigRepositoryTest {
     void activeWorldManifestFailsClosedWhenAListedWorldIsMissing() throws Exception {
         Files.writeString(
                 dataDirectory.resolve("global.yml"),
-                "version: 14\\n_otd_world_names:\\n  - missing-world\\n",
+                "version: 14\n_otd_world_names:\n  - missing-world\n",
                 StandardCharsets.UTF_8
         );
 
