@@ -57,14 +57,37 @@ Do not archive or delete a legacy source until the migrated destination has
 been written and validated. YAML global metadata carries the schema version;
 individual world files contain per-world settings.
 
-## Next migration slice
+## Legacy migration transcription
 
-The next implementation step is a YAML-backed ConfigRepository adapter with a
-read/validate/write/atomic-promote workflow. It must preserve the existing
-flat dotted-key YAML representation, sanitize world filenames without
-collisions, and keep legacy backups until validation succeeds. The old
-WorldConfig.update() remains authoritative until fixture parity is proven
-for versions 0 through 14 and for empty-world configurations. Before any
+The `otd-config` module now contains `LegacyWorldConfigMigrations`, a pure
+Java transcription of the old `WorldConfig.update()` sequence from version
+0 through 14. Its input is one composite `otd:world-config` snapshot:
+global fields at the root and all per-world values under `dict`. The helper
+applies legacy Java field defaults before migration, then reproduces the
+post-update plot-world creation and dungeon-count clamp.
+
+Parameterized tests cover each source version 0–14, reset-versus-preserve
+semantics for important nested fields, version 11 with an empty world map,
+current-schema normalization, and refusal to downgrade future versions.
+These are source-derived characterization tests, not yet a differential run
+against the legacy Bukkit updater.
+
+## Remaining adapter gap
+
+`PaperYamlConfigRepository` currently exposes a global file and individual
+world files as separate snapshots. That does not yet satisfy the composite
+`otd:world-config` contract required by the historical migration sequence.
+The world files also need a stable logical-name marker for hashed filenames,
+and legacy world files must inherit their schema version from `global.yml`.
+Do not wire the migration into startup until the adapter can assemble and
+persist the composite document safely.
+
+The next slice is to implement and test that composite YAML repository:
+read global metadata and every world file, restore logical world names,
+preserve the global schema version, stage and validate the complete output,
+then promote it without archiving legacy inputs until the destination is
+verified. After that, add golden YAML fixtures and a differential harness
+against `WorldConfig.update()` before switching the compatibility loader. Before any
 startup cutover, add representative fixtures for each historical version and
 compare the fully migrated legacy model against the new snapshot migration
 output. Keep the original JSON/SQLite/YAML source files until the destination
