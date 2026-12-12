@@ -356,3 +356,11 @@ See [Legacy source inventory](audit/LEGACY_INVENTORY.md),
   commit: push run `48999899727` and PR run `48999903438`.
 - No live Paper/Purpur generation test has been run for this migration.
 
+
+
+### Natural dungeon sample location and biome policy
+
+- Added platform-neutral `NaturalDungeonSpawnLocation` to own the historical chunk sample coordinate calculation (`chunk * 16 + 7`) and `NaturalDungeonBiomePolicy` to own exact biome exclusion matching.
+- The legacy `DungeonPopulator` remains responsible for querying Bukkit's biome at the calculated location, but delegates coordinate planning and exclusion evaluation to `otd-generator`.
+- Preserved exact identifier matching, negative chunk coordinate behavior and legacy 32-bit integer arithmetic.
+- Added tests for positive/negative chunk coordinates, integer overflow compatibility, exact/case-sensitive biome matching and empty exclusion sets.
