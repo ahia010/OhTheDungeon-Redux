@@ -8,7 +8,7 @@ not claim that legacy features have already been migrated into these modules.
 | Module | Owns | Allowed project dependencies |
 | --- | --- | --- |
 | `otd-api` | Public, platform-neutral contracts and immutable data types | None |
-| `otd-core` | Runtime lifecycle, registries and execution primitives | `otd-api` |
+| `otd-core` | Runtime lifecycle, module-scoped service registry and bounded execution | `otd-api` |
 | `otd-config` | Configuration schemas, repositories and migrations | `otd-api` |
 | `otd-dungeon` | Dungeon domain model, instance and progression concepts | `otd-api` |
 | `otd-generator` | Pure generation planning and deterministic algorithms | `otd-api` |

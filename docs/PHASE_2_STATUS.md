@@ -167,12 +167,22 @@ See [Legacy source inventory](audit/LEGACY_INVENTORY.md),
   missing dependencies and cycles; initializes in dependency order; publishes
   unique module-owned services; shuts down in reverse order; and rolls back
   partially initialized modules after failure.
-- `DungeonRuntime` now owns the module manager. Domain modules have not yet
-  been migrated or registered as runtime modules; this change establishes
-  their future lifecycle boundary without claiming feature parity.
-- Added seven focused module-manager tests for ordering, missing dependencies,
-  cycle detection, failed-start rollback, service cleanup, duplicate service
-  publication and continued shutdown after a module shutdown failure.
-- CI passed on `982e74ccc1a2facab13d3aff7f53278d42fc03df`:
-  Gradle architecture build `48915753825` and legacy Maven build
-  `48915753918`. No live Paper/Purpur server acceptance test has been run.
+- `DungeonRuntime` owns only the generic module manager; it no longer holds
+  a generator-specific registry. `DungeonGeneratorRegistry` now belongs to
+  `otd-generator`, where `GeneratorModule` creates, publishes and clears it.
+- `IntegrationManager` now implements `OtdModule` and publishes the
+  `IntegrationRegistrar` service from its initialization callback. The plugin
+  composition root registers both `GeneratorModule` and `IntegrationManager`
+  before starting the module manager, then exposes the registrar through
+  Bukkit's ServicesManager for independent adapter plugins.
+- The old Maven build-helper transition now adds `otd-api/src/main/java`
+  alongside the modular generator and config source roots, so the legacy
+  artifact can continue compiling those transitional sources without adding
+  a backwards dependency from generator to core.
+- Added focused tests for module ordering, missing dependencies, cycles,
+  failed-start rollback, service cleanup, duplicate service publication,
+  shutdown-failure isolation, generator registry lifecycle and integration
+  service publication.
+- CI passed on `7cf59f09542339212c523c77583592f38b1d165a`:
+  Gradle architecture build `48917227118` and legacy Maven build
+  `48917227202`. No live Paper/Purpur server acceptance test has been run.
