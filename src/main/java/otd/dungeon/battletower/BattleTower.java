@@ -52,6 +52,7 @@ import io.github.ahia010.otd.generator.battletower.BattleTowerHeightPlan;
 import io.github.ahia010.otd.generator.battletower.BattleTowerLayout;
 import io.github.ahia010.otd.generator.battletower.BattleTowerFloorPolicy;
 import io.github.ahia010.otd.generator.battletower.BattleTowerChestSelector;
+import io.github.ahia010.otd.generator.battletower.BattleTowerLootSelector;
 import io.github.ahia010.otd.generator.battletower.BattleTowerChestSelector.ChestPlan;
 import io.github.ahia010.otd.generator.battletower.BattleTowerLayout.Offset;
 
@@ -388,24 +389,26 @@ try {
 						builtin = false;
 				}
 				if (builtin) {
-					for (ItemStackNode isn : TreasureList.TOP) {
-						if (random.nextDouble() < isn.chance) {
-							int amount = isn.min + random.nextInt(isn.max - isn.min + 1);
-							ItemStack is = isn.is.clone();
-							is.setAmount(amount);
-							inv.addItem(is);
-						}
+					List<BattleTowerLootSelector.LootRule> rules = new ArrayList<>();
+					for (ItemStackNode node : TreasureList.TOP) {
+						rules.add(new BattleTowerLootSelector.LootRule(node.chance, node.min, node.max));
+					}
+					for (BattleTowerLootSelector.LootRoll roll : BattleTowerLootSelector.select(rules, random)) {
+						ItemStack item = TreasureList.TOP[roll.ruleIndex()].is.clone();
+						item.setAmount(roll.amount());
+						inv.addItem(item);
 					}
 				}
 				if (WorldConfig.wc.dict.containsKey(world_name)) {
 					SimpleWorldConfig swc = WorldConfig.wc.dict.get(world_name);
-					for (LootNode ln : swc.battletower.loots) {
-						if (random.nextDouble() < ln.chance) {
-							ItemStack is = ln.getItem();
-							int amount = ln.min + random.nextInt(ln.max - ln.min + 1);
-							is.setAmount(amount);
-							inv.addItem(is);
-						}
+					List<BattleTowerLootSelector.LootRule> rules = new ArrayList<>();
+					for (LootNode node : swc.battletower.loots) {
+						rules.add(new BattleTowerLootSelector.LootRule(node.chance, node.min, node.max));
+					}
+					for (BattleTowerLootSelector.LootRoll roll : BattleTowerLootSelector.select(rules, random)) {
+						ItemStack item = swc.battletower.loots.get(roll.ruleIndex()).getItem();
+						item.setAmount(roll.amount());
+						inv.addItem(item);
 					}
 				}
 

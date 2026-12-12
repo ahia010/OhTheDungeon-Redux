@@ -432,3 +432,11 @@ See [Legacy source inventory](audit/LEGACY_INVENTORY.md),
 - Added seeded random-stream tests for both paths and empty-pool validation.
 - Corrected the stairwell-layout characterization expectation to match the
   existing formula for all seven layers: `[-2, -1, 0, 1, 2, 3, -3]`.
+
+
+### Battle Tower loot roll planning
+
+- Added platform-neutral `BattleTowerLootSelector` with immutable chance/range rules and indexed amount rolls.
+- The legacy adapter now delegates chance checks and quantity randomization for built-in and per-world custom loot. Bukkit `ItemStack` cloning, custom item resolution, inventory insertion and chest events remain in the adapter.
+- Preserved list iteration order and the exact random stream: one `nextDouble()` per configured entry, followed by `nextInt(max - min + 1)` only when its chance succeeds. Built-in loot remains conditional on `builtinLoot`; custom loot remains conditional on a world config.
+- Added seeded tests for successful/failed chance paths and random-stream equivalence. No live Paper/Purpur chest acceptance test has been run.
