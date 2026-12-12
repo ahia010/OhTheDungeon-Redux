@@ -325,3 +325,27 @@ See [Legacy source inventory](audit/LEGACY_INVENTORY.md),
 - Validation passed on `24664138a81e78e90b4a51be78da481de3246370`:
   Gradle architecture build `48998052686` and Maven build
   `48998052680`. No live Paper/Purpur acceptance test has been run.
+
+
+## Custom schematic candidate selection extraction — 2026-12-13
+
+- Added immutable platform-neutral `CustomDungeonCandidate` data and
+  `CustomDungeonSelector` under `otd-generator/custom`.
+- The selector owns exact biome-exclusion filtering and cumulative weighted
+  selection. It accepts candidate IDs, integer weights, and biome identifiers;
+  it has no Bukkit, WorldEdit, file, or legacy config dependency.
+- `SchematicLoader` remains the compatibility adapter: it resolves the
+  configured UUID set and `CustomDungeon` objects, preserves the source set's
+  iteration order, retains the historical missing-ID log behavior for the
+  biome-aware overload, and maps the selected UUID back to the original
+  configuration object. Clipboard loading, schematic transforms, block writes,
+  asynchronous scheduling, loot/spawner handling and generation events are
+  unchanged.
+- The no-biome overload continues to bypass exclusion filtering. The biome-aware
+  overload continues to use exact `Set.contains(biome)` matching. Non-positive
+  weights remain in the candidate data but are ignored by weighted selection.
+- Characterization tests compare 10,000 fixed-seed draws against the legacy
+  `RandomCollection`, cover exact biome filtering, empty/all-excluded pools,
+  non-positive weights, random-stream preservation and immutable exclusion data.
+- This is a selection-layer migration only; it does not claim that custom
+  schematic I/O or WorldEdit integration has moved out of the legacy adapter.

@@ -23,6 +23,7 @@ import java.io.FileWriter;
 import java.io.IOException;
 import java.io.PrintWriter;
 import java.io.StringWriter;
+import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
@@ -60,7 +61,8 @@ import otd.lib.async.AsyncWorldEditor;
 import otd.lib.async.later.customstruct.Chest_Later;
 import otd.lib.async.later.customstruct.Spawner_Later;
 import otd.lib.async.later.roguelike.Later;
-import otd.util.RandomCollection;
+import io.github.ahia010.otd.generator.custom.CustomDungeonCandidate;
+import io.github.ahia010.otd.generator.custom.CustomDungeonSelector;
 import otd.world.DungeonType;
 
 /**
@@ -82,43 +84,43 @@ public class SchematicLoader {
 	}
 
 	public static CustomDungeon getRandomDungeon(World world) {
-		if (!WorldConfig.wc.dict.containsKey(world.getName()))
-			return null;
-		SimpleWorldConfig swc = WorldConfig.wc.dict.get(world.getName());
-
-		RandomCollection<CustomDungeon> dungeons = new RandomCollection<>();
-		for (UUID id : swc.custom_dungeons) {
-			if (WorldConfig.wc.custom_dungeon.containsKey(id)) {
-				CustomDungeon d = WorldConfig.wc.custom_dungeon.get(id);
-				dungeons.add(d.weight, d);
-			}
-		}
-
-		if (dungeons.isEmpty())
-			return null;
-		return dungeons.next();
+		return getRandomDungeon(world, null, false);
 	}
 
 	public static CustomDungeon getRandomDungeon(World world, String biome) {
-		if (!WorldConfig.wc.dict.containsKey(world.getName()))
-			return null;
-		SimpleWorldConfig swc = WorldConfig.wc.dict.get(world.getName());
+		return getRandomDungeon(world, biome, true);
+	}
 
-		RandomCollection<CustomDungeon> dungeons = new RandomCollection<>();
-		for (UUID id : swc.custom_dungeons) {
-			if (WorldConfig.wc.custom_dungeon.containsKey(id)) {
-				CustomDungeon d = WorldConfig.wc.custom_dungeon.get(id);
-				if (d.biomeExclusions.contains(biome))
-					continue;
-				dungeons.add(d.weight, d);
-			} else {
-				Bukkit.getLogger().info(id.toString());
-			}
+	/**
+	 * Resolves configured custom-dungeon entries at the legacy boundary, then
+	 * delegates biome eligibility and weighted choice to the platform-neutral
+	 * generator module. The candidate list keeps the configured set's iteration
+	 * order so equal-seed selection remains compatible with RandomCollection.
+	 */
+	private static CustomDungeon getRandomDungeon(World world, String biome, boolean logMissingIds) {
+		if (!WorldConfig.wc.dict.containsKey(world.getName())) {
+			return null;
 		}
 
-		if (dungeons.isEmpty())
-			return null;
-		return dungeons.next();
+		SimpleWorldConfig swc = WorldConfig.wc.dict.get(world.getName());
+		List<CustomDungeonCandidate> candidates = new ArrayList<>();
+		Map<UUID, CustomDungeon> available = new HashMap<>();
+		for (UUID id : swc.custom_dungeons) {
+			CustomDungeon dungeon = WorldConfig.wc.custom_dungeon.get(id);
+			if (dungeon == null) {
+				if (logMissingIds) {
+					Bukkit.getLogger().info(id.toString());
+				}
+				continue;
+			}
+
+			candidates.add(new CustomDungeonCandidate(id, dungeon.weight, dungeon.biomeExclusions));
+			available.put(id, dungeon);
+		}
+
+		return CustomDungeonSelector.select(candidates, biome, new Random())
+				.map(available::get)
+				.orElse(null);
 	}
 
 	public static void createInWorldAsync(CustomDungeon dungeon, World world, int x, int z, Random random) {

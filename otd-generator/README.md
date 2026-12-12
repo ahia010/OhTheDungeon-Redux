@@ -27,3 +27,10 @@ Platform-neutral algorithms for selecting, planning and describing dungeon gener
 - Paper world reads and writes are performed by `otd-platform-paper` after planning.
 
 Package root: `io.github.ahia010.otd.generator`.
+
+### Custom schematic selection
+
+`custom.CustomDungeonCandidate` and `custom.CustomDungeonSelector` contain
+platform-neutral custom schematic eligibility and weighted-choice logic. They
+receive already-resolved candidate metadata; Bukkit configuration lookup,
+WorldEdit clipboard loading and all world mutation remain in the legacy adapter.
