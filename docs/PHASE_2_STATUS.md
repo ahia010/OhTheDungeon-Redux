@@ -440,3 +440,12 @@ See [Legacy source inventory](audit/LEGACY_INVENTORY.md),
 - The legacy adapter now delegates chance checks and quantity randomization for built-in and per-world custom loot. Bukkit `ItemStack` cloning, custom item resolution, inventory insertion and chest events remain in the adapter.
 - Preserved list iteration order and the exact random stream: one `nextDouble()` per configured entry, followed by `nextInt(max - min + 1)` only when its chance succeeds. Built-in loot remains conditional on `builtinLoot`; custom loot remains conditional on a world config.
 - Added seeded tests for successful/failed chance paths and random-stream equivalence. No live Paper/Purpur chest acceptance test has been run.
+
+
+### Battle Tower built-in treasure catalog
+
+- Added immutable, platform-neutral `BattleTowerTreasureCatalog` for the regular/reward block pools and all 19 built-in reward-loot definitions.
+- Preserved every legacy material identifier, list order, chance and quantity range.
+- `TreasureList` is now a thin Bukkit compatibility adapter that resolves catalog identifiers to `Material` and `ItemStack`; generator policy no longer needs Bukkit item classes.
+- Added catalog characterization tests for pool order, representative loot entries, complete entry count and immutable lists.
+- This does not change chest selection, random rolls, custom per-world loot, or inventory behavior.
