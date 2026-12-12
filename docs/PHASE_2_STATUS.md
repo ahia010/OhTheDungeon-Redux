@@ -394,3 +394,16 @@ See [Legacy source inventory](audit/LEGACY_INVENTORY.md),
   block operation order, materials, physics flags and random-number flow.
 - Added characterization tests for the exact coordinate sets and all seven
   stairwell layer offsets.
+
+
+### Battle Tower floor-state and reward policy
+
+- Added platform-neutral `BattleTowerFloorPolicy` for second-floor reinforcement eligibility,
+  the surface/underground reward-floor decision, the legacy second-floor transition
+  threshold and the floor-hole attempt count.
+- Replaced the corresponding inline decisions in `BattleTower.generate` with the
+  policy calls. Bukkit block placement, chest material selection, random draws and
+  loop order remain in the legacy adapter.
+- Kept the original unclamped attempt count and Java `int` overflow behavior.
+- Added focused tests for surface/underground reward floors, transition boundaries,
+  reinforcement floor selection and hole-attempt arithmetic.

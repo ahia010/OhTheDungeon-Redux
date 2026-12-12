@@ -50,6 +50,7 @@ import io.github.ahia010.otd.generator.battletower.BattleTowerHoleCandidate;
 import io.github.ahia010.otd.generator.battletower.BattleTowerHoleSelector;
 import io.github.ahia010.otd.generator.battletower.BattleTowerHeightPlan;
 import io.github.ahia010.otd.generator.battletower.BattleTowerLayout;
+import io.github.ahia010.otd.generator.battletower.BattleTowerFloorPolicy;
 import io.github.ahia010.otd.generator.battletower.BattleTowerLayout.Offset;
 
 public class BattleTower {
@@ -256,13 +257,13 @@ public class BattleTower {
 				}
 			}
 
-			if (floor == 2) {
+			if (BattleTowerFloorPolicy.needsSecondFloorReinforcements(floor)) {
 				for (Offset offset : BattleTowerLayout.secondFloorReinforcements()) {
 					world.getBlockAt(ix + offset.x(), builderHeight + offset.y(), kz + offset.z())
 							.setType(towerWallBlockMaterial, false);
 				}
 			}
-			if ((!underground && topFloor) || (underground && floor == 1)) {
+			if (BattleTowerFloorPolicy.isRewardFloor(underground, floor, topFloor)) {
 //				if (towerChosen != TowerTypes.Null) {
 //					world.spawnEntity(new Location(world, ix + 0.5D, builderHeight + 6, kz + 0.5D),
 //							EntityType.WITHER_SKELETON);
@@ -304,15 +305,12 @@ try {
 						.setBlockData(towerFloorBlockData, false);
 			}
 
-			if (builderHeight + 56 >= 120 && floor == 1) {
+			if (BattleTowerFloorPolicy.shouldAdvanceToSecondFloor(builderHeight, floor)) {
 				floor = 2;
 			}
 			if (towerChosen != TowerTypes.Null) {
 				boolean best_chest = false;
-				if (!underground && topFloor)
-					best_chest = true;
-				if (underground && floor == 1)
-					best_chest = true;
+				best_chest = BattleTowerFloorPolicy.isRewardFloor(underground, floor, topFloor);
 				Material material1, material2;
 				if (!best_chest) {
 					material1 = TreasureList.treasure_block[random.nextInt(TreasureList.treasure_block.length)];
@@ -349,7 +347,7 @@ try {
 			}
 
 			if (towerChosen != TowerTypes.Null) {
-				int limit = (floor * 4 + towerChosen.ordinal()) - 8;
+				int limit = BattleTowerFloorPolicy.holeAttemptLimit(floor, towerChosen.ordinal());
 				for (int l3 = 0; l3 < limit && !topFloor; l3++) {
 					BattleTowerHoleCandidate candidate = BattleTowerHoleSelector.nextCandidate(random);
 					if (candidate == null) {
