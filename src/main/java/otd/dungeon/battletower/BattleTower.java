@@ -35,7 +35,6 @@ import otd.config.SimpleWorldConfig;
 import otd.config.WorldConfig;
 import otd.world.DungeonType;
 import io.github.ahia010.otd.generator.battletower.BattleTowerHeightPlan;
-import io.github.ahia010.otd.generator.battletower.BattleTowerLayout;
 import io.github.ahia010.otd.generator.battletower.BattleTowerChestSelector;
 import io.github.ahia010.otd.generator.battletower.BattleTowerGenerationPlan;
 import io.github.ahia010.otd.generator.battletower.BattleTowerBlockPlan;
@@ -68,7 +67,6 @@ public class BattleTower {
 				heightPlan, underground, towerChosen.ordinal())) {
 			BattleTowerFloorPlan floorPlan = BattleTowerFloorPlan.create(floorState, underground);
 			int builderHeight = floorPlan.floor().builderHeight();
-			int floor = floorPlan.floor().floorAtStart();
 			boolean topFloor = floorPlan.floor().topFloor();
 
 			for (BattleTowerBlockPlan.Operation operation : floorPlan.shellOperations()) {
