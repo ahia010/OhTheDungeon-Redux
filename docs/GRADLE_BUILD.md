@@ -58,7 +58,8 @@ also runs structural checks:
 - `verifyProjectGraph` enforces the exact project graph, Java module setup,
   source roots, and compile-only integration SPI boundary.
 - `verifyPluginAssembly` opens the assembled JAR and checks the plugin
-  descriptor and representative classes from every required module.
+  descriptor, representative implementation classes, and module metadata
+markers for every required module.
 
 **Migration status:** the Gradle artifact is the new architecture foundation,
 not yet a feature-complete replacement for the established OTD plugin. Most

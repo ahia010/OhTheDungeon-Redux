@@ -242,11 +242,11 @@ val verifyPluginAssembly = tasks.register("verifyPluginAssembly") {
             "io/github/ahia010/otd/api/generation/DungeonPlan.class",
             "io/github/ahia010/otd/core/DungeonRuntime.class",
             "io/github/ahia010/otd/config/ConfigService.class",
-            "io/github/ahia010/otd/dungeon/package-info.class",
+            "META-INF/otd/modules/otd-dungeon.properties",
             "io/github/ahia010/otd/generator/spawn/DungeonSpawnPlanner.class",
-            "io/github/ahia010/otd/loot/package-info.class",
+            "META-INF/otd/modules/otd-loot.properties",
             "io/github/ahia010/otd/platform/paper/task/PaperTaskDispatcher.class",
-            "io/github/ahia010/otd/ui/package-info.class"
+            "META-INF/otd/modules/otd-ui.properties"
         )
 
         java.util.zip.ZipFile(archive).use { zip ->

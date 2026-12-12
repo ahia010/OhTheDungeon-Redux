@@ -60,9 +60,11 @@ and let the composition root wire the implementations together.
 
 Every Java module has `src/main/java` and uses the package root
 `io.github.ahia010.otd`. A module that has not received feature code yet
-contains only `package-info.java` as a package marker. This makes the module
-visible and buildable in the IDE without pretending that its business features
-have already been implemented.
+contains only `package-info.java` as a package marker. Every required module
+also publishes a unique `META-INF/otd/modules/<module>.properties` resource;
+the assembly check uses these markers to prove that even an intentionally
+empty module is present in the final plugin JAR without inventing placeholder
+business classes.
 
 ## Build acceptance checks
 
