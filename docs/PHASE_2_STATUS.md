@@ -495,3 +495,12 @@ See [Legacy source inventory](audit/LEGACY_INVENTORY.md),
 - Kept the floor orchestration sequence unchanged: shell, reinforcements, spawners, pedestals, chest random selection, lights, hole attempts; all selected chests are still placed after the floor loop in insertion order.
 - Chest selection still uses the same random source at the same point, and each deferred chest still receives the same material, location, physics flag, loot handling and event.
 - Paper/Bukkit execution adapters remain covered by compilation rather than a claim of live-server validation. No live Paper/Purpur acceptance test has been run.
+
+
+### Battle Tower floor execution and world-config boundary — 2026-12-13
+
+- Reduced `BattleTower.generate` to resolve the selected legacy theme, create the height/floor plans, iterate those plans, and perform the final deferred chest pass.
+- Moved the complete per-floor Paper execution sequence into `BattleTowerFloorExecutionAdapter`: shell operations, reinforcements, spawners, chest pedestals, chest selection, lights and hole attempts.
+- Moved the legacy world-config reads into `BattleTowerWorldConfigAdapter`. The configured bottom is read once before height planning; the reward-floor chest preference is still queried lazily only on reward chest floors, at the same point before chest selection.
+- Preserved floor execution ordering, reward-floor config lookup timing, chest selection inputs, random source, chest placement coordinates/materials, and the final deferred chest placement order.
+- The adapters are validated by Maven/Gradle compilation and tests. No live Paper/Purpur acceptance test has been run.
