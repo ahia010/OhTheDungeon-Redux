@@ -209,7 +209,6 @@ class LegacyWorldConfigMigrationsTest {
                         "map_house", 43,
                         "dict", map("legacy_world", world),
                         "rollCoolDownInSecond", 99,
-                        "egg_change_spawner", false,
                         "custom_dungeon", map("legacy-entry", "preserve"),
                         "dungeon_world", map("dungeon_count", dungeonCount)
                 )
