@@ -286,3 +286,25 @@ See [Legacy source inventory](audit/LEGACY_INVENTORY.md),
   `7e068541f01219391b066712e69e6cbf260bdfdd`: Gradle architecture build
   `48997117454` and legacy Maven build `48997117422`.
   No live Paper/Purpur natural-spawn acceptance test has been run.
+
+
+## Roguelike theme selector extraction — 2026-12-12
+
+- Added `RoguelikeTheme` and `RoguelikeThemeSelector` under
+  `otd-generator/roguelike`. The generator module now owns the stable 11-theme
+  enum order, filtering of enabled themes and seeded selection.
+- `RoguelikePopulator.generateDungeonWithRandomTheme()` still reads the
+  existing `SimpleWorldConfig` theme flags and maps the selected enum back to
+  the original Greymerk `SettingsContainer` instances. The Greymerk dungeon
+  algorithm, `AsyncWorldEditor`, chunk calculations and world edits remain
+  unchanged.
+- The selector uses the caller's random stream for exactly one bounded draw.
+  With no world-specific config, the adapter enables all themes as before. If
+  all configured themes are disabled, the same zero-bound
+  `IllegalArgumentException` is retained.
+- Added exhaustive characterization over all 2,048 combinations of the 11
+  theme flags and fixed seeds, comparing both the selected theme and the next
+  random value against the original list-building implementation.
+- CI passed on `665505787142fd3392ac31b1559282d8f411a38d`:
+  Gradle architecture build `48997671289` and Maven build
+  `48997664953`. No live Paper/Purpur Roguelike generation test has been run.
