@@ -47,7 +47,7 @@ public final class LegacyWorldConfigMigrations {
         })));
 
         registry.register(step(2, values -> {
-            values.put("egg_change_spawner", true);
+            forEachWorld(values, world -> world.put("egg_change_spawner", true));
             values.put("rollCoolDownInSecond", 10);
             values.put("rollRange", 15);
             values.put("diceUUID", DICE_UUID);
