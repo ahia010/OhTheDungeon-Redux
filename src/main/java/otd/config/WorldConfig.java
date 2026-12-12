@@ -16,7 +16,7 @@
  */
 package otd.config;
 
-import io.github.ahia010.otd.config.ConfigSnapshot;
+import io.github.ahia010.otd.api.config.ConfigSnapshot;
 import io.github.ahia010.otd.config.LegacyWorldConfigMigrations;
 import java.io.BufferedReader;
 import java.io.File;
