@@ -279,6 +279,13 @@ public class WorldConfig {
 	}
 
 	public static void actualSave() {
+		YamlConfig storage = yamlStorage;
+		if (storage == null) {
+			// No persistence adapter is installed. This also keeps the
+			// migration routine executable in isolated compatibility tests
+			// without requiring a live Bukkit server.
+			return;
+		}
 		if (!Bukkit.isPrimaryThread()) {
 			throw new IllegalStateException("Final config snapshots must be flushed from the server thread");
 		}
@@ -286,11 +293,6 @@ public class WorldConfig {
 		File configDir = Main.instance.getDataFolder();
 		if (!configDir.exists() && !configDir.mkdirs()) {
 			Main.instance.getLogger().severe("Failed to create plugin data directory: " + configDir);
-			return;
-		}
-
-		YamlConfig storage = yamlStorage;
-		if (storage == null) {
 			return;
 		}
 
