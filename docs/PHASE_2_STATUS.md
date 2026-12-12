@@ -364,3 +364,11 @@ See [Legacy source inventory](audit/LEGACY_INVENTORY.md),
 - The legacy `DungeonPopulator` remains responsible for querying Bukkit's biome at the calculated location, but delegates coordinate planning and exclusion evaluation to `otd-generator`.
 - Preserved exact identifier matching, negative chunk coordinate behavior and legacy 32-bit integer arithmetic.
 - Added tests for positive/negative chunk coordinates, integer overflow compatibility, exact/case-sensitive biome matching and empty exclusion sets.
+
+
+### Battle Tower floor-hole candidate selection
+
+- Extracted the legacy random floor-hole offset roll and geometry rejection rule into the platform-neutral `BattleTowerHoleSelector`.
+- The Paper/Bukkit generator still checks live block materials and performs block removal; only random candidate planning moved to `otd-generator`.
+- The selector preserves the exact draw order and bounds (`nextInt(12)`, then `nextInt(10)`), including consuming both draws for rejected candidates.
+- Added exhaustive coverage of all 120 possible roll pairs and 2,000 seeded random-stream characterization cases.

@@ -46,6 +46,8 @@ import otd.lib.spawner.SpawnerDecryAPI;
 import otd.world.DungeonType;
 import io.github.ahia010.otd.generator.battletower.BattleTowerMob;
 import io.github.ahia010.otd.generator.battletower.BattleTowerMobSelector;
+import io.github.ahia010.otd.generator.battletower.BattleTowerHoleCandidate;
+import io.github.ahia010.otd.generator.battletower.BattleTowerHoleSelector;
 
 public class BattleTower {
 	public static void generate(World world, Random random, int ix, int jy, int kz, int towerchoice,
@@ -343,19 +345,17 @@ try {
 
 			if (towerChosen != TowerTypes.Null) {
 				int limit = (floor * 4 + towerChosen.ordinal()) - 8;
-for (int l3 = 0; l3 < limit && !topFloor; l3++) // random hole poker
-				{
-					int k4 = 5 - random.nextInt(12);
-					int k5 = builderHeight + 5;
-					int j6 = 5 - random.nextInt(10);
-					if (j6 < -2 && k4 < 4 && k4 > -5 && k4 != 1 && k4 != -2) {
+				for (int l3 = 0; l3 < limit && !topFloor; l3++) {
+					BattleTowerHoleCandidate candidate = BattleTowerHoleSelector.nextCandidate(random);
+					if (candidate == null) {
 						continue;
 					}
-					k4 += ix;
-					j6 += kz;
-					if (world.getBlockAt(k4, k5, j6).getType() == towerFloorBlockData.getMaterial()
-							&& world.getBlockAt(k4, k5 + 1, j6).getType() != Material.SPAWNER) {
-						world.getBlockAt(k4, k5, j6).setType(Material.AIR, false);
+					int holeX = ix + candidate.offsetX();
+					int holeY = builderHeight + 5;
+					int holeZ = kz + candidate.offsetZ();
+					if (world.getBlockAt(holeX, holeY, holeZ).getType() == towerFloorBlockData.getMaterial()
+							&& world.getBlockAt(holeX, holeY + 1, holeZ).getType() != Material.SPAWNER) {
+						world.getBlockAt(holeX, holeY, holeZ).setType(Material.AIR, false);
 					}
 				}
 			}
