@@ -27,8 +27,6 @@ jobs:
 
       - name: Set up Gradle
         uses: gradle/actions/setup-gradle@v4
-        with:
-          gradle-version: "9.9.4"
 
-      - name: Build all modules and run tests
-        run: gradle --no-daemon clean buildAll
+      - name: Build all modules and run tests through the committed wrapper
+        run: ./gradlew --no-daemon clean buildAll
