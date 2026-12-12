@@ -22,7 +22,6 @@ import org.bukkit.persistence.PersistentDataContainer;
 import org.bukkit.persistence.PersistentDataType;
 import org.bukkit.plugin.Plugin;
 
-import java.util.ArrayList;
 import java.util.HashSet;
 import java.util.Iterator;
 import java.util.List;
@@ -48,6 +47,7 @@ public final class PaperDungeonSpawnerListener implements Listener {
     private static final String LEGACY_NAMESPACE = "oh_the_dungeons_youll_go";
     private static final String ADMIN_PERMISSION = "oh_the_dungeons.admin";
 
+    private final Plugin plugin;
     private final PaperDungeonSpawnerSettings settings;
     private final Consumer<Block> lightRuleUpdater;
     private final Random random = new Random();
@@ -58,6 +58,7 @@ public final class PaperDungeonSpawnerListener implements Listener {
     private final List<NamespacedKey> otdMobKeys;
     private final NamespacedKey otdMobKey;
     private final List<NamespacedKey> vanillaNoDropKeys;
+    private final NamespacedKey vanillaNoDropKey;
     private final List<NamespacedKey> lightRuleKeys;
     private final List<NamespacedKey> chunkLightUpdateKeys;
     private final List<NamespacedKey> lichSpawnerKeys;
@@ -74,7 +75,7 @@ public final class PaperDungeonSpawnerListener implements Listener {
      */
     public PaperDungeonSpawnerListener(Plugin plugin, PaperDungeonSpawnerSettings settings,
                                        Consumer<Block> lightRuleUpdater) {
-        Objects.requireNonNull(plugin, "plugin");
+        this.plugin = Objects.requireNonNull(plugin, "plugin");
         this.settings = Objects.requireNonNull(settings, "settings");
         this.lightRuleUpdater = Objects.requireNonNull(lightRuleUpdater, "lightRuleUpdater");
 
@@ -82,6 +83,7 @@ public final class PaperDungeonSpawnerListener implements Listener {
         otdMobKeys = keys(plugin, "otd_mob");
         otdMobKey = new NamespacedKey(plugin, "otd_mob");
         vanillaNoDropKeys = keys(plugin, "vanilla_no_drop");
+        vanillaNoDropKey = new NamespacedKey(plugin, "vanilla_no_drop");
         lightRuleKeys = keys(plugin, "lightrule");
         chunkLightUpdateKeys = keys(plugin, "lightupdate_v118");
         lichSpawnerKeys = keys(plugin, "otd_boss_lich");
@@ -321,7 +323,7 @@ public final class PaperDungeonSpawnerListener implements Listener {
 
     /** 通过配置所属的事件/插件对象不持有 Plugin 引用，改用 Bukkit 服务器日志。 */
     private java.util.logging.Logger pluginLogger() {
-        return Bukkit.getLogger();
+        return plugin.getLogger();
     }
 
     /** 判断两种历史命名空间中的普通刷怪笼蛋物品。 */
