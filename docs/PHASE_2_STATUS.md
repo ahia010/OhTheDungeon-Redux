@@ -476,3 +476,12 @@ See [Legacy source inventory](audit/LEGACY_INVENTORY.md),
 - Reinforcement coordinates are emitted only for the legacy second-floor reinforcement state. The floor-state record remains the source of reward-floor and hole-attempt decisions.
 - The plan defensively copies every operation/coordinate list. It deliberately does not pre-roll mobs, chest materials, loot or hole candidates: those random draws remain at their original execution points, and live block checks remain in the Paper adapter to preserve random-stream and world-state behavior.
 - Added tests for complete plan assembly, exact coordinate groups, immutability, reinforcement eligibility and surface/underground shell differences.
+
+
+### Battle Tower Bukkit execution adapters
+
+- Extracted spawner placement and Bukkit entity mapping into `BattleTowerSpawnerAdapter`; it retains reward-floor no-op behavior, Null tower cleanup, two-spawner order, mob random draws, delayed decryption registration and failure cleanup.
+- Extracted floor-hole world checks and block mutation into `BattleTowerHoleAdapter`. Candidate selection remains at the original per-attempt point; top-floor and Null-tower paths consume no additional random values.
+- Extracted chest/shulker inventory population into `BattleTowerChestLootAdapter`. Built-in loot remains before custom world loot, each rule list is rolled and inserted in legacy order, and `ChestEvent` is still fired by the orchestration method after population.
+- These are Paper/Bukkit adapters: world reads, tile-state access, inventory writes, scheduler use and plugin events remain platform-bound. The generator selectors remain the pure decision layer.
+- No live Paper/Purpur acceptance test has been run.

@@ -26,33 +26,17 @@ import org.bukkit.Material;
 import org.bukkit.World;
 import org.bukkit.block.Block;
 import org.bukkit.block.BlockFace;
-import org.bukkit.block.Chest;
-import org.bukkit.block.CreatureSpawner;
-import org.bukkit.block.ShulkerBox;
 import org.bukkit.block.data.BlockData;
 import org.bukkit.block.data.Directional;
-import org.bukkit.entity.EntityType;
-import org.bukkit.inventory.Inventory;
-import org.bukkit.inventory.ItemStack;
 
-import otd.Main;
 import otd.api.event.ChestEvent;
 import otd.config.EnumType.ChestType;
-import otd.config.LootNode;
 import otd.config.SimpleWorldConfig;
 import otd.config.WorldConfig;
-import otd.dungeon.battletower.TreasureList.ItemStackNode;
-import otd.lib.spawner.SpawnerDecryAPI;
 import otd.world.DungeonType;
-import io.github.ahia010.otd.generator.battletower.BattleTowerMob;
-import io.github.ahia010.otd.generator.battletower.BattleTowerMobSelector;
-import io.github.ahia010.otd.generator.battletower.BattleTowerHoleCandidate;
-import io.github.ahia010.otd.generator.battletower.BattleTowerHoleSelector;
 import io.github.ahia010.otd.generator.battletower.BattleTowerHeightPlan;
 import io.github.ahia010.otd.generator.battletower.BattleTowerLayout;
-import io.github.ahia010.otd.generator.battletower.BattleTowerFloorPolicy;
 import io.github.ahia010.otd.generator.battletower.BattleTowerChestSelector;
-import io.github.ahia010.otd.generator.battletower.BattleTowerLootSelector;
 import io.github.ahia010.otd.generator.battletower.BattleTowerGenerationPlan;
 import io.github.ahia010.otd.generator.battletower.BattleTowerBlockPlan;
 import io.github.ahia010.otd.generator.battletower.BattleTowerFloorPlan;
@@ -99,42 +83,9 @@ public class BattleTower {
 							.setType(towerWallBlockMaterial, false);
 				}
 			}
-			if (floorPlan.floor().rewardSpawnerFloor()) {
-//				if (towerChosen != TowerTypes.Null) {
-//					world.spawnEntity(new Location(world, ix + 0.5D, builderHeight + 6, kz + 0.5D),
-//							EntityType.WITHER_SKELETON);
-//					world.spawnEntity(new Location(world, ix + 0.5D, builderHeight + 6, kz + 0.5D),
-//							EntityType.WITHER_SKELETON);
-//					world.spawnEntity(new Location(world, ix + 0.5D, builderHeight + 6, kz + 0.5D),
-//							EntityType.WITHER_SKELETON);
-//				}
-			} else {
-				if (towerChosen != TowerTypes.Null) {
-					Offset spawnerOne = BattleTowerLayout.spawnerPositions().get(0);
-					Offset spawnerTwo = BattleTowerLayout.spawnerPositions().get(1);
-					Block block1 = world.getBlockAt(ix + spawnerOne.x(), builderHeight + spawnerOne.y(), kz + spawnerOne.z());
-					Block block2 = world.getBlockAt(ix + spawnerTwo.x(), builderHeight + spawnerTwo.y(), kz + spawnerTwo.z());
-try {
-						block1.setType(Material.SPAWNER, true);
-						CreatureSpawner tileentitymobspawner = (CreatureSpawner) block1.getState();
-						tileentitymobspawner.setSpawnedType(toEntityType(BattleTowerMobSelector.select(random)));
-						tileentitymobspawner.update();
-						Bukkit.getScheduler().runTaskLater(Main.instance, () -> SpawnerDecryAPI.setSpawnerDecry(block1, Main.instance, DungeonType.BattleTower, true), 1L);
+			BattleTowerSpawnerAdapter.place(world, random, ix, builderHeight, kz, towerChosen,
+					floorPlan.floor().rewardSpawnerFloor());
 
-						block2.setType(Material.SPAWNER, true);
-						tileentitymobspawner = (CreatureSpawner) block2.getState();
-						tileentitymobspawner.setSpawnedType(toEntityType(BattleTowerMobSelector.select(random)));
-						tileentitymobspawner.update();
-						Bukkit.getScheduler().runTaskLater(Main.instance, () -> SpawnerDecryAPI.setSpawnerDecry(block2, Main.instance, DungeonType.BattleTower, true), 1L);
-					} catch (Exception ex) {
-						block1.setType(Material.AIR, true);
-						block2.setType(Material.AIR, true);
-					}
-				} else {
-					world.getBlockAt(ix + 2, builderHeight + 6, kz + 2).setType(Material.AIR, false);
-					world.getBlockAt(ix - 3, builderHeight + 6, kz + 2).setType(Material.AIR, false);
-				}
-			}
 			// chest pedestal
 			for (Offset offset : floorPlan.chestPedestalPositions()) {
 				world.getBlockAt(ix + offset.x(), builderHeight + offset.y(), kz + offset.z())
@@ -175,24 +126,10 @@ try {
 				}
 			}
 
-			if (towerChosen != TowerTypes.Null) {
-				int limit = floorPlan.floor().holeAttemptLimit();
-				for (int l3 = 0; l3 < limit && !topFloor; l3++) {
-					BattleTowerHoleCandidate candidate = BattleTowerHoleSelector.nextCandidate(random);
-					if (candidate == null) {
-						continue;
-					}
-					int holeX = ix + candidate.offsetX();
-					int holeY = builderHeight + 5;
-					int holeZ = kz + candidate.offsetZ();
-					if (world.getBlockAt(holeX, holeY, holeZ).getType() == towerFloorBlockData.getMaterial()
-							&& world.getBlockAt(holeX, holeY + 1, holeZ).getType() != Material.SPAWNER) {
-						world.getBlockAt(holeX, holeY, holeZ).setType(Material.AIR, false);
-					}
-				}
-			}
-
-			}
+			BattleTowerHoleAdapter.createHoles(world, random, ix, builderHeight, kz,
+					towerFloorBlockData.getMaterial(), floorPlan.floor().holeAttemptLimit(), topFloor,
+					towerChosen != TowerTypes.Null);
+		}
 
 		int len = loc.size();
 		for (int i = 0; i < len; i++) {
@@ -201,46 +138,7 @@ try {
 			world.getBlockAt(l).setType(m, true);
 
 			if (m == Material.SHULKER_BOX || m == Material.CHEST) {
-				Block block = world.getBlockAt(l);
-				Inventory inv;
-				if (m == Material.SHULKER_BOX) {
-					ShulkerBox sb = (ShulkerBox) block.getState();
-					inv = sb.getInventory();
-				} else {
-					Chest ch = (Chest) block.getState();
-					inv = ch.getInventory();
-				}
-				String world_name = world.getName();
-				boolean builtin = true;
-				if (WorldConfig.wc.dict.containsKey(world_name)) {
-					SimpleWorldConfig swc = WorldConfig.wc.dict.get(world_name);
-					if (!swc.battletower.builtinLoot)
-						builtin = false;
-				}
-				if (builtin) {
-					List<BattleTowerLootSelector.LootRule> rules = new ArrayList<>();
-					for (ItemStackNode node : TreasureList.TOP) {
-						rules.add(new BattleTowerLootSelector.LootRule(node.chance, node.min, node.max));
-					}
-					for (BattleTowerLootSelector.LootRoll roll : BattleTowerLootSelector.select(rules, random)) {
-						ItemStack item = TreasureList.TOP[roll.ruleIndex()].is.clone();
-						item.setAmount(roll.amount());
-						inv.addItem(item);
-					}
-				}
-				if (WorldConfig.wc.dict.containsKey(world_name)) {
-					SimpleWorldConfig swc = WorldConfig.wc.dict.get(world_name);
-					List<BattleTowerLootSelector.LootRule> rules = new ArrayList<>();
-					for (LootNode node : swc.battletower.loots) {
-						rules.add(new BattleTowerLootSelector.LootRule(node.chance, node.min, node.max));
-					}
-					for (BattleTowerLootSelector.LootRoll roll : BattleTowerLootSelector.select(rules, random)) {
-						ItemStack item = swc.battletower.loots.get(roll.ruleIndex()).getItem();
-						item.setAmount(roll.amount());
-						inv.addItem(item);
-					}
-				}
-
+				BattleTowerChestLootAdapter.populate(world, world.getBlockAt(l), random);
 				ChestEvent event = new ChestEvent(DungeonType.BattleTower, "", l);
 				Bukkit.getServer().getPluginManager().callEvent(event);
 			}
@@ -288,14 +186,5 @@ try {
 			world.getBlockAt(i, y, k).setType(blocktype, true);
 			y--;
 		}
-	}
-
-	private static EntityType toEntityType(BattleTowerMob mob) {
-		return switch (mob) {
-			case SKELETON -> EntityType.SKELETON;
-			case ZOMBIE -> EntityType.ZOMBIE;
-			case SPIDER -> EntityType.SPIDER;
-			case CAVE_SPIDER -> EntityType.CAVE_SPIDER;
-		};
 	}
 }
