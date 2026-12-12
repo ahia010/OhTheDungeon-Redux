@@ -38,12 +38,19 @@ See [Legacy source inventory](audit/LEGACY_INVENTORY.md),
 - Added a thread-safe in-memory repository for service tests and documented the
   legacy YAML/SQLite/JSON precedence and safe migration requirements in
   docs/CONFIGURATION_ARCHITECTURE.md.
-- Added a Paper YAML repository adapter with schema metadata, legacy world-file
-  lookup fallback, collision-resistant new filenames, temporary-file validation
-  and atomic promotion. Legacy world files correctly inherit their schema
-  version from global.yml; explicit per-world schema markers take precedence.
-  Added Paper adapter tests for legacy version lookup and snapshot round-tripping.
-  The adapter is not yet connected to legacy startup.
+- Added two Paper YAML persistence boundaries. `PaperYamlConfigRepository`
+  handles individual global/world snapshots with schema metadata, legacy
+  filename fallback, logical world-name markers and temporary-file validation.
+  `PaperWorldConfigRepository` assembles legacy `global.yml` plus all world
+  files into the composite `otd:world-config` snapshot required by the
+  version migrator. New saves use immutable per-save generations under
+  `worlds/.otd-versions/` and switch the active generation by atomically
+  replacing `global.yml` last. The previous global file is backed up under
+  `old/`; old legacy world files and generations are retained, while the
+  active manifest prevents removed worlds from reappearing. Tests cover legacy
+  loading, version inheritance/defaults, logical names including dotted names,
+  round-trips, stale-file exclusion and missing-manifest targets. Neither
+  repository is connected to legacy startup yet.
 - Added an optional integration SPI with plugin lookup, provider registration,
   availability checks, late registration, immediate unregister/disable,
   retry after another plugin becomes enabled, failure isolation and
@@ -74,10 +81,12 @@ See [Legacy source inventory](audit/LEGACY_INVENTORY.md),
 ## CI status
 
 - JDK 25 / Gradle 9.9.4 `buildAll` and all unit tests passed on
-  `ffe5d32651406248983cfb1b0ea08231f6b1cba2`, including the architecture
-  import guard and optional integration lifecycle tests.
+  `dd7d5bc3811913c513b416d3f833317c83e41b9f` (workflow run
+  `48906222915`), including the 0–14 migration characterization tests and
+  the Paper YAML repository tests.
 - The legacy Maven package build also passed on
-  `ffe5d32651406248983cfb1b0ea08231f6b1cba2`.
+  `dd7d5bc3811913c513b416d3f833317c83e41b9f` (workflow run
+  `48906222925`).
 - No live Paper/Purpur server acceptance test has been run yet; runtime
   generation, GUI parity and optional adapter behavior still require it.
 
@@ -101,22 +110,24 @@ See [Legacy source inventory](audit/LEGACY_INVENTORY.md),
   yet been migrated to the new versioned migration registry. The 11→12 empty-map
   issue and missing 13→14 marker have been corrected in the legacy updater.
 - The new migration transcription expects a composite `otd:world-config`
-  snapshot. The current Paper YAML repository still loads global and world
-  files independently; it does not yet assemble this composite shape, restore
-  hashed world filenames to logical names, or inherit per-world schema version
-  from `global.yml`. Production wiring remains blocked on those changes.
+  snapshot; `PaperWorldConfigRepository` now assembles this shape and stores
+  new generations behind a global manifest. It is still not wired into
+  production startup, and SQLite/JSON fallback migration is not yet connected.
 - The 0–14 tests currently use synthetic source-derived snapshots. Golden YAML
   fixtures and a direct legacy/new differential harness are still required
   before declaring migration parity.
 
 ## Next migration targets
 
-1. Add characterization fixtures for legacy world config versions 0–14, including
-   the empty-world version-11 case, and compare old updater output with the
-   proposed snapshot migrations.
-2. Move config lookup and biome validation behind Paper platform adapters.
-3. Extract each generator's pure room/layout planning from its world mutation.
-4. Add version 0–14 WorldConfig fixtures and prove migration parity before wiring PaperYamlConfigRepository into startup; retain legacy WorldConfig as the compatibility model until then.
-5. Move plugin lifecycle and static global access into explicit services.
-6. Implement concrete MythicMobs/Oraxen/CraftEngine/WorldGuard/economy adapters against the new SPI.
-7. Migrate GUI screens without changing existing workflows.
+1. Add golden YAML fixtures for versions 0–14 and a differential harness that
+   runs the legacy `WorldConfig.update()` and the new snapshot migration on
+   equivalent data, including the empty-world version-11 case.
+2. Bridge SQLite and JSON fallback sources through the composite repository
+   migration flow while preserving the loader's precedence and backup rules.
+3. Add failure-injection/restart-recovery tests and bounded old-generation
+   retention before wiring the new repository into legacy startup.
+4. Move config lookup and biome validation behind Paper platform adapters.
+5. Extract each generator's pure room/layout planning from its world mutation.
+6. Move plugin lifecycle and static global access into explicit services.
+7. Implement concrete optional adapters and migrate GUI screens without
+   changing existing workflows.
