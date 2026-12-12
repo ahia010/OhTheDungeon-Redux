@@ -1,0 +1,485 @@
+package io.github.ahia010.otd.platform.paper.config;
+
+import io.github.ahia010.otd.config.ConfigRepository;
+import io.github.ahia010.otd.config.ConfigSnapshot;
+import io.github.ahia010.otd.config.LegacyWorldConfigMigrations;
+import org.bukkit.configuration.ConfigurationSection;
+import org.bukkit.configuration.InvalidConfigurationException;
+import org.bukkit.configuration.file.YamlConfiguration;
+
+import java.io.IOException;
+import java.nio.charset.StandardCharsets;
+import java.nio.file.AtomicMoveNotSupportedException;
+import java.nio.file.Files;
+import java.nio.file.Path;
+import java.nio.file.StandardCopyOption;
+import java.security.MessageDigest;
+import java.security.NoSuchAlgorithmException;
+import java.util.ArrayList;
+import java.util.Comparator;
+import java.util.LinkedHashMap;
+import java.util.List;
+import java.util.Map;
+import java.util.Optional;
+import java.util.UUID;
+
+/**
+ * YAML repository for the complete legacy WorldConfig document.
+ *
+ * <p>The old format stores one schema version in {@code global.yml}, while
+ * each file under {@code worlds/} stores a single SimpleWorldConfig. This
+ * adapter assembles those files into the composite snapshot required by the
+ * version migrator. New world files include their logical name in reserved
+ * metadata so hashed filenames can be reversed without guessing.</p>
+ *
+ * <p>Existing world files are deliberately retained after a save. When both
+ * a legacy filename and a metadata-bearing file describe the same logical
+ * world, the metadata-bearing file wins. Existing destination files are
+ * backed up before promotion; an ordinary write/verification failure rolls
+ * back every file already promoted.</p>
+ */
+public final class PaperWorldConfigRepository implements ConfigRepository {
+
+    public static final String CONFIG_ID = LegacyWorldConfigMigrations.CONFIG_ID;
+
+    private static final String VERSION_KEY = "_otd_schema_version";
+    private static final String WORLD_NAME_KEY = "_otd_world_name";
+    private static final String GLOBAL_ID = "otd:global";
+    private static final String WORLD_PREFIX = "otd:world:";
+
+    private final Path dataDirectory;
+    private final Path worldsDirectory;
+    private final Path backupDirectory;
+
+    public PaperWorldConfigRepository(Path dataDirectory) {
+        this.dataDirectory = dataDirectory.toAbsolutePath().normalize();
+        this.worldsDirectory = this.dataDirectory.resolve("worlds");
+        this.backupDirectory = this.dataDirectory.resolve("old");
+    }
+
+    @Override
+    public Optional<ConfigSnapshot> load(String configId) {
+        requireConfigId(configId);
+
+        Path globalFile = dataDirectory.resolve("global.yml");
+        List<Path> worldFiles = listWorldFiles();
+        if (!Files.isRegularFile(globalFile) && worldFiles.isEmpty()) {
+            return Optional.empty();
+        }
+
+        try {
+            Map<String, Object> values = new LinkedHashMap<>();
+            int version = 0;
+
+            if (Files.isRegularFile(globalFile)) {
+                YamlConfiguration global = loadYaml(globalFile);
+                version = global.contains(VERSION_KEY)
+                        ? global.getInt(VERSION_KEY, 0)
+                        : global.getInt("version", 0);
+                values.putAll(readSection(global));
+                values.remove(VERSION_KEY);
+                values.put("version", version);
+            }
+
+            Map<String, WorldFile> selectedWorlds = new LinkedHashMap<>();
+            for (Path worldFile : worldFiles) {
+                YamlConfiguration yaml = loadYaml(worldFile);
+                boolean hasLogicalName = yaml.isString(WORLD_NAME_KEY)
+                        && !yaml.getString(WORLD_NAME_KEY, "").isBlank();
+                String worldName = hasLogicalName
+                        ? yaml.getString(WORLD_NAME_KEY)
+                        : stripYamlSuffix(worldFile.getFileName().toString());
+
+                Map<String, Object> worldValues = readSection(yaml);
+                worldValues.remove(WORLD_NAME_KEY);
+                worldValues.remove(VERSION_KEY);
+
+                WorldFile candidate = new WorldFile(worldName, hasLogicalName, worldValues, worldFile);
+                WorldFile previous = selectedWorlds.get(worldName);
+                if (previous == null || (candidate.hasLogicalName() && !previous.hasLogicalName())) {
+                    selectedWorlds.put(worldName, candidate);
+                }
+            }
+
+            Map<String, Object> worldValues = new LinkedHashMap<>();
+            Object embeddedWorlds = values.remove("dict");
+            if (embeddedWorlds instanceof Map<?, ?> embeddedMap) {
+                worldValues.putAll(copyStringMap(embeddedMap));
+            } else if (embeddedWorlds != null) {
+                throw new ConfigStorageException("global.yml dict value must be a YAML object", null);
+            }
+            for (WorldFile worldFile : selectedWorlds.values()) {
+                worldValues.put(worldFile.worldName(), worldFile.values());
+            }
+            values.put("dict", worldValues);
+
+            return Optional.of(new ConfigSnapshot(CONFIG_ID, version, values));
+        } catch (IOException | InvalidConfigurationException | RuntimeException exception) {
+            if (exception instanceof ConfigStorageException storageException) {
+                throw storageException;
+            }
+            throw new ConfigStorageException(
+                    "Unable to load legacy WorldConfig from " + dataDirectory,
+                    exception
+            );
+        }
+    }
+
+    @Override
+    public void save(ConfigSnapshot snapshot) {
+        if (snapshot == null) {
+            throw new NullPointerException("snapshot");
+        }
+        requireConfigId(snapshot.configId());
+
+        Map<String, Object> values = mutableStringMap(snapshot.values());
+        Object rawWorlds = values.remove("dict");
+        if (!(rawWorlds instanceof Map<?, ?> worldMap)) {
+            throw new IllegalArgumentException("Composite WorldConfig snapshot must contain a dict object");
+        }
+        if (values.containsKey(VERSION_KEY) || values.containsKey(WORLD_NAME_KEY)) {
+            throw new IllegalArgumentException("Snapshot contains a reserved OTD YAML metadata key");
+        }
+
+        Map<Path, String> documents = new LinkedHashMap<>();
+        YamlConfiguration global = new YamlConfiguration();
+        values.put("version", snapshot.version());
+        for (Map.Entry<String, Object> entry : values.entrySet()) {
+            global.set(entry.getKey(), toYamlValue(entry.getValue()));
+        }
+        global.set(VERSION_KEY, snapshot.version());
+        documents.put(dataDirectory.resolve("global.yml"), global.saveToString());
+
+        for (Map.Entry<?, ?> entry : worldMap.entrySet()) {
+            if (!(entry.getKey() instanceof String worldName) || worldName.isBlank()) {
+                throw new IllegalArgumentException("World names must be non-blank strings");
+            }
+            if (!(entry.getValue() instanceof Map<?, ?> worldConfig)) {
+                throw new IllegalArgumentException("World config must be an object: " + worldName);
+            }
+
+            YamlConfiguration worldYaml = new YamlConfiguration();
+            for (Map.Entry<String, Object> worldEntry : copyStringMap(worldConfig).entrySet()) {
+                if (WORLD_NAME_KEY.equals(worldEntry.getKey()) || VERSION_KEY.equals(worldEntry.getKey())) {
+                    throw new IllegalArgumentException("World config contains a reserved OTD YAML metadata key");
+                }
+                worldYaml.set(worldEntry.getKey(), toYamlValue(worldEntry.getValue()));
+            }
+            worldYaml.set(WORLD_NAME_KEY, worldName);
+            documents.put(resolveWorldFile(worldName), worldYaml.saveToString());
+        }
+
+        promoteDocuments(documents, snapshot);
+    }
+
+    private void promoteDocuments(Map<Path, String> documents, ConfigSnapshot snapshot) {
+        Path stagingDirectory = null;
+        Path backupDirectoryForSave = null;
+        Map<Path, Path> stagedFiles = new LinkedHashMap<>();
+        Map<Path, Path> backups = new LinkedHashMap<>();
+        List<Path> promoted = new ArrayList<>();
+
+        try {
+            Files.createDirectories(dataDirectory);
+            Files.createDirectories(worldsDirectory);
+            stagingDirectory = Files.createTempDirectory(dataDirectory, ".otd-config-stage-");
+            Path stagedWorlds = stagingDirectory.resolve("worlds");
+            Files.createDirectories(stagedWorlds);
+
+            // Stage and parse every document before touching a live file.
+            for (Map.Entry<Path, String> document : documents.entrySet()) {
+                Path target = document.getKey();
+                Path staged = target.getFileName().toString().equals("global.yml")
+                        ? stagingDirectory.resolve("global.yml")
+                        : stagedWorlds.resolve(target.getFileName());
+                Files.writeString(staged, document.getValue(), StandardCharsets.UTF_8);
+                validateStagedDocument(staged, target, snapshot.version());
+                stagedFiles.put(target, staged);
+            }
+
+            // Preserve every existing destination before the first replacement.
+            backupDirectoryForSave = backupDirectory.resolve("world-config-" + UUID.randomUUID());
+            for (Path target : documents.keySet()) {
+                if (Files.isRegularFile(target)) {
+                    Path relative = dataDirectory.relativize(target);
+                    Path backup = backupDirectoryForSave.resolve(relative);
+                    Files.createDirectories(backup.getParent());
+                    Files.copy(target, backup, StandardCopyOption.COPY_ATTRIBUTES);
+                    backups.put(target, backup);
+                }
+            }
+
+            for (Map.Entry<Path, Path> staged : stagedFiles.entrySet()) {
+                Files.createDirectories(staged.getKey().getParent());
+                moveReplacing(staged.getValue(), staged.getKey());
+                promoted.add(staged.getKey());
+            }
+
+            // Read the promoted documents back. Logical names and schema version
+            // are checked before the original legacy files can be considered migrated.
+            ConfigSnapshot verified = load(CONFIG_ID).orElseThrow(
+                    () -> new IOException("Promoted WorldConfig could not be read back")
+            );
+            if (verified.version() != snapshot.version()) {
+                throw new IOException("Promoted schema version does not match the requested snapshot");
+            }
+
+            Object verifiedWorlds = verified.values().get("dict");
+            if (!(verifiedWorlds instanceof Map<?, ?> map) || map.size() != worldMapSize(snapshot.values())) {
+                throw new IOException("Promoted world configuration set does not match the requested snapshot");
+            }
+            for (Object worldName : worldNames(snapshot.values())) {
+                if (!map.containsKey(worldName)) {
+                    throw new IOException("Promoted configuration is missing world " + worldName);
+                }
+            }
+        } catch (IOException | InvalidConfigurationException | RuntimeException exception) {
+            IOException rollbackFailure = rollback(promoted, backups);
+            if (rollbackFailure != null) {
+                exception.addSuppressed(rollbackFailure);
+            }
+            throw new ConfigStorageException(
+                    "Unable to save composite WorldConfig to " + dataDirectory,
+                    exception
+            );
+        } finally {
+            if (stagingDirectory != null) {
+                deleteTreeQuietly(stagingDirectory);
+            }
+            // Successful backups are intentionally retained for recovery.
+            // On rollback, backups are no longer needed and are removed.
+            if (promoted.size() != documents.size() && backupDirectoryForSave != null) {
+                deleteTreeQuietly(backupDirectoryForSave);
+            }
+        }
+    }
+
+    private IOException rollback(List<Path> promoted, Map<Path, Path> backups) {
+        IOException failure = null;
+        for (int index = promoted.size() - 1; index >= 0; index--) {
+            Path target = promoted.get(index);
+            try {
+                Path backup = backups.get(target);
+                if (backup == null) {
+                    Files.deleteIfExists(target);
+                } else {
+                    Path temporary = Files.createTempFile(target.getParent(), "otd-rollback-", ".tmp");
+                    try {
+                        Files.copy(backup, temporary, StandardCopyOption.REPLACE_EXISTING);
+                        moveReplacing(temporary, target);
+                    } finally {
+                        Files.deleteIfExists(temporary);
+                    }
+                }
+            } catch (IOException exception) {
+                if (failure == null) {
+                    failure = new IOException("One or more WorldConfig files could not be rolled back");
+                }
+                failure.addSuppressed(exception);
+            }
+        }
+        return failure;
+    }
+
+    private static void validateStagedDocument(Path staged, Path target, int expectedVersion)
+            throws IOException, InvalidConfigurationException {
+        YamlConfiguration validation = loadYaml(staged);
+        if (target.getFileName().toString().equals("global.yml")) {
+            if (validation.getInt(VERSION_KEY, -1) != expectedVersion
+                    || validation.getInt("version", -1) != expectedVersion) {
+                throw new IOException("Staged global YAML has an invalid schema version");
+            }
+        } else if (validation.getString(WORLD_NAME_KEY, "").isBlank()) {
+            throw new IOException("Staged world YAML has no logical world name");
+        }
+    }
+
+    private List<Path> listWorldFiles() {
+        if (!Files.isDirectory(worldsDirectory)) {
+            return List.of();
+        }
+        try (var stream = Files.list(worldsDirectory)) {
+            return stream
+                    .filter(Files::isRegularFile)
+                    .filter(path -> path.getFileName().toString().endsWith(".yml"))
+                    .sorted(Comparator.comparing(path -> path.getFileName().toString()))
+                    .toList();
+        } catch (IOException exception) {
+            throw new ConfigStorageException("Unable to list world configuration files", exception);
+        }
+    }
+
+    private Path resolveWorldFile(String worldName) {
+        String safeName = worldName.replaceAll("[^a-zA-Z0-9_\\-.]", "_");
+        if (safeName.isBlank() || ".".equals(safeName) || "..".equals(safeName)) {
+            safeName = "world";
+        }
+        return worldsDirectory.resolve(safeName + "-" + digest(worldName).substring(0, 12) + ".yml");
+    }
+
+    private static String digest(String value) {
+        try {
+            byte[] bytes = MessageDigest.getInstance("SHA-256").digest(value.getBytes(StandardCharsets.UTF_8));
+            StringBuilder result = new StringBuilder(bytes.length * 2);
+            for (byte item : bytes) {
+                result.append(Character.forDigit((item >>> 4) & 0xF, 16));
+                result.append(Character.forDigit(item & 0xF, 16));
+            }
+            return result.toString();
+        } catch (NoSuchAlgorithmException impossible) {
+            throw new IllegalStateException("SHA-256 is unavailable", impossible);
+        }
+    }
+
+    private static YamlConfiguration loadYaml(Path file) throws IOException, InvalidConfigurationException {
+        YamlConfiguration yaml = new YamlConfiguration();
+        yaml.loadFromString(Files.readString(file, StandardCharsets.UTF_8));
+        return yaml;
+    }
+
+    private static Map<String, Object> readSection(ConfigurationSection section) {
+        Map<String, Object> values = new LinkedHashMap<>();
+        for (String key : section.getKeys(false)) {
+            Object value = section.get(key);
+            if (value instanceof ConfigurationSection child) {
+                values.put(key, readSection(child));
+            } else if (value instanceof Map<?, ?> map) {
+                values.put(key, copyStringMap(map));
+            } else if (value instanceof List<?> list) {
+                values.put(key, copyList(list));
+            } else {
+                values.put(key, value);
+            }
+        }
+        return values;
+    }
+
+    private static Map<String, Object> copyStringMap(Map<?, ?> source) {
+        Map<String, Object> result = new LinkedHashMap<>();
+        for (Map.Entry<?, ?> entry : source.entrySet()) {
+            if (!(entry.getKey() instanceof String key)) {
+                throw new IllegalArgumentException("YAML configuration map keys must be strings");
+            }
+            result.put(key, normalizeLoadedValue(entry.getValue()));
+        }
+        return result;
+    }
+
+    private static List<Object> copyList(List<?> source) {
+        List<Object> result = new ArrayList<>(source.size());
+        for (Object value : source) {
+            result.add(normalizeLoadedValue(value));
+        }
+        return result;
+    }
+
+    private static Object normalizeLoadedValue(Object value) {
+        if (value instanceof ConfigurationSection section) {
+            return readSection(section);
+        }
+        if (value instanceof Map<?, ?> map) {
+            return copyStringMap(map);
+        }
+        if (value instanceof List<?> list) {
+            return copyList(list);
+        }
+        if (value instanceof java.util.Set<?> set) {
+            return copyList(new ArrayList<>(set));
+        }
+        return value;
+    }
+
+    private static Object toYamlValue(Object value) {
+        if (value == null || value instanceof String || value instanceof Boolean || value instanceof Number) {
+            return value;
+        }
+        if (value instanceof Character || value instanceof Enum<?> || value instanceof UUID) {
+            return value.toString();
+        }
+        if (value instanceof Map<?, ?> map) {
+            return copyStringMap(map);
+        }
+        if (value instanceof Iterable<?> iterable) {
+            List<Object> result = new ArrayList<>();
+            for (Object item : iterable) {
+                result.add(toYamlValue(item));
+            }
+            return result;
+        }
+        throw new IllegalArgumentException("Unsupported YAML configuration value type: " + value.getClass().getName());
+    }
+
+    private static Map<String, Object> mutableStringMap(Map<String, Object> source) {
+        return copyStringMap(source);
+    }
+
+    private static SetView worldNames(Map<String, Object> values) {
+        Object raw = values.get("dict");
+        if (!(raw instanceof Map<?, ?> map)) {
+            throw new IllegalArgumentException("Composite WorldConfig snapshot must contain a dict object");
+        }
+        return new SetView(new ArrayList<>(map.keySet()));
+    }
+
+    private static int worldMapSize(Map<String, Object> values) {
+        return worldNames(values).size();
+    }
+
+    private static void moveReplacing(Path source, Path target) throws IOException {
+        try {
+            Files.move(source, target, StandardCopyOption.ATOMIC_MOVE, StandardCopyOption.REPLACE_EXISTING);
+        } catch (AtomicMoveNotSupportedException ignored) {
+            Files.move(source, target, StandardCopyOption.REPLACE_EXISTING);
+        }
+    }
+
+    private static void deleteTreeQuietly(Path root) {
+        if (!Files.exists(root)) {
+            return;
+        }
+        try (var paths = Files.walk(root)) {
+            paths.sorted(Comparator.reverseOrder()).forEach(path -> {
+                try {
+                    Files.deleteIfExists(path);
+                } catch (IOException ignored) {
+                    // Cleanup failure must not hide the storage result.
+                }
+            });
+        } catch (IOException ignored) {
+            // Cleanup failure must not hide the storage result.
+        }
+    }
+
+    private static String stripYamlSuffix(String filename) {
+        return filename.substring(0, filename.length() - ".yml".length());
+    }
+
+    private static void requireConfigId(String configId) {
+        if (!CONFIG_ID.equals(configId)) {
+            throw new IllegalArgumentException("Unsupported configuration ID: " + configId);
+        }
+    }
+
+    private record WorldFile(String worldName, boolean hasLogicalName, Map<String, Object> values, Path path) {
+    }
+
+    private record SetView(List<?> values) {
+        int size() {
+            return values.size();
+        }
+
+        boolean contains(Object value) {
+            return values.contains(value);
+        }
+
+        java.util.Iterator<?> iterator() {
+            return values.iterator();
+        }
+    }
+
+    public static final class ConfigStorageException extends RuntimeException {
+        public ConfigStorageException(String message, Throwable cause) {
+            super(message, cause);
+        }
+    }
+}
