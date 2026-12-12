@@ -6,7 +6,7 @@ algorithm it invokes.
 
 | Populator | Current generation implementation | Migration destination |
 | --- | --- | --- |
-| Roguelike | `AsyncRoguelikeDungeon` + `AsyncWorldEditor` + `forge_sandbox.greymerk` task pipeline | Pure settings/layout planning in `otd-generator`; chunk/block application in `otd-platform-paper` |
+| Roguelike | `AsyncRoguelikeDungeon` + `AsyncWorldEditor` + `forge_sandbox.greymerk` task pipeline | Pure theme filtering and seeded selection now in `otd-generator`; Greymerk settings mapping and chunk/block application remain in the legacy/Paper adapter |
 | Doomlike | `forge_sandbox.jaredbgreat.dldungeons.builder.Builder.placeDungeonAsync` | DLDungeons planning adapter, then Paper application adapter |
 | Battle Tower | OTD-owned `otd.dungeon.battletower.BattleTower`; selects type from OTD biome dictionary | Pure biome-tag/theme selection is now in `otd-generator`; Paper/legacy adapter samples biome and applies the unchanged tower builder |
 | Smoofy | OTD-owned `SmoofyDungeonPopulator.SmoofyDungeonInstance` and `AsyncWorldEditor` | Pure maze/layout plan, then bounded Paper application |

@@ -99,3 +99,19 @@ non-positive-weight configuration. Unknown and duplicate generator IDs are
 rejected before a spawn plan is created. The legacy Paper wrapper remains
 responsible for translating `SimpleWorldConfig` and WorldEdit availability
 into plain preferences; the module owns ordering and spacing metadata.
+
+
+## Roguelike theme selection
+
+The legacy `RoguelikePopulator.generateDungeonWithRandomTheme()` used a
+fixed-order `ArrayList` filtered by the 11 world-config theme flags, then
+selected one entry with a single `Random.nextInt(size)` call. The pure
+`RoguelikeThemeSelector` now owns the enum order, filtering and bounded random
+choice. The legacy adapter only translates config booleans to enum values and
+maps the selected enum back to the existing Greymerk `SettingsContainer`
+object.
+
+The exhaustive test compares every one of the 2,048 theme-flag combinations
+over fixed seeds against the original list-building logic, including the empty
+set's zero-bound exception and random-stream preservation. The underlying
+Greymerk generator and its world-editing pipeline remain unchanged.
