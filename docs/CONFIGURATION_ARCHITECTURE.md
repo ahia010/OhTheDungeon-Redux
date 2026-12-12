@@ -31,9 +31,38 @@ carry a version of their own: they inherit the schema version from
 marker. Tests cover all three cases and snapshot round-tripping.
 
 Writes are staged in a temporary file, parsed again for validation, then
-promoted with an atomic move when the filesystem supports it. This adapter is
-not yet wired into the legacy WorldConfig startup path; that remains gated on
-fixture-based migration parity.
+promoted with an atomic move when the filesystem supports it. New per-world
+files carry `_otd_world_name` metadata so their logical names survive the
+hashed filename.
+
+## Composite legacy WorldConfig repository
+
+The Paper platform module also contains `PaperWorldConfigRepository` for the
+historical `otd:world-config` document. It reads `global.yml` and all
+per-world files into one snapshot, with global settings at the root and world
+settings under `dict`. The schema version comes from the global marker or
+legacy `version` field; if only world files exist, the adapter uses the
+legacy model's default version 14. Legacy per-world files do not carry their
+own schema version.
+
+New writes use immutable generations below `worlds/.otd-versions/<generation>/`.
+Each world file records its logical name. The global file contains
+`_otd_world_names` and a `_otd_world_files` list whose entries contain the
+world name and its versioned relative path. Names are stored as list values,
+not YAML map keys, so world names containing dots remain intact.
+
+The adapter stages and parses every generated document first, promotes the
+new immutable world files, then atomically replaces `global.yml` last. That
+global file is the commit pointer: a process interruption before the switch
+leaves the prior generation active. Existing `global.yml` is copied into a
+unique `old/world-config-<id>/` backup before replacement. Legacy top-level
+world files and old generations are retained; the active manifest prevents
+stale files from resurrecting removed worlds. There is not yet a retention or
+garbage-collection policy for old generations.
+
+Both Paper repositories are intentionally not wired into legacy startup. The
+composite adapter covers YAML only; migration from SQLite and JSON still has
+to be bridged while preserving the loader's source precedence.
 
 ## Safety guarantees
 
@@ -72,23 +101,24 @@ current-schema normalization, and refusal to downgrade future versions.
 These are source-derived characterization tests, not yet a differential run
 against the legacy Bukkit updater.
 
-## Remaining adapter gap
+## Remaining migration gates
 
-`PaperYamlConfigRepository` currently exposes a global file and individual
-world files as separate snapshots. That does not yet satisfy the composite
-`otd:world-config` contract required by the historical migration sequence.
-The world files also need a stable logical-name marker for hashed filenames,
-and legacy world files must inherit their schema version from `global.yml`.
-Do not wire the migration into startup until the adapter can assemble and
-persist the composite document safely.
+The composite YAML adapter now exists and has repository tests for legacy
+layout loading, schema inheritance, hashed logical names, dotted world names,
+immutable-generation round-tripping, retained legacy sources, removed-world
+manifests and missing-file failure. The migration is still not wired into
+legacy startup.
 
-The next slice is to implement and test that composite YAML repository:
-read global metadata and every world file, restore logical world names,
-preserve the global schema version, stage and validate the complete output,
-then promote it without archiving legacy inputs until the destination is
-verified. After that, add golden YAML fixtures and a differential harness
-against `WorldConfig.update()` before switching the compatibility loader. Before any
-startup cutover, add representative fixtures for each historical version and
-compare the fully migrated legacy model against the new snapshot migration
-output. Keep the original JSON/SQLite/YAML source files until the destination
-has been read back and verified.
+The remaining work before a startup cutover is:
+1. Add golden YAML fixtures for versions 0–14 and execute the old Bukkit
+   `WorldConfig.update()` alongside the new pure-data migrator on equivalent
+   inputs. The current inline parameterized snapshots are source-derived
+   characterization tests, not a direct differential parity harness.
+2. Bridge the legacy SQLite and JSON sources in their existing precedence,
+   keeping each original source until the selected destination is read back
+   and verified.
+3. Add failure-injection and restart-recovery tests for the repository's
+   generation switch, including backup recovery and a policy for pruning old
+   generations.
+4. Wire the new composite repository into startup only after those tests pass;
+   keep the legacy model available during the transition.
