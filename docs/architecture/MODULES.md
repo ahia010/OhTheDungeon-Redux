@@ -26,8 +26,8 @@ extension point, not a claim that the corresponding feature is implemented.
 
 | Module | Package areas |
 | --- | --- |
-| `otd-api` | `generation`, `integration`, `task`, `config`, `dungeon`, `loot`, `platform`, `ui` |
-| `otd-core` | runtime root, `execution`, `generation`, `integration`, `lifecycle`, `registry` |
+| `otd-api` | `generation`, `integration`, `task`, `module`, `config`, `dungeon`, `loot`, `platform`, `ui` |
+| `otd-core` | runtime root, `execution`, `generation`, `integration`, `lifecycle`, `registry`, `module` |
 | `otd-config` | `schema`, `migration`, `repository` plus current snapshot and migration services |
 | `otd-dungeon` | `model`, `instance`, `party`, `progression` |
 | `otd-generator` | `random`, `spawn`, `planning`, `layout`, `placement`, `structure` |
@@ -40,6 +40,24 @@ Every required module publishes
 `META-INF/otd/modules/<module>.properties` with its module name, role and
 Java baseline. The build verifies the descriptor, module documentation,
 source root, metadata and dependency graph before the plugin assembly check.
+
+## Runtime module lifecycle
+
+The API defines `OtdModule` and `ModuleContext`. The plugin composition root
+registers implementations with `ModuleManager` in `otd-core`. The manager
+validates namespaced ids and required dependencies, computes a deterministic
+topological startup order, and rejects missing dependencies or cycles before
+starting anything.
+
+Modules publish shared services by contract type during initialization.
+Service registrations are owned by the publishing module and are removed when
+that module shuts down. Shutdown runs in reverse initialization order, so a
+dependent module can still use its dependencies while releasing resources.
+If initialization fails, the failing module is asked to clean up and all
+previously started modules are rolled back in reverse order.
+
+This is runtime wiring only; it does not move dungeon, loot, GUI or generator
+feature implementations into the modules prematurely.
 
 ## Optional integration projects
 

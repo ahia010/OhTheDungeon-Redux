@@ -6,6 +6,7 @@ Public contracts shared by the OTD modules and optional adapters.
 - Platform-neutral interfaces and immutable transfer objects.
 - Generator input/output contracts.
 - Integration provider SPI and task-dispatch contracts.
+- Module lifecycle and module-scoped service publication contracts.
 
 ## Rules
 - No Bukkit, Paper, NMS, database-driver, or third-party plugin imports.
