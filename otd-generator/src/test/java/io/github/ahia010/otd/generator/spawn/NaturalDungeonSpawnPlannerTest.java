@@ -32,17 +32,22 @@ class NaturalDungeonSpawnPlannerTest {
     }
 
     @Test void doesNotEvaluatePlatformGateWhenSpacingRejectsChunk() {
-        long rejectedSeed = -1;
-        for (long seed = 0; seed < 10_000; seed++) {
-            if (DungeonSpawnPlanner.plan(new Random(seed), 1234L, "world", 1, 0, 2, OPTIONS).isEmpty()) {
-                rejectedSeed = seed;
-                break;
+        int rejectedX = Integer.MIN_VALUE;
+        int rejectedZ = Integer.MIN_VALUE;
+        search:
+        for (int x = -64; x <= 64; x++) {
+            for (int z = -64; z <= 64; z++) {
+                if (DungeonSpawnPlanner.plan(new Random(42), 1234L, "world", x, z, 2, OPTIONS).isEmpty()) {
+                    rejectedX = x;
+                    rejectedZ = z;
+                    break search;
+                }
             }
         }
-        assertTrue(rejectedSeed >= 0, "expected to find a deterministic spacing rejection seed");
+        assertNotEquals(Integer.MIN_VALUE, rejectedX, "expected a deterministic spacing rejection coordinate");
         AtomicInteger calls = new AtomicInteger();
         var result = NaturalDungeonSpawnPlanner.plan(
-                new Random(rejectedSeed), 1234L, "world", 1, 0, 2, OPTIONS,
+                new Random(42), 1234L, "world", rejectedX, rejectedZ, 2, OPTIONS,
                 ignored -> { calls.incrementAndGet(); return true; });
         assertTrue(result.isEmpty());
         assertEquals(0, calls.get());
