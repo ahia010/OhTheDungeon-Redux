@@ -40,7 +40,10 @@ See [Legacy source inventory](audit/LEGACY_INVENTORY.md),
   docs/CONFIGURATION_ARCHITECTURE.md.
 - Added a Paper YAML repository adapter with schema metadata, legacy world-file
   lookup fallback, collision-resistant new filenames, temporary-file validation
-  and atomic promotion. The adapter is not yet connected to legacy startup.
+  and atomic promotion. Legacy world files correctly inherit their schema
+  version from global.yml; explicit per-world schema markers take precedence.
+  Added Paper adapter tests for legacy version lookup and snapshot round-tripping.
+  The adapter is not yet connected to legacy startup.
 - Added an optional integration SPI with plugin lookup, provider registration,
   availability checks, late registration, immediate unregister/disable,
   retry after another plugin becomes enabled, failure isolation and
@@ -100,7 +103,9 @@ See [Legacy source inventory](audit/LEGACY_INVENTORY.md),
 
 ## Next migration targets
 
-1. Add characterization fixtures for legacy world config versions 0–13.
+1. Add characterization fixtures for legacy world config versions 0–14, including
+   the empty-world version-11 case, and compare old updater output with the
+   proposed snapshot migrations.
 2. Move config lookup and biome validation behind Paper platform adapters.
 3. Extract each generator's pure room/layout planning from its world mutation.
 4. Add version 0–14 WorldConfig fixtures and prove migration parity before wiring PaperYamlConfigRepository into startup; retain legacy WorldConfig as the compatibility model until then.
