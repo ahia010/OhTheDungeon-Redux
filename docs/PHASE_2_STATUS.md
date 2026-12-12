@@ -467,3 +467,12 @@ See [Legacy source inventory](audit/LEGACY_INVENTORY.md),
 - Preserved legacy layer/X/Z traversal, mutable initial-layer skip, surface window behavior, underground wall behavior, stairwell offset, top ledge, and chest-preserving clear operation.
 - Bukkit now interprets the plan and performs world reads/writes; the plan has no Bukkit dependency.
 - Added tests for operation ordering/immutability, foundation fill, window differences, initial-layer skip, and top ledge/stair placement.
+
+
+### Battle Tower complete floor layout bundle
+
+- Added immutable platform-independent `BattleTowerFloorPlan` to assemble each floor's ordered shell operations and fixed reinforcement, spawner, chest-pedestal and lighting coordinates.
+- The Paper adapter now consumes this single floor layout bundle instead of independently rebuilding shell operations and looking up each coordinate list during placement.
+- Reinforcement coordinates are emitted only for the legacy second-floor reinforcement state. The floor-state record remains the source of reward-floor and hole-attempt decisions.
+- The plan defensively copies every operation/coordinate list. It deliberately does not pre-roll mobs, chest materials, loot or hole candidates: those random draws remain at their original execution points, and live block checks remain in the Paper adapter to preserve random-stream and world-state behavior.
+- Added tests for complete plan assembly, exact coordinate groups, immutability, reinforcement eligibility and surface/underground shell differences.

@@ -55,6 +55,7 @@ import io.github.ahia010.otd.generator.battletower.BattleTowerChestSelector;
 import io.github.ahia010.otd.generator.battletower.BattleTowerLootSelector;
 import io.github.ahia010.otd.generator.battletower.BattleTowerGenerationPlan;
 import io.github.ahia010.otd.generator.battletower.BattleTowerBlockPlan;
+import io.github.ahia010.otd.generator.battletower.BattleTowerFloorPlan;
 import io.github.ahia010.otd.generator.battletower.BattleTowerChestSelector.ChestPlan;
 import io.github.ahia010.otd.generator.battletower.BattleTowerLayout.Offset;
 
@@ -79,25 +80,26 @@ public class BattleTower {
 		List<Location> loc = new ArrayList<>();
 		List<Material> mat = new ArrayList<>();
 
-		for (BattleTowerGenerationPlan.Floor floorPlan : BattleTowerGenerationPlan.create(
+		for (BattleTowerGenerationPlan.Floor floorState : BattleTowerGenerationPlan.create(
 				heightPlan, underground, towerChosen.ordinal())) {
-			int builderHeight = floorPlan.builderHeight();
-			int floor = floorPlan.floorAtStart();
-			boolean topFloor = floorPlan.topFloor();
+			BattleTowerFloorPlan floorPlan = BattleTowerFloorPlan.create(floorState, underground);
+			int builderHeight = floorPlan.floor().builderHeight();
+			int floor = floorPlan.floor().floorAtStart();
+			boolean topFloor = floorPlan.floor().topFloor();
 
-			for (BattleTowerBlockPlan.Operation operation : BattleTowerBlockPlan.create(floorPlan, underground)) {
+			for (BattleTowerBlockPlan.Operation operation : floorPlan.shellOperations()) {
 				applyBlockOperation(world, ix, builderHeight, kz, operation,
 						towerWallBlockMaterial, towerFloorBlockData, towerChosen.getStairBlockMaterial(),
 						floorPlan.floorAtStart());
 			}
 
-			if (floorPlan.secondFloorReinforcements()) {
-				for (Offset offset : BattleTowerLayout.secondFloorReinforcements()) {
+			if (!floorPlan.reinforcementPositions().isEmpty()) {
+				for (Offset offset : floorPlan.reinforcementPositions()) {
 					world.getBlockAt(ix + offset.x(), builderHeight + offset.y(), kz + offset.z())
 							.setType(towerWallBlockMaterial, false);
 				}
 			}
-			if (floorPlan.rewardSpawnerFloor()) {
+			if (floorPlan.floor().rewardSpawnerFloor()) {
 //				if (towerChosen != TowerTypes.Null) {
 //					world.spawnEntity(new Location(world, ix + 0.5D, builderHeight + 6, kz + 0.5D),
 //							EntityType.WITHER_SKELETON);
@@ -134,13 +136,13 @@ try {
 				}
 			}
 			// chest pedestal
-			for (Offset offset : BattleTowerLayout.chestPedestalPositions()) {
+			for (Offset offset : floorPlan.chestPedestalPositions()) {
 				world.getBlockAt(ix + offset.x(), builderHeight + offset.y(), kz + offset.z())
 						.setBlockData(towerFloorBlockData, false);
 			}
 
 			if (towerChosen != TowerTypes.Null) {
-				boolean best_chest = floorPlan.rewardChestFloor();
+				boolean best_chest = floorPlan.floor().rewardChestFloor();
 				boolean box = true;
 				if (best_chest && WorldConfig.wc.dict.containsKey(world.getName())) {
 					SimpleWorldConfig swc = WorldConfig.wc.dict.get(world.getName());
@@ -164,7 +166,7 @@ try {
 			}
 
 			// move lights builder a bit higher, to support non-opaque lights such as lamps
-			for (Offset offset : BattleTowerLayout.lightPositions()) {
+			for (Offset offset : floorPlan.lightPositions()) {
 				Block lightBlock = world.getBlockAt(ix + offset.x(), builderHeight + offset.y(), kz + offset.z());
 				if (towerLightBlockMaterial == Material.TORCH) {
 					lightBlock.setBlockData(BlockConst.TORCH, false);
@@ -174,7 +176,7 @@ try {
 			}
 
 			if (towerChosen != TowerTypes.Null) {
-				int limit = floorPlan.holeAttemptLimit();
+				int limit = floorPlan.floor().holeAttemptLimit();
 				for (int l3 = 0; l3 < limit && !topFloor; l3++) {
 					BattleTowerHoleCandidate candidate = BattleTowerHoleSelector.nextCandidate(random);
 					if (candidate == null) {
