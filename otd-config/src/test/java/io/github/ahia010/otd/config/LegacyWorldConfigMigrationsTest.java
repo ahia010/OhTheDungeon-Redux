@@ -35,6 +35,9 @@ class LegacyWorldConfigMigrationsTest {
 
         assertEquals(sourceVersion <= 0 ? "BOX" : "CUSTOM",
                 object(world, "battletower").get("chest"));
+        assertEquals(sourceVersion <= 2 ? 10 : 99,
+                number(migrated.values(), "rollCoolDownInSecond"));
+        assertEquals(sourceVersion <= 2, migrated.values().get("egg_change_spawner"));
 
         assertEquals(sourceVersion <= 1 ? 3 : 99, number(world, "smoofy_weight"));
         assertEquals(sourceVersion <= 1,
@@ -89,7 +92,9 @@ class LegacyWorldConfigMigrationsTest {
                 "smoofydungeon",
                 "castle"
         )) {
-            assertEquals(true, object(plotWorld, generator).get("doNaturalSpawn"), generator);
+            boolean expectedNaturalSpawn = !(generator.equals("castle") && sourceVersion <= 9);
+            assertEquals(expectedNaturalSpawn,
+                    object(plotWorld, generator).get("doNaturalSpawn"), generator);
         }
     }
 
