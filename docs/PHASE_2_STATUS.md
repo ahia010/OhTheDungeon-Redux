@@ -593,3 +593,10 @@ See [Legacy source inventory](audit/LEGACY_INVENTORY.md),
 - Preserved the legacy completion registration count (the original critical-set size), the string-form chunk filter, zero-based delay progression, and the current future callback behavior. In particular, this extraction does not introduce new failure/cancellation completion semantics or alter when loot runs.
 - Added tests for iteration order, positive/negative chunk coordinates, filter behavior, delay assignment, completion-count compatibility and immutable dispatch output.
 - CI compilation/tests are required before this change is considered validated; no live Paper/Purpur asynchronous generation test has been run.
+
+
+### Maven compatibility import correction — 2026-12-13
+
+- The first CI run after the delayed-dispatch extraction passed the Gradle architecture build but exposed a missing import in the legacy Maven source set: `AsyncRoguelikeDungeon` referenced the new generator-module planner without importing its package.
+- Added the explicit import. No runtime behavior or planner logic changed.
+- The failure was isolated to Maven compilation; the Gradle module build and tests had passed. Both Maven push and PR workflows will be rerun on this correction.

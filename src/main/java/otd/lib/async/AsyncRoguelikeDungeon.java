@@ -16,6 +16,8 @@
  */
 package otd.lib.async;
 
+import io.github.ahia010.otd.generator.roguelike.RoguelikeChunkDispatchPlanner;
+
 import java.io.IOException;
 import java.nio.file.Files;
 import java.nio.file.Path;
