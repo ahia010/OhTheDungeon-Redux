@@ -183,7 +183,7 @@ class LegacyWorldConfigMigrationsTest {
                 "antman_weight", 99,
                 "ant_man_dungeon", map("doNaturalSpawn", true),
                 "aether_weight", 99,
-                "aether_dungeon", map("height", 77, "cloud", false),
+                "aether_dungeon", map("height", 77, "cloud", false, "doNaturalSpawn", true),
                 "prevent_spawner_dropping", true,
                 "lich_weight", 99,
                 "lich_tower", map("doArt", false),
