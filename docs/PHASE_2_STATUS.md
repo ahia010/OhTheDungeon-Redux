@@ -186,3 +186,25 @@ See [Legacy source inventory](audit/LEGACY_INVENTORY.md),
 - CI passed on `7cf59f09542339212c523c77583592f38b1d165a`:
   Gradle architecture build `48917227118` and legacy Maven build
   `48917227202`. No live Paper/Purpur server acceptance test has been run.
+
+
+## Configuration module composition — 2026-12-12
+
+- Added `ConfigModule` to `otd-config`. The composition root injects the
+  platform-neutral `ConfigRepository` contract and `ConfigMigrationRegistry`;
+  the module publishes its configured `ConfigService` through `ModuleContext`.
+- The new Paper/Purpur bootstrap injects `PaperWorldConfigRepository` and
+  `LegacyWorldConfigMigrations.registry()`. Constructing the adapter does not
+  read or rewrite files; the service is available for future modules without
+  changing the old startup loader or configuration precedence.
+- The runtime currently registers three real modules: `otd:config`,
+  `otd:generator` and `otd:integrations`. Dungeon, Loot and UI remain
+  structural modules until their actual domain services are migrated.
+- Added a ConfigModule service-publication test. The plugin assembly guard now
+  verifies `ConfigModule.class` and the config module metadata in the final JAR.
+- The legacy Maven build-helper source roots now include `otd-api`,
+  `otd-generator` and `otd-config`, keeping the old artifact buildable while
+  the Gradle modules evolve independently.
+- CI passed on `dd8412765170450c591dc3c9c7822cc4711dd75c`:
+  Gradle architecture build `48917871275` and Maven build
+  `48917871229`. No live Paper/Purpur acceptance test has been run.
