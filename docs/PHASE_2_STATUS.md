@@ -556,3 +556,12 @@ See [Legacy source inventory](audit/LEGACY_INVENTORY.md),
 - Preserved the legacy order exactly: theme rare roll, biome lookup only when the rare Netherrack path misses, candidate roll when candidates exist, configured-bottom lookup, then underground boolean only when the sampled surface is more than five blocks above bottom.
 - Added supplier-order tests for rare and ordinary theme paths, threshold behavior, null validation, and exhaustive biome-tag combinations across 256 seeds with next-random-value equivalence.
 - The Bukkit populator remains responsible for terrain sampling, invoking `BattleTower.generate`, affected-chunk event scheduling and logging. No live Paper/Purpur acceptance test has been run.
+
+
+### Natural dungeon spawn eligibility pipeline — 2026-12-13
+
+- Added platform-neutral `NaturalDungeonSpawnPlanner` to coordinate weighted generator selection, deterministic chunk spacing, and a final lazily evaluated platform-eligibility gate.
+- Updated `DungeonPopulator` to provide the final eligibility stage as an adapter callback. The selected generator's biome exclusions and the Bukkit biome query are now evaluated only after a generator has been selected and the chunk has passed spacing.
+- Preserved the legacy ordering: weighted selection and spacing first; selected-populator lookup next; biome-exclusion config read and sample-biome query only for a valid selected generator; generation only when the biome is not excluded.
+- Kept the exact biome identifier comparison in `NaturalDungeonBiomePolicy`, existing `DungeonSpawnPlanner` weighted random stream, spacing seed/formula, and generator invocation with the caller's original `Random` and `Chunk`.
+- Added tests for eligibility callback timing, no-candidate and spacing-rejection short circuits, rejected-gate random-stream equivalence, and null validation. No live Paper/Purpur natural-spawn acceptance test has been run.

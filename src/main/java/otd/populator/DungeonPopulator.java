@@ -35,7 +35,7 @@ import otd.config.WorldConfig;
 import io.github.ahia010.otd.generator.spawn.DungeonSpawnDecision;
 import io.github.ahia010.otd.generator.spawn.DungeonSpawnOption;
 import io.github.ahia010.otd.generator.spawn.DungeonSpawnOptionsFactory;
-import io.github.ahia010.otd.generator.spawn.DungeonSpawnPlanner;
+import io.github.ahia010.otd.generator.spawn.NaturalDungeonSpawnPlanner;
 import io.github.ahia010.otd.generator.spawn.DungeonSpawnSetting;
 import io.github.ahia010.otd.generator.spawn.NaturalDungeonGeneratorCatalog;
 import io.github.ahia010.otd.generator.spawn.NaturalDungeonBiomePolicy;
@@ -86,35 +86,38 @@ public class DungeonPopulator extends BlockPopulator {
         }
         List<DungeonSpawnOption> options = DungeonSpawnOptionsFactory.create(settings);
 
-        Optional<DungeonSpawnDecision> decision = DungeonSpawnPlanner.plan(
+        Optional<DungeonSpawnDecision> decision = NaturalDungeonSpawnPlanner.plan(
                 random,
                 world.getSeed(),
                 worldName,
                 source.getX(),
                 source.getZ(),
                 worldConfig.distance,
-                options
+                options,
+                candidate -> {
+                    IPopulator candidatePopulator = populators.get(candidate.generatorId());
+                    if (candidatePopulator == null) {
+                        return false;
+                    }
+
+                    Set<String> biomeExclusions = candidatePopulator.getBiomeExclusions(world);
+                    NaturalDungeonSpawnLocation sample = NaturalDungeonSpawnLocation.fromChunk(
+                            candidate.chunkX(),
+                            candidate.chunkZ()
+                    );
+                    String biomeIdentifier = MultiVersion.getBiome(
+                            world, sample.blockX(), sample.blockZ()).toString();
+                    return !NaturalDungeonBiomePolicy.isExcluded(biomeExclusions, biomeIdentifier);
+                }
         );
         if (decision.isEmpty()) {
             return;
         }
 
         IPopulator selected = populators.get(decision.get().generatorId());
-        if (selected == null) {
-            return;
+        if (selected != null) {
+            selected.generateDungeon(world, random, source);
         }
-
-        Set<String> biomeExclusions = selected.getBiomeExclusions(world);
-        NaturalDungeonSpawnLocation sample = NaturalDungeonSpawnLocation.fromChunk(
-                source.getX(),
-                source.getZ()
-        );
-        String biomeIdentifier = MultiVersion.getBiome(world, sample.blockX(), sample.blockZ()).toString();
-        if (NaturalDungeonBiomePolicy.isExcluded(biomeExclusions, biomeIdentifier)) {
-            return;
-        }
-
-        selected.generateDungeon(world, random, source);
     }
 
     private static void addSetting(
