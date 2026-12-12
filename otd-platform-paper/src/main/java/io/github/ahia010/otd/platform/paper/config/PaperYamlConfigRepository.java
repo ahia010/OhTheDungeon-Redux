@@ -1,7 +1,7 @@
 package io.github.ahia010.otd.platform.paper.config;
 
 import io.github.ahia010.otd.config.ConfigRepository;
-import io.github.ahia010.otd.config.ConfigSnapshot;
+import io.github.ahia010.otd.api.config.ConfigSnapshot;
 import org.bukkit.configuration.ConfigurationSection;
 import org.bukkit.configuration.InvalidConfigurationException;
 import org.bukkit.configuration.file.YamlConfiguration;

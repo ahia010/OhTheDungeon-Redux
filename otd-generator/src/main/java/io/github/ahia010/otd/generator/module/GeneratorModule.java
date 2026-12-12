@@ -2,7 +2,8 @@ package io.github.ahia010.otd.generator.module;
 
 import io.github.ahia010.otd.api.module.ModuleContext;
 import io.github.ahia010.otd.api.module.OtdModule;
-import io.github.ahia010.otd.generator.registry.DungeonGeneratorRegistry;
+import io.github.ahia010.otd.api.generation.DungeonGeneratorRegistry;
+import io.github.ahia010.otd.generator.registry.DefaultDungeonGeneratorRegistry;
 
 import java.util.Objects;
 
@@ -15,7 +16,7 @@ import java.util.Objects;
  */
 public final class GeneratorModule implements OtdModule {
 
-    private final DungeonGeneratorRegistry registry = new DungeonGeneratorRegistry();
+    private final DefaultDungeonGeneratorRegistry registry = new DefaultDungeonGeneratorRegistry();
 
     @Override
     public String id() {

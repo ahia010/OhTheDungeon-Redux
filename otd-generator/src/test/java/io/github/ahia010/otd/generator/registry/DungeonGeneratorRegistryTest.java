@@ -13,7 +13,7 @@ class DungeonGeneratorRegistryTest {
 
     @Test
     void registersAndFindsGeneratorByStableId() {
-        DungeonGeneratorRegistry registry = new DungeonGeneratorRegistry();
+        DungeonGeneratorRegistry registry = new DefaultDungeonGeneratorRegistry();
         DungeonGenerator generator = generator("otd:test");
 
         registry.register(generator);

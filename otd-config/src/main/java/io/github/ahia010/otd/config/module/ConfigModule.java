@@ -1,7 +1,9 @@
 package io.github.ahia010.otd.config.module;
 
+import io.github.ahia010.otd.api.config.ConfigSnapshot;
 import io.github.ahia010.otd.api.module.ModuleContext;
 import io.github.ahia010.otd.api.module.OtdModule;
+import io.github.ahia010.otd.api.config.ConfigurationService;
 import io.github.ahia010.otd.config.ConfigMigrationRegistry;
 import io.github.ahia010.otd.config.ConfigRepository;
 import io.github.ahia010.otd.config.ConfigService;
@@ -34,6 +36,6 @@ public final class ConfigModule implements OtdModule {
     @Override
     public void initialize(ModuleContext context) {
         Objects.requireNonNull(context, "context")
-                .registerService(ConfigService.class, configService);
+                .registerService(ConfigurationService.class, configService);
     }
 }

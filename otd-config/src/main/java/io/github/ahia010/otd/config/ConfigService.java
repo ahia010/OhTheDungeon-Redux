@@ -1,5 +1,7 @@
 package io.github.ahia010.otd.config;
 
+import io.github.ahia010.otd.api.config.ConfigSnapshot;
+import io.github.ahia010.otd.api.config.ConfigurationService;
 import java.util.Objects;
 import java.util.Optional;
 
@@ -7,7 +9,7 @@ import java.util.Optional;
  * Loads and upgrades immutable configuration snapshots.
  * A failed migration never replaces the stored snapshot.
  */
-public final class ConfigService {
+public final class ConfigService implements ConfigurationService {
 
     private final ConfigRepository repository;
     private final ConfigMigrationRegistry migrations;

@@ -1,4 +1,4 @@
-package io.github.ahia010.otd.config;
+package io.github.ahia010.otd.api.config;
 
 import java.util.ArrayList;
 import java.util.Collection;

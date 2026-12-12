@@ -6,7 +6,7 @@ Configuration model, validation, versioning and migration logic.
 - Immutable configuration snapshots and schema definitions.
 - Migration registration and execution.
 - Repository contracts and in-memory implementations for tests.
-- `ConfigModule`, which publishes a configured `ConfigService` into the runtime module service registry.
+- `ConfigModule`, which publishes the API `ConfigurationService` contract into the runtime module service registry.
 
 ## Rules
 - Depend only on `otd-api`.

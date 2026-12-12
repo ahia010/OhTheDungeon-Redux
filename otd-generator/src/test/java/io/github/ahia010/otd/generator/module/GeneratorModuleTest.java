@@ -4,7 +4,7 @@ import io.github.ahia010.otd.api.generation.DungeonGenerator;
 import io.github.ahia010.otd.api.generation.DungeonGenerationContext;
 import io.github.ahia010.otd.api.generation.DungeonPlan;
 import io.github.ahia010.otd.api.module.ModuleContext;
-import io.github.ahia010.otd.generator.registry.DungeonGeneratorRegistry;
+import io.github.ahia010.otd.api.generation.DungeonGeneratorRegistry;
 import org.junit.jupiter.api.Test;
 
 import java.util.HashMap;

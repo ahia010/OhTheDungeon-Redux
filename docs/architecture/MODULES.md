@@ -57,9 +57,10 @@ If initialization fails, the failing module is asked to clean up and all
 previously started modules are rolled back in reverse order.
 
 The first runtime module integrations are `otd:config`, `otd:generator` and
-`otd:integrations`. The configuration module publishes the configured
-`ConfigService`; the generator module owns and publishes
-`DungeonGeneratorRegistry`; the integration module owns and publishes
+`otd:integrations`. The configuration module publishes the API
+`ConfigurationService` contract; the generator module owns a concrete
+`DefaultDungeonGeneratorRegistry` and publishes it through the API
+`DungeonGeneratorRegistry` contract; the integration module owns and publishes
 `IntegrationRegistrar`. `DungeonRuntime` owns only the generic module manager,
 and `otd-plugin` composes the modules. The composition root injects
 `PaperWorldConfigRepository` and `LegacyWorldConfigMigrations` into

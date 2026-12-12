@@ -2,7 +2,7 @@ package otd.config;
 
 import com.google.gson.Gson;
 import com.google.gson.reflect.TypeToken;
-import io.github.ahia010.otd.config.ConfigSnapshot;
+import io.github.ahia010.otd.api.config.ConfigSnapshot;
 import io.github.ahia010.otd.config.LegacyWorldConfigMigrations;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.params.ParameterizedTest;

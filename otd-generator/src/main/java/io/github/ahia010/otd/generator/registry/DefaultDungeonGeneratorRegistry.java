@@ -1,6 +1,7 @@
 package io.github.ahia010.otd.generator.registry;
 
 import io.github.ahia010.otd.api.generation.DungeonGenerator;
+import io.github.ahia010.otd.api.generation.DungeonGeneratorRegistry;
 
 import java.util.Comparator;
 import java.util.List;
@@ -10,7 +11,7 @@ import java.util.concurrent.ConcurrentHashMap;
 import java.util.concurrent.ConcurrentMap;
 
 /** Thread-safe registry for generation providers. */
-public final class DungeonGeneratorRegistry {
+public final class DefaultDungeonGeneratorRegistry implements DungeonGeneratorRegistry {
 
     private final ConcurrentMap<String, DungeonGenerator> generators = new ConcurrentHashMap<>();
 

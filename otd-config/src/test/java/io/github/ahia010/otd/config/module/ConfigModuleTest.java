@@ -1,9 +1,9 @@
 package io.github.ahia010.otd.config.module;
 
 import io.github.ahia010.otd.api.module.ModuleContext;
+import io.github.ahia010.otd.api.config.ConfigSnapshot;
+import io.github.ahia010.otd.api.config.ConfigurationService;
 import io.github.ahia010.otd.config.ConfigMigrationRegistry;
-import io.github.ahia010.otd.config.ConfigService;
-import io.github.ahia010.otd.config.ConfigSnapshot;
 import io.github.ahia010.otd.config.InMemoryConfigRepository;
 import org.junit.jupiter.api.Test;
 
@@ -24,7 +24,7 @@ class ConfigModuleTest {
 
         module.initialize(context);
 
-        ConfigService service = context.service(ConfigService.class).orElseThrow();
+        ConfigService service = context.service(ConfigurationService.class).orElseThrow();
         ConfigSnapshot snapshot = new ConfigSnapshot(
                 "otd:test",
                 1,

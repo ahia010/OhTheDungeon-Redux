@@ -1,5 +1,6 @@
 package io.github.ahia010.otd.config;
 
+import io.github.ahia010.otd.api.config.ConfigSnapshot;
 import java.util.Optional;
 
 /**

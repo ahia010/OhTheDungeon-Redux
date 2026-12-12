@@ -1,6 +1,6 @@
 package io.github.ahia010.otd.platform.paper.config;
 
-import io.github.ahia010.otd.config.ConfigSnapshot;
+import io.github.ahia010.otd.api.config.ConfigSnapshot;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
 import org.bukkit.configuration.file.YamlConfiguration;
