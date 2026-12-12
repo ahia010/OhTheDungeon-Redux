@@ -404,11 +404,13 @@ public final class LegacyWorldConfigMigrations {
 
     private static void forEachWorld(Map<String, Object> values, Consumer<Map<String, Object>> action) {
         Map<String, Object> worlds = objectMap(values, "dict");
-        for (Object rawWorld : worlds.values()) {
-            if (!(rawWorld instanceof Map<?, ?> map)) {
+        for (Map.Entry<String, Object> entry : new ArrayList<>(worlds.entrySet())) {
+            if (!(entry.getValue() instanceof Map<?, ?> worldMap)) {
                 throw new IllegalArgumentException("Each world config must be an object");
             }
-            action.accept(stringKeyMap(map));
+            Map<String, Object> world = stringKeyMap(worldMap);
+            action.accept(world);
+            worlds.put(entry.getKey(), world);
         }
     }
 
