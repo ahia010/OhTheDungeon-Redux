@@ -16,9 +16,19 @@ import otd.config.SimpleWorldConfig;
 import otd.config.WorldConfig;
 import otd.dungeon.battletower.TreasureList.ItemStackNode;
 
-/** Paper/Bukkit adapter for populating generated Battle Tower containers. */
+/**
+ * BattleTower 宝箱战利品的 Bukkit 适配器。
+ * <p>先按世界配置决定是否加入内置战利品，再追加该世界自定义掉落表。
+ * 两组掉落分别按原有列表顺序消费随机数；不得合并或重排规则，否则会改变旧版掉落结果。</p>
+ */
 final class BattleTowerChestLootAdapter {
     private BattleTowerChestLootAdapter() {}
+    /**
+     * 根据容器类型获取库存，并按世界配置填充内置与自定义战利品。
+     * @param world 容器所在世界
+     * @param block 已放置的箱子或潜影盒方块
+     * @param random 与地牢生成共享的随机数流
+     */
     static void populate(World world, Block block, Random random) {
         Inventory inventory;
         if (block.getType() == Material.SHULKER_BOX) {
