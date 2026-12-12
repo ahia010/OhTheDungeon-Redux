@@ -83,6 +83,7 @@ public final class ModuleManager implements AutoCloseable {
                 registration.module.initialize(registration.context);
                 activeOrder.add(registration);
             } catch (Exception | LinkageError cause) {
+                initializingModuleId = null;
                 ModuleLifecycleException failure = new ModuleLifecycleException(
                         registration.id,
                         "Failed to initialize OTD module " + registration.id,

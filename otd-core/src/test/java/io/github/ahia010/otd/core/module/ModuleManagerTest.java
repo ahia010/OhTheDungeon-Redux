@@ -189,6 +189,48 @@ class ModuleManagerTest {
         assertTrue(manager.activeModuleIds().isEmpty());
     }
 
+    @Test
+    void shutdownFailureDoesNotPreventOtherModulesFromClosing() {
+        ModuleManager manager = new ModuleManager();
+        List<String> events = new ArrayList<>();
+        AtomicReference<ModuleContext> foundationContext = new AtomicReference<>();
+        TimeService timeService = () -> "ready";
+
+        manager.register(new TestModule(
+                "otd:consumer",
+                Set.of("otd:foundation"),
+                context -> {
+                    assertTrue(context.service(TimeService.class).isPresent());
+                },
+                context -> {
+                    events.add("stop:consumer");
+                }
+        ));
+        manager.register(new TestModule(
+                "otd:foundation",
+                Set.of(),
+                context -> {
+                    foundationContext.set(context);
+                    context.registerService(TimeService.class, timeService);
+                },
+                context -> {
+                    events.add("stop:foundation");
+                    throw new IllegalStateException("simulated shutdown failure");
+                }
+        ));
+
+        manager.initializeAll();
+        ModuleLifecycleException failure = assertThrows(
+                ModuleLifecycleException.class,
+                manager::close
+        );
+
+        assertEquals("otd:foundation", failure.moduleId());
+        assertEquals(List.of("stop:consumer", "stop:foundation"), events);
+        assertTrue(manager.isClosed());
+        assertTrue(foundationContext.get().service(TimeService.class).isEmpty());
+    }
+
     private static TestModule module(
             String id,
             Set<String> dependencies,
