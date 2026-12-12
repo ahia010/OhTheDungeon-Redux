@@ -8,6 +8,8 @@ import io.github.ahia010.otd.platform.paper.event.PaperBattleTowerChestEventPubl
 import io.github.ahia010.otd.platform.paper.event.PaperBattleTowerGeneratedEventPublisher;
 import io.github.ahia010.otd.plugin.compatibility.PaperBattleTowerGeneratedEventBridge;
 import io.github.ahia010.otd.platform.paper.spawner.PaperBattleTowerSpawnerLightRuleUpdater;
+import io.github.ahia010.otd.platform.paper.spawner.PaperDungeonSpawnerListener;
+import io.github.ahia010.otd.platform.paper.spawner.PaperDungeonSpawnerSettings;
 import io.github.ahia010.otd.plugin.compatibility.PaperBattleTowerChestEventBridge;
 import io.github.ahia010.otd.platform.paper.world.PaperBattleTowerGenerationService;
 import io.github.ahia010.otd.platform.paper.world.PaperNaturalDungeonSpawnService;
@@ -90,6 +92,7 @@ public final class OtdPlugin extends JavaPlugin {
                         Map.of("dict", Map.of())
                 ));
         battleTowerWorldSettings = new PaperBattleTowerWorldSettings(worldConfig);
+        PaperDungeonSpawnerSettings dungeonSpawnerSettings = new PaperDungeonSpawnerSettings(worldConfig);
         battleTowerInputSampler = new PaperBattleTowerInputSampler();
 
         // 组装 BattleTower Paper 执行链，并通过 Bukkit 服务注册表向自然生成调度器公开调用入口。
@@ -144,6 +147,12 @@ public final class OtdPlugin extends JavaPlugin {
                 naturalDungeonSpawnService,
                 this,
                 ServicePriority.Normal
+        );
+
+        // 注册共享刷怪笼生命周期监听器，恢复旧版 SpawnerListener 的配置化行为。
+        getServer().getPluginManager().registerEvents(
+                new PaperDungeonSpawnerListener(this, dungeonSpawnerSettings,
+                        new PaperBattleTowerSpawnerLightRuleUpdater()), this
         );
 
         // 与旧版 DLDWorldListener 一样，在 ChunkPopulateEvent LOW 阶段执行自然生成。

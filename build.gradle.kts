@@ -286,6 +286,8 @@ val verifyPluginAssembly = tasks.register("verifyPluginAssembly") {
             "META-INF/otd/modules/otd-loot.properties",
             "io/github/ahia010/otd/platform/paper/task/PaperTaskDispatcher.class",
             "io/github/ahia010/otd/platform/paper/world/PaperBattleTowerExecutionService.class",
+            "io/github/ahia010/otd/platform/paper/spawner/PaperDungeonSpawnerListener.class",
+            "io/github/ahia010/otd/platform/paper/spawner/PaperDungeonSpawnerSettings.class",
             "io/github/ahia010/otd/platform/paper/spawner/PaperBattleTowerSpawnerLightRuleUpdater.class",
             "io/github/ahia010/otd/plugin/compatibility/PaperBattleTowerChestEventBridge.class",
             "io/github/ahia010/otd/plugin/compatibility/PaperBattleTowerGeneratedEventBridge.class",
