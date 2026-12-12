@@ -14,7 +14,7 @@ class BattleTowerBlockPlanTest {
         Map<BattleTowerBlockPlan.Action, Long> counts = ops.stream().collect(
                 Collectors.groupingBy(BattleTowerBlockPlan.Operation::action, Collectors.counting()));
         assertEquals(6, counts.size());
-        assertEquals(0L, counts.getOrDefault(BattleTowerBlockPlan.Action.STAIR, 0L));
+        assertTrue(counts.getOrDefault(BattleTowerBlockPlan.Action.STAIR, 0L) > 0);
         assertTrue(counts.get(BattleTowerBlockPlan.Action.WALL_AND_FILL_TO_GROUND) > 0);
         assertTrue(counts.get(BattleTowerBlockPlan.Action.CLEAR_IF_NOT_CHEST) > 0);
         assertEquals(new BattleTowerBlockPlan.Operation(
@@ -31,7 +31,7 @@ class BattleTowerBlockPlanTest {
         assertTrue(surface.stream().anyMatch(op -> op.action() == BattleTowerBlockPlan.Action.CLEAR
                 && op.x() == -7 && op.z() == -1 && op.y() == 0));
         assertFalse(underground.stream().anyMatch(op -> op.action() == BattleTowerBlockPlan.Action.CLEAR
-                && op.x() == -7 && op.z() == -1 && op.y() == 4));
+                && op.x() == -7 && op.z() == -1 && op.y() == 0));
     }
 
     @Test
