@@ -16,58 +16,54 @@ import java.util.Optional;
 import java.util.Random;
 
 /**
- * Paper 自然地牢权重、区块间距与生物群系排除决策服务。
+ * Paper 自然地牢选择与执行分发服务。
  *
- * <p>纯权重选择和确定性间距由 otd-generator 完成；本服务仅在候选通过这两层后读取
- * Bukkit 生物群系，并按被选生成器的配置执行精确排除判断。配置项、生成器顺序、
- * 权重默认值和 Roguelike 的三倍间距沿用旧版 DungeonPopulator。服务不会注册
- * ChunkPopulateEvent，也不会在这里生成非 BattleTower 地牢。</p>
+ * <p>纯权重选择和确定性区块间距由 otd-generator 完成；本类只在候选通过这两层后读取
+ * Bukkit 生物群系，并按被选生成器配置执行精确排除判断。已迁移的执行器通过注册表分发；
+ * 尚未迁移的生成器会返回 UNHANDLED 和原始决策，交由调用方转发给兼容执行器，绝不静默丢弃。</p>
  *
- * <p>若返回的 ID 是 BattleTower，调用方必须把同一个 Random 实例传给
- * {@link #generateBattleTower(World, DungeonSpawnDecision, Random)}，以保持旧版
- * 从自然权重选择到塔内生成的随机数流连续性。其他生成器由各自垂直迁移后的执行服务处理。</p>
+ * <p>配置顺序、默认权重、Roguelike 三倍间距和生物群系读取时点沿用旧版 DungeonPopulator。
+ * 选择与执行必须使用同一个 Random 实例，保持旧版从权重抽取到地牢内部生成的随机序列连续。</p>
  */
 public final class PaperNaturalDungeonSpawnService {
 
     private static final String RESERVED_DUNGEON_WORLD = "otd_dungeon";
 
     private final PaperBattleTowerWorldSettings settings;
-    private final PaperBattleTowerGenerationService battleTowerGeneration;
+    private final PaperNaturalDungeonGeneratorRegistry generators;
 
     /**
-     * 创建自然地牢决策服务。
+     * 创建自然地牢选择与分发服务。
      *
      * @param settings 从同一 WorldConfig 快照构建的只读世界设置
-     * @param battleTowerGeneration 已完整组装的 BattleTower Paper 生成服务
+     * @param generators 当前已迁移的 Paper 地牢执行器注册表
      */
     public PaperNaturalDungeonSpawnService(
             PaperBattleTowerWorldSettings settings,
-            PaperBattleTowerGenerationService battleTowerGeneration
+            PaperNaturalDungeonGeneratorRegistry generators
     ) {
         this.settings = Objects.requireNonNull(settings, "settings");
-        this.battleTowerGeneration = Objects.requireNonNull(battleTowerGeneration, "battleTowerGeneration");
+        this.generators = Objects.requireNonNull(generators, "generators");
     }
 
     /**
-     * 计算当前区块是否应由哪一种自然地牢生成器处理。
+     * 计算当前区块应由哪一种自然地牢生成器处理。
      *
-     * <p>保持旧版过滤顺序：先检查插件世界、保留世界和世界配置；然后执行启用项检查、
-     * 加权选择及确定性间距；只有候选通过后才读取生物群系并检查被选生成器的排除表。
-     * 此方法不修改世界，也不消费除权重选择以外的额外随机数；间距随机源由领域层派生。</p>
+     * <p>保持旧版过滤顺序：先检查保留世界与世界配置；然后执行启用项检查、加权选择及
+     * 确定性间距；只有候选通过后才读取生物群系并检查被选生成器的排除表。自定义结构
+     * 只有在注册表已存在自定义执行器时才进入候选列表。</p>
      *
      * @param world 当前世界
      * @param chunkX 当前区块 X
      * @param chunkZ 当前区块 Z
      * @param random 与原版 BlockPopulator 相同的区块随机数流
-     * @param customHandlerAvailable 自定义结构执行器是否已装配；当前插件应传 false
      * @return 通过全部选择门槛的生成器决策；未命中时为空
      */
     public Optional<DungeonSpawnDecision> select(
             World world,
             int chunkX,
             int chunkZ,
-            Random random,
-            boolean customHandlerAvailable
+            Random random
     ) {
         requireMainThread();
         Objects.requireNonNull(world, "world");
@@ -78,6 +74,7 @@ public final class PaperNaturalDungeonSpawnService {
             return Optional.empty();
         }
 
+        boolean customHandlerAvailable = generators.contains(NaturalDungeonGeneratorCatalog.CUSTOM);
         List<DungeonSpawnOption> options = settings.naturalSpawnOptions(worldName, customHandlerAvailable);
         if (options.isEmpty()) {
             return Optional.empty();
@@ -104,30 +101,50 @@ public final class PaperNaturalDungeonSpawnService {
     }
 
     /**
-     * 执行已选中的 BattleTower 决策。
+     * 在一个入口内完成选择和执行分发。
      *
-     * <p>只接受 otd:battle_tower；其他生成器 ID 返回空值，由相应迁移后的执行模块负责。
-     * 调用方必须传入 select() 使用过的同一个 Random 实例。</p>
+     * <p>未命中的区块返回 NO_CANDIDATE；已选生成器未注册执行器时返回 UNHANDLED，
+     * 并携带完整决策供旧版兼容路径接手；成功调用已注册执行器后返回 EXECUTED。
+     * 执行器异常会原样向上传播，不伪装成成功或自动重试，以免重复修改世界。</p>
      *
-     * @param world select() 使用的目标世界
-     * @param decision 已通过权重、间距和生物群系过滤的决策
-     * @param random 与 select() 共用的区块随机数流
-     * @return BattleTower 执行结果；决策属于其他生成器时为空
+     * @param world 当前世界
+     * @param chunkX 当前区块 X
+     * @param chunkZ 当前区块 Z
+     * @param random 选择与实际生成全程共享的随机数流
+     * @return 明确的分发状态；UNHANDLED 必须交给兼容执行器处理
      */
-    public Optional<PaperBattleTowerGenerationService.GenerationResult> generateBattleTower(
-            World world,
-            DungeonSpawnDecision decision,
-            Random random
-    ) {
+    public DispatchResult dispatch(World world, int chunkX, int chunkZ, Random random) {
         requireMainThread();
-        Objects.requireNonNull(world, "world");
-        Objects.requireNonNull(decision, "decision");
-        Objects.requireNonNull(random, "random");
-        if (!NaturalDungeonGeneratorCatalog.BATTLE_TOWER.equals(decision.generatorId())) {
-            return Optional.empty();
+        Optional<DungeonSpawnDecision> planned = select(world, chunkX, chunkZ, random);
+        if (planned.isEmpty()) {
+            return new DispatchResult(DispatchStatus.NO_CANDIDATE, null);
         }
-        return Optional.of(battleTowerGeneration.generate(
-                world, decision.chunkX(), decision.chunkZ(), random));
+
+        DungeonSpawnDecision decision = planned.get();
+        Optional<PaperNaturalDungeonGenerator> generator = generators.find(decision.generatorId());
+        if (generator.isEmpty()) {
+            return new DispatchResult(DispatchStatus.UNHANDLED, decision);
+        }
+
+        generator.get().generate(world, decision, random);
+        return new DispatchResult(DispatchStatus.EXECUTED, decision);
+    }
+
+    /** 自然生成分发结果；只有 NO_CANDIDATE 可以不携带决策。 */
+    public record DispatchResult(DispatchStatus status, DungeonSpawnDecision decision) {
+        public DispatchResult {
+            Objects.requireNonNull(status, "status");
+            if ((status == DispatchStatus.NO_CANDIDATE) != (decision == null)) {
+                throw new IllegalArgumentException("Dispatch decision does not match status");
+            }
+        }
+    }
+
+    /** 表示区块无候选、需要兼容执行器接手，或已由新平台执行器完成。 */
+    public enum DispatchStatus {
+        NO_CANDIDATE,
+        UNHANDLED,
+        EXECUTED
     }
 
     /** Bukkit 世界与生物群系读取入口必须在服务器主线程运行。 */

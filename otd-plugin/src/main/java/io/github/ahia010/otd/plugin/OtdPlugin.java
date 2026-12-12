@@ -7,6 +7,9 @@ import io.github.ahia010.otd.platform.paper.block.PaperBattleTowerHoleExecutor;
 import io.github.ahia010.otd.platform.paper.event.PaperBattleTowerChestEventPublisher;
 import io.github.ahia010.otd.platform.paper.world.PaperBattleTowerGenerationService;
 import io.github.ahia010.otd.platform.paper.world.PaperNaturalDungeonSpawnService;
+import io.github.ahia010.otd.platform.paper.world.DefaultPaperNaturalDungeonGeneratorRegistry;
+import io.github.ahia010.otd.platform.paper.world.PaperNaturalDungeonGeneratorRegistry;
+import io.github.ahia010.otd.platform.paper.world.PaperBattleTowerNaturalGenerator;
 import io.github.ahia010.otd.platform.paper.inventory.PaperBattleTowerChestExecutor;
 import io.github.ahia010.otd.platform.paper.inventory.PaperBattleTowerLootPopulator;
 import io.github.ahia010.otd.platform.paper.spawner.BattleTowerSpawnerMarker;
@@ -53,6 +56,7 @@ public final class OtdPlugin extends JavaPlugin {
     private PaperBattleTowerExecutionService battleTowerExecutionService;
     private PaperBattleTowerGenerationService battleTowerGenerationService;
     private PaperNaturalDungeonSpawnService naturalDungeonSpawnService;
+    private PaperNaturalDungeonGeneratorRegistry naturalDungeonGenerators;
 
     @Override
     public void onEnable() {
@@ -108,9 +112,19 @@ public final class OtdPlugin extends JavaPlugin {
                 ServicePriority.Normal
         );
 
-        // 暴露旧版等价的权重、间距和生物群系排除选择服务；不直接监听区块事件。
+        // 注册已经完成垂直迁移的 BattleTower 执行器；未迁移生成器不会注册占位实现。
+        naturalDungeonGenerators = new DefaultPaperNaturalDungeonGeneratorRegistry();
+        naturalDungeonGenerators.register(new PaperBattleTowerNaturalGenerator(battleTowerGenerationService));
+        getServer().getServicesManager().register(
+                PaperNaturalDungeonGeneratorRegistry.class,
+                naturalDungeonGenerators,
+                this,
+                ServicePriority.Normal
+        );
+
+        // 统一自然生成入口：未注册的候选返回 UNHANDLED，由调用方保留旧执行器兼容路径。
         naturalDungeonSpawnService = new PaperNaturalDungeonSpawnService(
-                battleTowerWorldSettings, battleTowerGenerationService
+                battleTowerWorldSettings, naturalDungeonGenerators
         );
         getServer().getServicesManager().register(
                 PaperNaturalDungeonSpawnService.class,
@@ -172,6 +186,9 @@ public final class OtdPlugin extends JavaPlugin {
             getLogger().log(Level.SEVERE, "Failed to close OTD runtime modules", exception);
         } finally {
             getServer().getServicesManager().unregisterAll(this);
+            if (naturalDungeonGenerators != null) {
+                naturalDungeonGenerators.clear();
+            }
         }
 
         if (worldTaskQueue != null) {
