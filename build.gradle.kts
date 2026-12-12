@@ -268,6 +268,8 @@ val verifyPluginAssembly = tasks.register("verifyPluginAssembly") {
             "META-INF/otd/modules/otd-config.properties",
             "META-INF/otd/modules/otd-dungeon.properties",
             "io/github/ahia010/otd/generator/spawn/DungeonSpawnPlanner.class",
+            "io/github/ahia010/otd/generator/spawn/NaturalDungeonSpawnPreference.class",
+            "io/github/ahia010/otd/generator/spawn/NaturalDungeonGeneratorCatalog.class",
             "io/github/ahia010/otd/api/generation/DungeonGeneratorRegistry.class",
             "io/github/ahia010/otd/generator/registry/DefaultDungeonGeneratorRegistry.class",
             "io/github/ahia010/otd/generator/battletower/BattleTowerBiomeTag.class",

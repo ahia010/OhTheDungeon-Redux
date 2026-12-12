@@ -38,8 +38,11 @@ yet isolated Bukkit-level behavioral tests for these four wrapper methods.
 
 ## Migration boundaries
 
-- Keep natural generator selection and chunk spacing pure; this is implemented by
-  `otd.generator.spawn.DungeonSpawnPlanner`.
+- Keep the natural generator catalog, enable/weight projection, weighted selection
+  and chunk spacing pure. `NaturalDungeonGeneratorCatalog` owns the stable IDs,
+  legacy list order and spacing multipliers; `DungeonSpawnPlanner` owns the seeded
+  selection and chunk-spacing algorithm. Bukkit wrappers only project legacy
+  config flags and bind selected IDs to their Populator instances.
 - Keep Battle Tower theme choice pure; `otd.generator.battletower.BattleTowerTypeSelector`
   now owns biome-tag mapping and deterministic selection, while world sampling
   and the existing `BattleTower.generate` builder remain in the platform/legacy layer.

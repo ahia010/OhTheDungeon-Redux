@@ -88,3 +88,14 @@ biome tags against a reference transcription of the previous integer
 underground boolean draw, the rare Netherrack branch's lazy biome lookup, and
 the explicit legacy theme ordinal mapping. The tower builder, terrain sampling,
 loot placement, spawner placement and block mutations remain unchanged.
+
+
+## Natural generator catalog and spawn settings
+
+`NaturalDungeonGeneratorCatalogTest` verifies the legacy generator ordering,
+the explicit spacing multipliers (Roguelike = 3, all other current populators =
+1), optional custom-schematic inclusion, and preservation of disabled and
+non-positive-weight configuration. Unknown and duplicate generator IDs are
+rejected before a spawn plan is created. The legacy Paper wrapper remains
+responsible for translating `SimpleWorldConfig` and WorldEdit availability
+into plain preferences; the module owns ordering and spacing metadata.

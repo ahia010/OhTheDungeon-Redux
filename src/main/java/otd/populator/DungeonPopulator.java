@@ -37,6 +37,18 @@ import io.github.ahia010.otd.generator.spawn.DungeonSpawnOption;
 import io.github.ahia010.otd.generator.spawn.DungeonSpawnOptionsFactory;
 import io.github.ahia010.otd.generator.spawn.DungeonSpawnPlanner;
 import io.github.ahia010.otd.generator.spawn.DungeonSpawnSetting;
+import io.github.ahia010.otd.generator.spawn.NaturalDungeonSpawnPreference;
+
+import static io.github.ahia010.otd.generator.spawn.NaturalDungeonGeneratorCatalog.AETHER;
+import static io.github.ahia010.otd.generator.spawn.NaturalDungeonGeneratorCatalog.ANT_MAN;
+import static io.github.ahia010.otd.generator.spawn.NaturalDungeonGeneratorCatalog.BATTLE_TOWER;
+import static io.github.ahia010.otd.generator.spawn.NaturalDungeonGeneratorCatalog.CASTLE;
+import static io.github.ahia010.otd.generator.spawn.NaturalDungeonGeneratorCatalog.CUSTOM;
+import static io.github.ahia010.otd.generator.spawn.NaturalDungeonGeneratorCatalog.DOOMLIKE;
+import static io.github.ahia010.otd.generator.spawn.NaturalDungeonGeneratorCatalog.DRAYLAR_BATTLE_TOWER;
+import static io.github.ahia010.otd.generator.spawn.NaturalDungeonGeneratorCatalog.LICH_TOWER;
+import static io.github.ahia010.otd.generator.spawn.NaturalDungeonGeneratorCatalog.ROGUELIKE;
+import static io.github.ahia010.otd.generator.spawn.NaturalDungeonGeneratorCatalog.SMOOFY;
 import otd.integration.WorldEdit;
 import otd.lib.DungeonWorldManager;
 
@@ -48,17 +60,6 @@ import otd.lib.DungeonWorldManager;
  * actual Bukkit generation remain here until their separate migration.</p>
  */
 public class DungeonPopulator extends BlockPopulator {
-
-    private static final String ROGUELIKE = "otd:roguelike";
-    private static final String DOOMLIKE = "otd:doomlike";
-    private static final String BATTLE_TOWER = "otd:battle_tower";
-    private static final String SMOOFY = "otd:smoofy";
-    private static final String DRAYLAR_BATTLE_TOWER = "otd:draylar_battle_tower";
-    private static final String ANT_MAN = "otd:ant_man";
-    private static final String AETHER = "otd:aether";
-    private static final String LICH_TOWER = "otd:lich_tower";
-    private static final String CUSTOM = "otd:custom";
-    private static final String CASTLE = "otd:castle";
 
     @Override
     public void populate(final World world, final Random random, final Chunk source) {
@@ -111,14 +112,14 @@ public class DungeonPopulator extends BlockPopulator {
     }
 
     private static void addSetting(
-            List<DungeonSpawnSetting> settings,
+            List<NaturalDungeonSpawnPreference> settings,
             Map<String, IPopulator> populators,
             String id,
             double weight,
             boolean enabled,
             IPopulator populator
     ) {
-        settings.add(new DungeonSpawnSetting(id, enabled, weight, populator.getDungeonConstant()));
+        settings.add(new NaturalDungeonSpawnPreference(id, enabled, weight));
         if (enabled && populators != null) {
             populators.put(id, populator);
         }
@@ -128,32 +129,32 @@ public class DungeonPopulator extends BlockPopulator {
             SimpleWorldConfig swc,
             Map<String, IPopulator> populators
     ) {
-        List<DungeonSpawnSetting> settings = new ArrayList<>();
+        List<NaturalDungeonSpawnPreference> preferences = new ArrayList<>();
 
-        addSetting(settings, populators, ROGUELIKE, swc.roguelike_weight,
+        addSetting(preferences, populators, ROGUELIKE, swc.roguelike_weight,
                 swc.roguelike.doNaturalSpawn, new RoguelikePopulator());
-        addSetting(settings, populators, DOOMLIKE, swc.doomlike_weight,
+        addSetting(preferences, populators, DOOMLIKE, swc.doomlike_weight,
                 swc.doomlike.doNaturalSpawn, new DoomlikePopulator());
-        addSetting(settings, populators, BATTLE_TOWER, swc.battle_tower_weight,
+        addSetting(preferences, populators, BATTLE_TOWER, swc.battle_tower_weight,
                 swc.battletower.doNaturalSpawn, new BattleTowerPopulator());
-        addSetting(settings, populators, SMOOFY, swc.smoofy_weight,
+        addSetting(preferences, populators, SMOOFY, swc.smoofy_weight,
                 swc.smoofydungeon.doNaturalSpawn, new SmoofyPopulator());
-        addSetting(settings, populators, DRAYLAR_BATTLE_TOWER, swc.draylar_weight,
+        addSetting(preferences, populators, DRAYLAR_BATTLE_TOWER, swc.draylar_weight,
                 swc.draylar_battletower.doNaturalSpawn, new DraylarBattleTowerPopulator());
-        addSetting(settings, populators, ANT_MAN, swc.antman_weight,
+        addSetting(preferences, populators, ANT_MAN, swc.antman_weight,
                 swc.ant_man_dungeon.doNaturalSpawn, new AntManPopulator());
-        addSetting(settings, populators, AETHER, swc.aether_weight,
+        addSetting(preferences, populators, AETHER, swc.aether_weight,
                 swc.aether_dungeon.doNaturalSpawn, new AetherPopulator());
-        addSetting(settings, populators, LICH_TOWER, swc.lich_weight,
+        addSetting(preferences, populators, LICH_TOWER, swc.lich_weight,
                 swc.lich_tower.doNaturalSpawn, new LichTowerPopulator());
-        addSetting(settings, populators, CASTLE, swc.castle_weight,
+        addSetting(preferences, populators, CASTLE, swc.castle_weight,
                 swc.castle.doNaturalSpawn, new CastlePopulator());
 
         if (WorldEdit.isReady() && !swc.custom_dungeons.isEmpty()) {
-            addSetting(settings, populators, CUSTOM, swc.custom_dungeon_weight,
+            addSetting(preferences, populators, CUSTOM, swc.custom_dungeon_weight,
                     true, new CustomDungeonPopulator());
         }
-        return settings;
+        return NaturalDungeonGeneratorCatalog.createSettings(preferences);
     }
 
     public static boolean isDungeonEnabled(SimpleWorldConfig swc) {

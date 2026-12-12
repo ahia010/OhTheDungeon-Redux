@@ -4,7 +4,7 @@ Platform-neutral algorithms for selecting, planning and describing dungeon gener
 
 ## Current foundation
 - Deterministic random and weighted-selection helpers.
-- Pure dungeon spawn planning and spawn-option construction.
+- Pure dungeon spawn planning, spawn-option construction and canonical natural-generator catalog (stable identifiers, legacy order and spacing multipliers).
 - A module-owned, thread-safe `DefaultDungeonGeneratorRegistry` exposed through the API `DungeonGeneratorRegistry` contract.
 - Pure Battle Tower biome-tag to theme selection with the legacy random stream and theme index mapping preserved.
 
