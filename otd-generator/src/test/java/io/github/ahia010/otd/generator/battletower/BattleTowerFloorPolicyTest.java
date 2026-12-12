@@ -42,4 +42,27 @@ class BattleTowerFloorPolicyTest {
     void preservesIntegerOverflowInHeightThreshold() {
         assertFalse(BattleTowerFloorPolicy.shouldAdvanceToSecondFloor(Integer.MAX_VALUE - 55, 1));
     }
+
+    @Test
+    void preservesInitialFloorLayerSkip() {
+        for (int layer = 0; layer < 4; layer++) {
+            assertTrue(BattleTowerFloorPolicy.shouldSkipInitialFloorLayer(1, layer));
+            assertFalse(BattleTowerFloorPolicy.shouldSkipInitialFloorLayer(2, layer));
+        }
+        assertFalse(BattleTowerFloorPolicy.shouldSkipInitialFloorLayer(1, 4));
+    }
+
+    @Test
+    void preservesUndergroundEntranceStaircaseRule() {
+        assertFalse(BattleTowerFloorPolicy.shouldBuildStaircase(true, 1));
+        assertTrue(BattleTowerFloorPolicy.shouldBuildStaircase(false, 1));
+        assertTrue(BattleTowerFloorPolicy.shouldBuildStaircase(true, 2));
+    }
+
+    @Test
+    void placesTopLedgeOnlyOnSixthLayerOfTopFloor() {
+        assertTrue(BattleTowerFloorPolicy.shouldBuildTopLedge(6, true));
+        assertFalse(BattleTowerFloorPolicy.shouldBuildTopLedge(5, true));
+        assertFalse(BattleTowerFloorPolicy.shouldBuildTopLedge(6, false));
+    }
 }

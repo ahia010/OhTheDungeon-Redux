@@ -87,7 +87,7 @@ public class BattleTower {
 			for (int floorIterator = 0; floorIterator < 7; floorIterator++) // build each floor height block till next
 																			// floor
 			{
-				if (floor == 1 && floorIterator < 4) // initial floor
+				if (BattleTowerFloorPolicy.shouldSkipInitialFloorLayer(floor, floorIterator)) // initial floor
 				{
 					floorIterator = 4;
 				}
@@ -120,7 +120,7 @@ public class BattleTower {
 							{
 								if (xIterator == BattleTowerLayout.stairwellXOffset(floorIterator)) // stairwell!!
 								{
-									if (!(underground && floor == 1)) {
+									if (BattleTowerFloorPolicy.shouldBuildStaircase(underground, floor)) {
 										Directional dir = (Directional) Bukkit
 												.createBlockData(towerChosen.getStairBlockMaterial());
 										dir.setFacing(BlockFace.EAST);
@@ -130,7 +130,7 @@ public class BattleTower {
 										world.getBlockAt(iCurrent - 7, jCurrent, zCurrent)
 												.setBlockData(towerFloorBlockData, false);
 									}
-									if (floorIterator == 6 && topFloor) // top ledge part
+									if (BattleTowerFloorPolicy.shouldBuildTopLedge(floorIterator, topFloor)) // top ledge part
 									{
 										buildWallPiece(world, iCurrent, jCurrent, zCurrent, towerWallBlockMaterial,
 												floor, floorIterator);

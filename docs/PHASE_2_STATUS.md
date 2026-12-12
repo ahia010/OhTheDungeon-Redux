@@ -407,3 +407,14 @@ See [Legacy source inventory](audit/LEGACY_INVENTORY.md),
 - Kept the original unclamped attempt count and Java `int` overflow behavior.
 - Added focused tests for surface/underground reward floors, transition boundaries,
   reinforcement floor selection and hole-attempt arithmetic.
+
+
+### Battle Tower entrance and top-ledge floor policy
+
+- Extended `BattleTowerFloorPolicy` with pure decisions for the initial floor's
+  skipped layers, the underground entrance staircase exception and top-floor
+  ledge placement.
+- The Bukkit builder now delegates those conditions to the policy while
+  retaining its original nested-loop order and all block operations.
+- Added tests for every initial-layer boundary, surface/underground staircase
+  behavior and top-ledge eligibility.

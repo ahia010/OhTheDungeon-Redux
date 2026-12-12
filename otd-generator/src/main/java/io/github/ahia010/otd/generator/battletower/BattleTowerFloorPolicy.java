@@ -24,4 +24,16 @@ public final class BattleTowerFloorPolicy {
     public static int holeAttemptLimit(int floor, int towerTypeOrdinal) {
         return floor * 4 + towerTypeOrdinal - 8;
     }
+
+    public static boolean shouldSkipInitialFloorLayer(int floor, int floorIterator) {
+        return floor == 1 && floorIterator < 4;
+    }
+
+    public static boolean shouldBuildStaircase(boolean underground, int floor) {
+        return !(underground && floor == 1);
+    }
+
+    public static boolean shouldBuildTopLedge(int floorIterator, boolean topFloor) {
+        return floorIterator == 6 && topFloor;
+    }
 }
