@@ -100,6 +100,14 @@ See [Legacy source inventory](audit/LEGACY_INVENTORY.md),
 - The legacy `WorldConfig` still mutates its static model in place and has not
   yet been migrated to the new versioned migration registry. The 11→12 empty-map
   issue and missing 13→14 marker have been corrected in the legacy updater.
+- The new migration transcription expects a composite `otd:world-config`
+  snapshot. The current Paper YAML repository still loads global and world
+  files independently; it does not yet assemble this composite shape, restore
+  hashed world filenames to logical names, or inherit per-world schema version
+  from `global.yml`. Production wiring remains blocked on those changes.
+- The 0–14 tests currently use synthetic source-derived snapshots. Golden YAML
+  fixtures and a direct legacy/new differential harness are still required
+  before declaring migration parity.
 
 ## Next migration targets
 
