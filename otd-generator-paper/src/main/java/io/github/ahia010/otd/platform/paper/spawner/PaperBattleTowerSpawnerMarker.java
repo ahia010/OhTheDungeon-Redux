@@ -10,7 +10,7 @@ import org.bukkit.persistence.PersistentDataType;
 import org.bukkit.plugin.Plugin;
 
 import java.util.Objects;
-import java.util.RandomGenerator;
+import java.util.random.RandomGenerator;
 import java.util.function.Consumer;
 
 /**

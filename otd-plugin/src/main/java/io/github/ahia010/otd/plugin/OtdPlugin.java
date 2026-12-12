@@ -5,6 +5,7 @@ import io.github.ahia010.otd.api.config.ConfigurationService;
 import io.github.ahia010.otd.platform.paper.block.PaperBattleTowerBlockExecutor;
 import io.github.ahia010.otd.platform.paper.block.PaperBattleTowerHoleExecutor;
 import io.github.ahia010.otd.platform.paper.event.PaperBattleTowerChestEventPublisher;
+import io.github.ahia010.otd.platform.paper.world.PaperBattleTowerGenerationService;
 import io.github.ahia010.otd.platform.paper.inventory.PaperBattleTowerChestExecutor;
 import io.github.ahia010.otd.platform.paper.inventory.PaperBattleTowerLootPopulator;
 import io.github.ahia010.otd.platform.paper.spawner.BattleTowerSpawnerMarker;
@@ -49,6 +50,7 @@ public final class OtdPlugin extends JavaPlugin {
     private PaperBattleTowerWorldSettings battleTowerWorldSettings;
     private PaperBattleTowerInputSampler battleTowerInputSampler;
     private PaperBattleTowerExecutionService battleTowerExecutionService;
+    private PaperBattleTowerGenerationService battleTowerGenerationService;
 
     @Override
     public void onEnable() {
@@ -79,7 +81,7 @@ public final class OtdPlugin extends JavaPlugin {
         battleTowerWorldSettings = new PaperBattleTowerWorldSettings(worldConfig);
         battleTowerInputSampler = new PaperBattleTowerInputSampler();
 
-        // 组装 BattleTower Paper 执行链。世界生成入口仍待迁移，当前只创建服务，不擅自注册区块生成监听器。
+        // 组装 BattleTower Paper 执行链，并通过 Bukkit 服务注册表向自然生成调度器公开调用入口。
         BattleTowerSpawnerMarker spawnerMarker = new PaperBattleTowerSpawnerMarker(
                 this, battleTowerWorldSettings, new SplittableRandom(), false, null
         );
@@ -92,6 +94,16 @@ public final class OtdPlugin extends JavaPlugin {
                 new PaperBattleTowerHoleExecutor(),
                 new PaperBattleTowerSpawnerExecutor(this, spawnerMarker),
                 chestExecutor
+        );
+
+        battleTowerGenerationService = new PaperBattleTowerGenerationService(
+                this, battleTowerWorldSettings, battleTowerInputSampler, battleTowerExecutionService
+        );
+        getServer().getServicesManager().register(
+                PaperBattleTowerGenerationService.class,
+                battleTowerGenerationService,
+                this,
+                ServicePriority.Normal
         );
 
         // Expose the module-owned service to independent adapter plugins before
