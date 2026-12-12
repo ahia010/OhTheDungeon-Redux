@@ -62,10 +62,20 @@ public final class PaperYamlConfigRepository implements ConfigRepository {
             yaml.loadFromString(source);
 
             boolean hasSchemaMarker = yaml.contains(VERSION_KEY);
-            int version = hasSchemaMarker ? yaml.getInt(VERSION_KEY, 0) : yaml.getInt("version", 0);
-            yaml.set(VERSION_KEY, null);
-            if (!hasSchemaMarker) {
+            boolean globalConfig = GLOBAL_ID.equals(configId);
+            int version;
+            if (hasSchemaMarker) {
+                version = yaml.getInt(VERSION_KEY, 0);
+                yaml.set(VERSION_KEY, null);
+            } else if (globalConfig) {
+                // Legacy global.yml owns the schema version for the entire
+                // WorldConfig document; it is not part of the new value tree.
+                version = yaml.getInt("version", 0);
                 yaml.set("version", null);
+            } else {
+                // Legacy worlds/*.yml files contain only SimpleWorldConfig.
+                // Their schema version was stored in global.yml, not per world.
+                version = readGlobalSchemaVersion();
             }
             return Optional.of(new ConfigSnapshot(configId, version, readSection(yaml)));
         } catch (IOException | InvalidConfigurationException | RuntimeException exception) {
@@ -120,6 +130,19 @@ public final class PaperYamlConfigRepository implements ConfigRepository {
                 }
             }
         }
+    }
+
+    private int readGlobalSchemaVersion() throws IOException, InvalidConfigurationException {
+        Path globalFile = dataDirectory.resolve("global.yml");
+        if (!Files.isRegularFile(globalFile)) {
+            return 0;
+        }
+
+        YamlConfiguration global = new YamlConfiguration();
+        global.loadFromString(Files.readString(globalFile, StandardCharsets.UTF_8));
+        return global.contains(VERSION_KEY)
+                ? global.getInt(VERSION_KEY, 0)
+                : global.getInt("version", 0);
     }
 
     private Path resolveLegacyWorldFile(String worldName) {
