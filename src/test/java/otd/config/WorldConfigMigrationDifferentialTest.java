@@ -50,13 +50,37 @@ class WorldConfigMigrationDifferentialTest {
         WorldConfig.yamlStorage = null;
         WorldConfig.db = null;
         WorldConfig.wc = legacyInput;
-        WorldConfig.update();
+        WorldConfig.updateLegacyBaselineForTest();
 
         Map<String, Object> legacyResult = toMap(WorldConfig.wc);
         assertEquals(
                 canonicalize(legacyResult),
                 canonicalize(migrated.values()),
                 "New migration differs from WorldConfig.update() for source schema " + sourceVersion
+        );
+    }
+
+
+    @ParameterizedTest
+    @ValueSource(ints = {0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14})
+    void productionUpdaterMatchesTheLegacyBaseline(int sourceVersion) {
+        WorldConfig legacyBaseline = createLegacyFixture(sourceVersion);
+        WorldConfig productionInput = createLegacyFixture(sourceVersion);
+
+        WorldConfig.yamlStorage = null;
+        WorldConfig.db = null;
+        WorldConfig.wc = legacyBaseline;
+        WorldConfig.updateLegacyBaselineForTest();
+        Map<String, Object> expected = toMap(WorldConfig.wc);
+
+        WorldConfig.wc = productionInput;
+        WorldConfig.update();
+        Map<String, Object> actual = toMap(WorldConfig.wc);
+
+        assertEquals(
+                canonicalize(expected),
+                canonicalize(actual),
+                "Production WorldConfig.update() differs from the legacy baseline for schema " + sourceVersion
         );
     }
 
