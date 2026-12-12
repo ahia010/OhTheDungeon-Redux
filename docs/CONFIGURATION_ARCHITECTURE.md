@@ -24,8 +24,11 @@ The Paper platform module now contains PaperYamlConfigRepository. It maps
 collision-resistant filename under `worlds/`. It reads the previous sanitized
 world filename as a compatibility fallback, but writes new snapshots to the
 hashed filename. The schema marker is stored separately as
-`_otd_schema_version`; files without it are treated as legacy and their
-existing global `version` field is used as the schema version.
+`_otd_schema_version`. Legacy `global.yml` files use their existing
+`version` field as the schema version. Legacy `worlds/*.yml` files do not
+carry a version of their own: they inherit the schema version from
+`global.yml`. A world file with an explicit new schema marker uses that
+marker. Tests cover all three cases and snapshot round-tripping.
 
 Writes are staged in a temporary file, parsed again for validation, then
 promoted with an atomic move when the filesystem supports it. This adapter is
@@ -61,4 +64,8 @@ read/validate/write/atomic-promote workflow. It must preserve the existing
 flat dotted-key YAML representation, sanitize world filenames without
 collisions, and keep legacy backups until validation succeeds. The old
 WorldConfig.update() remains authoritative until fixture parity is proven
-for versions 0 through 14 and for empty-world configurations.
+for versions 0 through 14 and for empty-world configurations. Before any
+startup cutover, add representative fixtures for each historical version and
+compare the fully migrated legacy model against the new snapshot migration
+output. Keep the original JSON/SQLite/YAML source files until the destination
+has been read back and verified.
