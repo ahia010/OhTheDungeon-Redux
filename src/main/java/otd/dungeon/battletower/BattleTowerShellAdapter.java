@@ -10,13 +10,14 @@ import org.bukkit.block.data.Directional;
 import io.github.ahia010.otd.generator.battletower.BattleTowerBlockPlan;
 
 /**
- * Executes the platform-neutral Battle Tower shell plan against a Bukkit world.
+ * 将平台无关的 BattleTower 外壳方块操作计划应用到 Bukkit 世界。
  */
 final class BattleTowerShellAdapter {
 
     private BattleTowerShellAdapter() {
     }
 
+    /** 按计划中的操作类型设置墙体、地板、空气或楼梯；操作列表顺序不得改变。 */
     static void apply(World world, int originX, int originY, int originZ,
                       BattleTowerBlockPlan.Operation operation, Material wallMaterial,
                       BlockData floorData, Material stairMaterial, int floor) {
@@ -49,6 +50,7 @@ final class BattleTowerShellAdapter {
         }
     }
 
+    /** 从塔底指定位置向下填充，遇到实心方块或 Y=0 边界即停止。 */
     private static void fillTowerBaseToGround(World world, int x, int y, int z, Material material) {
         int currentY = y - 1;
         while (currentY > 0 && !world.getBlockAt(x, currentY, z).getType().isSolid()) {
