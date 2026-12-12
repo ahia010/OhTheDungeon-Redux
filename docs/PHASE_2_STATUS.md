@@ -565,3 +565,14 @@ See [Legacy source inventory](audit/LEGACY_INVENTORY.md),
 - Preserved the legacy ordering: weighted selection and spacing first; selected-populator lookup next; biome-exclusion config read and sample-biome query only for a valid selected generator; generation only when the biome is not excluded.
 - Kept the exact biome identifier comparison in `NaturalDungeonBiomePolicy`, existing `DungeonSpawnPlanner` weighted random stream, spacing seed/formula, and generator invocation with the caller's original `Random` and `Chunk`.
 - Added tests for eligibility callback timing, no-candidate and spacing-rejection short circuits, rejected-gate random-stream equivalence, and null validation. No live Paper/Purpur natural-spawn acceptance test has been run.
+
+
+### Roguelike asynchronous task and chunk-completion pipeline — 2026-12-13
+
+- Added platform-neutral RoguelikeTaskPipeline to own sequential task-stage execution and indexed retry semantics. Each Greymerk task still starts at sub-index zero and retries until its existing execute method returns true; task order and caller-provided Random are unchanged. The loot stage uses the same pipeline after the final critical chunk completes.
+- Added thread-safe RoguelikeGenerationTracker to otd-generator and replaced the Bukkit-side static UUID/count map. Registration, active-generation checks and one-time completion transition now live in the platform-neutral module.
+- Preserved the legacy chunk completion contract: one decrement per completed critical chunk, loot is triggered only by the callback that transitions the count from one to zero, unknown/removed generation IDs do not trigger completion, and a zero-critical-chunk registration remains active (the historical behavior is documented rather than silently changed).
+- Kept Bukkit scheduling, async chunk acquisition, block commit, delayed block physics, Later callbacks, protected-block checks and treasure inventory writes in AsyncRoguelikeDungeon.
+- Added tests for stage order/retry indexes, tracker completion, independent generations, unknown IDs and legacy zero-chunk behavior.
+- Corrected the natural-spawn spacing test fixture: spacing rejection is determined by world seed/name/chunk coordinates, not the weighted-selection Random seed. The test now searches a deterministic rejected coordinate.
+- No live Paper/Purpur asynchronous generation acceptance test has been run.

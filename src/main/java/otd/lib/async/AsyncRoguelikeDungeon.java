@@ -20,9 +20,7 @@ import java.io.IOException;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.ArrayList;
-import java.util.HashMap;
 import java.util.List;
-import java.util.Map;
 import java.util.Random;
 import java.util.Set;
 import java.util.UUID;
@@ -59,6 +57,8 @@ import otd.config.WorldConfig;
 import otd.lib.ZoneWorld;
 import otd.lib.async.later.roguelike.Later;
 import otd.util.ProtectBlock;
+import io.github.ahia010.otd.generator.roguelike.RoguelikeGenerationTracker;
+import io.github.ahia010.otd.generator.roguelike.RoguelikeTaskPipeline;
 
 /**
  *
@@ -96,7 +96,7 @@ public class AsyncRoguelikeDungeon {
 			new DungeonTaskTunnels(), new DungeonTaskRooms(), new DungeonTaskSegments(), new DungeonTaskLinks(),
 			new DungeonTaskTower(), new DungeonTaskFilters(), };
 
-	private final static Map<UUID, Integer> POOL = new HashMap<>();
+	private static final RoguelikeGenerationTracker GENERATIONS = new RoguelikeGenerationTracker();
 
 	public static boolean generateAsync(Random rand, AsyncWorldEditor editor, int x, int z) {
 		int offset = 0;
@@ -122,7 +122,7 @@ public class AsyncRoguelikeDungeon {
 		UUID id;
 		do {
 			id = UUID.randomUUID();
-		} while (POOL.containsKey(id));
+		} while (GENERATIONS.contains(id));
 		UUID uuid = id;
 
 		final int offset_y = sealevel_offset; // sum_y;
@@ -161,16 +161,14 @@ public class AsyncRoguelikeDungeon {
 				levels.add(level);
 			}
 
-			for (IDungeonTask task : TASKS) {
-				int sub_index = 0;
-				while (!task.execute(editor, rand, dungeon, setting, sub_index))
-					sub_index++;
-			}
+			RoguelikeTaskPipeline.runAll(TASKS.length, taskIndex -> {
+				IDungeonTask task = TASKS[taskIndex];
+				RoguelikeTaskPipeline.runUntilComplete(subIndex ->
+						task.execute(editor, rand, dungeon, setting, subIndex));
+			});
 
 			Set<int[]> chunks0 = editor.getAsyncWorld().getCriticalChunks(chunk_set);
-			synchronized (POOL) {
-				POOL.put(uuid, chunks0.size());
-			}
+			GENERATIONS.register(uuid, chunks0.size());
 
 			int delay = 0;
 
@@ -187,12 +185,7 @@ public class AsyncRoguelikeDungeon {
 				delay += 1;
 
 				Bukkit.getScheduler().runTaskLater(otd.Main.instance, () -> {
-					boolean flag = false;
-					synchronized (POOL) {
-						if (!POOL.containsKey(uuid))
-							flag = true;
-					}
-					if (flag)
+					if (!GENERATIONS.isActive(uuid))
 						return;
 
 					PaperLib.getChunkAtAsync(editor.getWorld(), chunkX, chunkZ, true).thenAccept((Chunk c) -> {
@@ -249,20 +242,7 @@ public class AsyncRoguelikeDungeon {
 							}
 						}
 
-						boolean isFinish = false;
-						synchronized (POOL) {
-							if (POOL.containsKey(uuid)) {
-								int count = POOL.get(uuid);
-								count--;
-								// Bukkit.getLogger().log(Level.SEVERE, ":"+count);
-								POOL.put(uuid, count);
-
-								if (count == 0) {
-									isFinish = true;
-									POOL.remove(uuid);
-								}
-							}
-						}
+						boolean isFinish = GENERATIONS.completeChunk(uuid);
 
 						if (isFinish) {
 //                                    if(theme != null) {
@@ -306,10 +286,9 @@ public class AsyncRoguelikeDungeon {
 	}
 
 	public static void addLoot(AsyncWorldEditor editor, Random rand, Dungeon dungeon, ISettings setting) {
-		int sub_index = 0;
 		DungeonTaskLoot dtl = new DungeonTaskLoot();
-		while (!dtl.execute(editor, rand, dungeon, setting, sub_index))
-			sub_index++;
+		RoguelikeTaskPipeline.runUntilComplete(subIndex ->
+			dtl.execute(editor, rand, dungeon, setting, subIndex));
 		for (ITreasureChest chest : editor.getTreasure().chests) {
 			chest.addBufferedItems(editor);
 		}
