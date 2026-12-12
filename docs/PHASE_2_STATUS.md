@@ -384,3 +384,13 @@ See [Legacy source inventory](audit/LEGACY_INVENTORY.md),
   the underground world-bottom clamp and the exact top-floor comparison.
 - Added tests for surface and underground bounds, world-bottom selection,
   loop/top-floor boundaries and integer overflow compatibility.
+
+### Battle Tower coordinate layout
+
+- Added platform-neutral `BattleTowerLayout` and immutable relative `Offset` values for
+  stairwell progression, spawner locations, chest pedestals, lights and second-floor
+  reinforcement blocks.
+- Updated the Bukkit builder to consume those offsets while retaining the same
+  block operation order, materials, physics flags and random-number flow.
+- Added characterization tests for the exact coordinate sets and all seven
+  stairwell layer offsets.

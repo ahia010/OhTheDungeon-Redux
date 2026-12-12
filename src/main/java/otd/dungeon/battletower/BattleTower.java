@@ -49,6 +49,8 @@ import io.github.ahia010.otd.generator.battletower.BattleTowerMobSelector;
 import io.github.ahia010.otd.generator.battletower.BattleTowerHoleCandidate;
 import io.github.ahia010.otd.generator.battletower.BattleTowerHoleSelector;
 import io.github.ahia010.otd.generator.battletower.BattleTowerHeightPlan;
+import io.github.ahia010.otd.generator.battletower.BattleTowerLayout;
+import io.github.ahia010.otd.generator.battletower.BattleTowerLayout.Offset;
 
 public class BattleTower {
 	public static void generate(World world, Random random, int ix, int jy, int kz, int towerchoice,
@@ -115,7 +117,7 @@ public class BattleTower {
 							}
 							if (zIterator == -6) // row 13 extra
 							{
-								if (xIterator == (floorIterator + 1) % 7 - 3) // stairwell!!
+								if (xIterator == BattleTowerLayout.stairwellXOffset(floorIterator)) // stairwell!!
 								{
 									if (!(underground && floor == 1)) {
 										Directional dir = (Directional) Bukkit
@@ -255,8 +257,10 @@ public class BattleTower {
 			}
 
 			if (floor == 2) {
-				world.getBlockAt(ix + 3, builderHeight, kz - 5).setType(towerWallBlockMaterial, false);
-				world.getBlockAt(ix + 3, builderHeight - 1, kz - 5).setType(towerWallBlockMaterial, false);
+				for (Offset offset : BattleTowerLayout.secondFloorReinforcements()) {
+					world.getBlockAt(ix + offset.x(), builderHeight + offset.y(), kz + offset.z())
+							.setType(towerWallBlockMaterial, false);
+				}
 			}
 			if ((!underground && topFloor) || (underground && floor == 1)) {
 //				if (towerChosen != TowerTypes.Null) {
@@ -269,8 +273,10 @@ public class BattleTower {
 //				}
 			} else {
 				if (towerChosen != TowerTypes.Null) {
-					Block block1 = world.getBlockAt(ix + 2, builderHeight + 6, kz + 2);
-Block block2 = world.getBlockAt(ix - 3, builderHeight + 6, kz + 2);
+					Offset spawnerOne = BattleTowerLayout.spawnerPositions().get(0);
+					Offset spawnerTwo = BattleTowerLayout.spawnerPositions().get(1);
+					Block block1 = world.getBlockAt(ix + spawnerOne.x(), builderHeight + spawnerOne.y(), kz + spawnerOne.z());
+					Block block2 = world.getBlockAt(ix + spawnerTwo.x(), builderHeight + spawnerTwo.y(), kz + spawnerTwo.z());
 try {
 						block1.setType(Material.SPAWNER, true);
 						CreatureSpawner tileentitymobspawner = (CreatureSpawner) block1.getState();
@@ -293,8 +299,10 @@ try {
 				}
 			}
 			// chest pedestal
-			world.getBlockAt(ix, builderHeight + 6, kz + 3).setBlockData(towerFloorBlockData, false);
-			world.getBlockAt(ix - 1, builderHeight + 6, kz + 3).setBlockData(towerFloorBlockData, false);
+			for (Offset offset : BattleTowerLayout.chestPedestalPositions()) {
+				world.getBlockAt(ix + offset.x(), builderHeight + offset.y(), kz + offset.z())
+						.setBlockData(towerFloorBlockData, false);
+			}
 
 			if (builderHeight + 56 >= 120 && floor == 1) {
 				floor = 2;
@@ -331,16 +339,13 @@ try {
 			}
 
 			// move lights builder a bit higher, to support non-opaque lights such as lamps
-			if (towerLightBlockMaterial == Material.TORCH) {
-				world.getBlockAt(ix + 3, builderHeight + 2, kz - 6).setBlockData(BlockConst.TORCH, false);
-				world.getBlockAt(ix - 4, builderHeight + 2, kz - 6).setBlockData(BlockConst.TORCH, false);
-				world.getBlockAt(ix + 1, builderHeight + 2, kz - 4).setBlockData(BlockConst.TORCH, false);
-				world.getBlockAt(ix - 2, builderHeight + 2, kz - 4).setBlockData(BlockConst.TORCH, false);
-			} else {
-				world.getBlockAt(ix + 3, builderHeight + 2, kz - 6).setType(towerLightBlockMaterial, false);
-				world.getBlockAt(ix - 4, builderHeight + 2, kz - 6).setType(towerLightBlockMaterial, false);
-				world.getBlockAt(ix + 1, builderHeight + 2, kz - 4).setType(towerLightBlockMaterial, false);
-				world.getBlockAt(ix - 2, builderHeight + 2, kz - 4).setType(towerLightBlockMaterial, false);
+			for (Offset offset : BattleTowerLayout.lightPositions()) {
+				Block lightBlock = world.getBlockAt(ix + offset.x(), builderHeight + offset.y(), kz + offset.z());
+				if (towerLightBlockMaterial == Material.TORCH) {
+					lightBlock.setBlockData(BlockConst.TORCH, false);
+				} else {
+					lightBlock.setType(towerLightBlockMaterial, false);
+				}
 			}
 
 			if (towerChosen != TowerTypes.Null) {
