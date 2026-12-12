@@ -600,3 +600,12 @@ See [Legacy source inventory](audit/LEGACY_INVENTORY.md),
 - The first CI run after the delayed-dispatch extraction passed the Gradle architecture build but exposed a missing import in the legacy Maven source set: `AsyncRoguelikeDungeon` referenced the new generator-module planner without importing its package.
 - Added the explicit import. No runtime behavior or planner logic changed.
 - The failure was isolated to Maven compilation; the Gradle module build and tests had passed. Both Maven push and PR workflows will be rerun on this correction.
+
+
+### Roguelike generation preparation boundary — 2026-12-13
+
+- Extracted the Greymerk preparation phase into `RoguelikeGenerationPreparation`: level construction, ordered task-stage execution, critical-chunk planning, and per-chunk block/`Later` snapshots now form one explicit preparation result.
+- `AsyncRoguelikeDungeon` now owns only generation admission/settings resolution, async scheduling, generation registration, delayed chunk loading, commit callbacks and final loot transition.
+- Preserved the original task array order, shared `Random` instance, per-stage retry index reset, level creation order, critical-chunk iteration order, dispatch delays, and the timing of each critical-node/`Later` snapshot (all snapshots are prepared before any delayed Bukkit task is scheduled).
+- The prepared result keeps the existing critical-set completion count, including the historical filtered-chunk behavior. No failure/cancellation or loot-trigger semantics were changed.
+- The extraction is validated through the existing Gradle and Maven CI pipelines; no live Paper/Purpur asynchronous-generation acceptance test has been run.

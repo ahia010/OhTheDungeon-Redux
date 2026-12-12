@@ -151,38 +151,21 @@ public class AsyncRoguelikeDungeon {
 		dungeon.origin = start;
 
 		Bukkit.getScheduler().runTaskAsynchronously(otd.Main.instance, () -> {
-			List<IDungeonLevel> levels = dungeon.getLevels();
-			int numLevels = setting.getNumLevels();
-			// create level objects
-			for (int i = 0; i < numLevels; ++i) {
-				LevelSettings levelSettings = setting.getLevelSettings(i);
-				DungeonLevel level = new DungeonLevel(editor, rand, levelSettings, new Coord(start));
-				levels.add(level);
-			}
+			RoguelikeGenerationPreparation.PreparedGeneration prepared =
+					RoguelikeGenerationPreparation.prepare(rand, editor, dungeon, setting, start, chunk_set);
+			GENERATIONS.register(uuid, prepared.expectedCompletionCount());
 
-			RoguelikeTaskPipeline.runAll(TASKS.length, taskIndex -> {
-				IDungeonTask task = TASKS[taskIndex];
-				RoguelikeTaskPipeline.runUntilComplete(subIndex ->
-						task.execute(editor, rand, dungeon, setting, subIndex));
-			});
-
-			Set<int[]> chunks0 = editor.getAsyncWorld().getCriticalChunks(chunk_set);
-			RoguelikeChunkDispatchPlanner.Plan dispatchPlan =
-					RoguelikeChunkDispatchPlanner.plan(chunks0, chunk_set);
-			GENERATIONS.register(uuid, dispatchPlan.expectedCompletionCount());
-
-			for (RoguelikeChunkDispatchPlanner.ChunkDispatch dispatch : dispatchPlan.dispatches()) {
+			for (RoguelikeGenerationPreparation.PreparedChunk chunk : prepared.chunks()) {
+				RoguelikeChunkDispatchPlanner.ChunkDispatch dispatch = chunk.dispatch();
 				int chunkX = dispatch.chunkX();
 				int chunkZ = dispatch.chunkZ();
-				List<ZoneWorld.CriticalNode> cn = editor.getAsyncWorld().getCriticalBlock(chunkX, chunkZ);
-				List<Later> later = editor.getAsyncWorld().getCriticalLater(chunkX, chunkZ);
 
 				Bukkit.getScheduler().runTaskLater(otd.Main.instance, () -> {
 					if (!GENERATIONS.isActive(uuid))
 						return;
 
 					PaperLib.getChunkAtAsync(editor.getWorld(), chunkX, chunkZ, true).thenAccept((Chunk c) -> {
-						RoguelikeChunkCommitAdapter.commit(c, cn, later, offset_y);
+						RoguelikeChunkCommitAdapter.commit(c, chunk.criticalNodes(), chunk.laterTasks(), offset_y);
 
 						boolean isFinish = GENERATIONS.completeChunk(uuid);
 						if (isFinish) {
@@ -191,7 +174,6 @@ public class AsyncRoguelikeDungeon {
 					});
 				}, dispatch.delayTicks());
 			}
-
 		});
 
 		return true;
