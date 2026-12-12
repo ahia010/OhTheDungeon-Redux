@@ -93,3 +93,34 @@ new pure-data implementation against the behavior recorded above; they do not
 yet execute the legacy Bukkit updater side-by-side or prove byte-for-byte YAML
 parity. The migration must remain disconnected from production startup until
 that differential validation and composite YAML repository support are added.
+
+
+## Composite Paper YAML repository
+
+The Paper platform module now includes `PaperWorldConfigRepository`, which
+reconstructs one composite legacy snapshot from `global.yml` and
+`worlds/*.yml`. The schema version is read from `_otd_schema_version` or
+the legacy global `version` value. When only world files exist, it defaults
+to version 14, matching the legacy `WorldConfig` field initializer.
+Per-world YAML files continue to inherit the global version.
+
+New writes produce immutable world-file generations under
+`worlds/.otd-versions/<generation>/`. Each file stores `_otd_world_name`.
+The global file records `_otd_world_names` and a `_otd_world_files` list of
+{name, file} entries. The logical world name is a value rather than a YAML
+mapping key so names containing dots are not interpreted as configuration
+paths. Generated world files are staged and validated first; the global file
+is replaced last and acts as the active-generation pointer. A crash before
+that pointer switch leaves the previous generation selected.
+
+The prior global file is copied to a unique directory under `old/` before
+replacement. Legacy top-level world files and older generations are retained
+rather than deleted. The active manifest prevents retained files for removed
+worlds from reappearing. There is not yet a generation-retention policy or
+startup recovery routine for a damaged global file.
+
+This composite repository remains disconnected from legacy startup. The next
+compatibility gate is golden YAML fixtures plus a differential test that runs
+the actual legacy `WorldConfig.update()` behavior against the pure-data
+migration on equivalent inputs. SQLite and JSON fallback sources also remain
+to be bridged before replacing the existing loader.
