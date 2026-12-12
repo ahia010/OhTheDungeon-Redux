@@ -123,15 +123,18 @@ See [Legacy source inventory](audit/LEGACY_INVENTORY.md),
   snapshot; `PaperWorldConfigRepository` now assembles this shape and stores
   new generations behind a global manifest. It is still not wired into
   production startup, and SQLite/JSON fallback migration is not yet connected.
-- The 0–14 tests currently use synthetic source-derived snapshots. Golden YAML
-  fixtures and a direct legacy/new differential harness are still required
-  before declaring migration parity.
+- The migration suite now runs the actual legacy updater beside the pure-data
+  migrator on equivalent serialized WorldConfig fixtures for source versions
+  0–14. A second 0–14 suite compares the production update entry point against
+  the preserved legacy baseline (30 differential cases total). Golden YAML
+  fixtures captured from real persisted files and SQLite/JSON fallback cases
+  remain additional acceptance work.
 
 ## Next migration targets
 
-1. Add golden YAML fixtures for versions 0–14 and a differential harness that
-   runs the legacy `WorldConfig.update()` and the new snapshot migration on
-   equivalent data, including the empty-world version-11 case.
+1. Add golden YAML fixtures from persisted version 0–14 files and extend the
+   differential suite to cover serialized legacy storage cases, including the
+   empty-world version-11 case.
 2. Bridge SQLite and JSON fallback sources through the composite repository
    migration flow while preserving the loader's precedence and backup rules.
 3. Add failure-injection/restart-recovery tests and bounded old-generation
@@ -141,3 +144,35 @@ See [Legacy source inventory](audit/LEGACY_INVENTORY.md),
 6. Move plugin lifecycle and static global access into explicit services.
 7. Implement concrete optional adapters and migrate GUI screens without
    changing existing workflows.
+
+
+## Gradle module foundation and runtime lifecycle — 2026-12-12
+
+- Completed the Gradle module skeleton before moving further feature code:
+  all required modules and six optional integration subprojects have build
+  files, source roots, package scaffolds, module READMEs and module metadata.
+- The dependency graph is now exact and one-way: platform-neutral domain
+  modules depend on `otd-api`; `otd-platform-paper` contains server adapters;
+  `otd-plugin` is the composition root; optional adapters compile against
+  `otd-api` without bundling it.
+- `verifyProjectGraph` checks module inclusion, exact project dependencies,
+  Java-library setup, Java source roots, per-module READMEs and metadata.
+  `verifyPluginAssembly` verifies the distributable descriptor, required
+  classes and module metadata entries.
+- The Gradle import guide now explicitly requires linking the repository root
+  as one multi-project build. Child modules such as `otd-ui` must not be
+  linked as standalone Gradle projects.
+- Added the API lifecycle contracts `OtdModule` and `ModuleContext`, plus
+  `ModuleManager` in `otd-core`. It validates namespaced module IDs,
+  missing dependencies and cycles; initializes in dependency order; publishes
+  unique module-owned services; shuts down in reverse order; and rolls back
+  partially initialized modules after failure.
+- `DungeonRuntime` now owns the module manager. Domain modules have not yet
+  been migrated or registered as runtime modules; this change establishes
+  their future lifecycle boundary without claiming feature parity.
+- Added seven focused module-manager tests for ordering, missing dependencies,
+  cycle detection, failed-start rollback, service cleanup, duplicate service
+  publication and continued shutdown after a module shutdown failure.
+- CI passed on `982e74ccc1a2facab13d3aff7f53278d42fc03df`:
+  Gradle architecture build `48915753825` and legacy Maven build
+  `48915753918`. No live Paper/Purpur server acceptance test has been run.
