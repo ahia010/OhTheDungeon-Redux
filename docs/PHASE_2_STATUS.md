@@ -584,3 +584,12 @@ See [Legacy source inventory](audit/LEGACY_INVENTORY.md),
 - Preserved the exact three-stage commit order: ordinary block writes first, physics-sensitive blocks second, then Later callbacks. The same vertical offset, BlockData/material handling, update flags, and protection checks are retained.
 - Async chunk acquisition, callback registration, and completion/loot transition remain in AsyncRoguelikeDungeon; Greymerk generation and loot algorithms are unchanged.
 - This is a platform-specific adapter extraction; behavior still requires runtime validation on Paper/Purpur. CI validates compilation and module tests only.
+
+
+### Roguelike delayed chunk-dispatch planning — 2026-12-13
+
+- Added platform-neutral `RoguelikeChunkDispatchPlanner` to turn the critical-chunk set into an immutable ordered dispatch plan. Each accepted chunk carries its coordinates and the exact legacy delay tick; the input set's iteration order is retained, and rejected filter entries do not consume a delay.
+- Updated `AsyncRoguelikeDungeon` to consume that plan while keeping critical block/Later snapshots, Bukkit scheduler calls, PaperLib chunk acquisition, block commits, generation tracking and final loot execution at the existing Paper boundary.
+- Preserved the legacy completion registration count (the original critical-set size), the string-form chunk filter, zero-based delay progression, and the current future callback behavior. In particular, this extraction does not introduce new failure/cancellation completion semantics or alter when loot runs.
+- Added tests for iteration order, positive/negative chunk coordinates, filter behavior, delay assignment, completion-count compatibility and immutable dispatch output.
+- CI compilation/tests are required before this change is considered validated; no live Paper/Purpur asynchronous generation test has been run.

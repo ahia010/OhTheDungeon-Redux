@@ -165,41 +165,29 @@ public class AsyncRoguelikeDungeon {
 			});
 
 			Set<int[]> chunks0 = editor.getAsyncWorld().getCriticalChunks(chunk_set);
-			GENERATIONS.register(uuid, chunks0.size());
+			RoguelikeChunkDispatchPlanner.Plan dispatchPlan =
+					RoguelikeChunkDispatchPlanner.plan(chunks0, chunk_set);
+			GENERATIONS.register(uuid, dispatchPlan.expectedCompletionCount());
 
-			int delay = 0;
-
-			for (int[] chunk : chunks0) {
-				int chunkX = chunk[0];
-				int chunkZ = chunk[1];
-				if (chunk_set != null && !chunk_set.contains(chunkX + "," + chunkZ))
-					continue;
-
+			for (RoguelikeChunkDispatchPlanner.ChunkDispatch dispatch : dispatchPlan.dispatches()) {
+				int chunkX = dispatch.chunkX();
+				int chunkZ = dispatch.chunkZ();
 				List<ZoneWorld.CriticalNode> cn = editor.getAsyncWorld().getCriticalBlock(chunkX, chunkZ);
 				List<Later> later = editor.getAsyncWorld().getCriticalLater(chunkX, chunkZ);
-
-//				if (!PaperLib.isPaper())
-				delay += 1;
 
 				Bukkit.getScheduler().runTaskLater(otd.Main.instance, () -> {
 					if (!GENERATIONS.isActive(uuid))
 						return;
 
 					PaperLib.getChunkAtAsync(editor.getWorld(), chunkX, chunkZ, true).thenAccept((Chunk c) -> {
-						// Bukkit.getLogger().log(Level.INFO, chunkX + "," + chunkZ);
 						RoguelikeChunkCommitAdapter.commit(c, cn, later, offset_y);
 
 						boolean isFinish = GENERATIONS.completeChunk(uuid);
-
 						if (isFinish) {
-//                                    if(theme != null) {
-//                                        Bukkit.getLogger().log(Level.INFO, "add loot");
-//                                    }
 							AsyncRoguelikeDungeon.addLoot(editor, rand, dungeon, setting);
 						}
 					});
-
-				}, delay);
+				}, dispatch.delayTicks());
 			}
 
 		});
