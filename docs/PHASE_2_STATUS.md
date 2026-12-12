@@ -308,3 +308,19 @@ See [Legacy source inventory](audit/LEGACY_INVENTORY.md),
 - CI passed on `665505787142fd3392ac31b1559282d8f411a38d`:
   Gradle architecture build `48997671289` and Maven build
   `48997664953`. No live Paper/Purpur Roguelike generation test has been run.
+
+
+## Battle Tower spawner mob selection — 2026-12-12
+
+- Added `BattleTowerMob` and `BattleTowerMobSelector` to
+  `otd-generator/battletower`. The selector owns the historical one-in-ten
+  roll and returns a platform-neutral mob category.
+- The existing `BattleTower.generate` implementation now maps the selected
+  category to Bukkit `EntityType` and continues to write the spawner exactly
+  as before. No tower geometry, spawner coordinates, scheduling, loot or
+  block placement logic was changed.
+- Preserved the original distribution: Skeleton 3/10, Zombie 4/10, Spider
+  2/10, Cave Spider 1/10. Tests cover all ten outcomes and verify the next
+  random value matches the legacy implementation across 1,000 seeds.
+- Pending validation on the current commit. No live Paper/Purpur acceptance
+  test has been run.

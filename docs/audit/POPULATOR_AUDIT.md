@@ -8,7 +8,7 @@ algorithm it invokes.
 | --- | --- | --- |
 | Roguelike | `AsyncRoguelikeDungeon` + `AsyncWorldEditor` + `forge_sandbox.greymerk` task pipeline | Pure theme filtering and seeded selection now in `otd-generator`; Greymerk settings mapping and chunk/block application remain in the legacy/Paper adapter |
 | Doomlike | `forge_sandbox.jaredbgreat.dldungeons.builder.Builder.placeDungeonAsync` | DLDungeons planning adapter, then Paper application adapter |
-| Battle Tower | OTD-owned `otd.dungeon.battletower.BattleTower`; selects type from OTD biome dictionary | Pure biome-tag/theme selection is now in `otd-generator`; Paper/legacy adapter samples biome and applies the unchanged tower builder |
+| Battle Tower | OTD-owned `otd.dungeon.battletower.BattleTower`; selects type from OTD biome dictionary | Pure biome-tag/theme selection is now in `otd-generator`; biome sampling, spawner mob placement and the unchanged tower builder remain in the Paper/legacy adapter |
 | Smoofy | OTD-owned `SmoofyDungeonPopulator.SmoofyDungeonInstance` and `AsyncWorldEditor` | Pure maze/layout plan, then bounded Paper application |
 | Draylar Battle Tower | OTD-owned `otd.dungeon.draylar.BattleTowerSchematics` | Schematic/template plan plus Paper placement adapter |
 | Ant-Man | `forge_sandbox.com.someguyssoftware.dungeons2.BukkitDungeonGenerator` | Preserve Dungeons2 algorithm and isolate its Bukkit bridge |

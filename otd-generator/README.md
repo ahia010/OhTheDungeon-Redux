@@ -7,6 +7,7 @@ Platform-neutral algorithms for selecting, planning and describing dungeon gener
 - Pure dungeon spawn planning, spawn-option construction and canonical natural-generator catalog (stable identifiers, legacy order and spacing multipliers).
 - A module-owned, thread-safe `DefaultDungeonGeneratorRegistry` exposed through the API `DungeonGeneratorRegistry` contract.
 - Pure Battle Tower biome-tag to theme selection with the legacy random stream and theme index mapping preserved.
+- Pure Battle Tower spawner mob-category selection with the legacy 3/4/2/1 distribution preserved.
 - Pure Roguelike theme filtering and seeded selection with the original candidate order and random-call behavior.
 
 ## Planned package boundaries

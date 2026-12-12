@@ -275,6 +275,8 @@ val verifyPluginAssembly = tasks.register("verifyPluginAssembly") {
             "io/github/ahia010/otd/generator/battletower/BattleTowerBiomeTag.class",
             "io/github/ahia010/otd/generator/battletower/BattleTowerType.class",
             "io/github/ahia010/otd/generator/battletower/BattleTowerTypeSelector.class",
+            "io/github/ahia010/otd/generator/battletower/BattleTowerMob.class",
+            "io/github/ahia010/otd/generator/battletower/BattleTowerMobSelector.class",
             "io/github/ahia010/otd/generator/roguelike/RoguelikeTheme.class",
             "io/github/ahia010/otd/generator/roguelike/RoguelikeThemeSelector.class",
             "io/github/ahia010/otd/generator/module/GeneratorModule.class",

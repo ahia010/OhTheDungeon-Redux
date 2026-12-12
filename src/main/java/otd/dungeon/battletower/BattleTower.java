@@ -44,6 +44,8 @@ import otd.config.WorldConfig;
 import otd.dungeon.battletower.TreasureList.ItemStackNode;
 import otd.lib.spawner.SpawnerDecryAPI;
 import otd.world.DungeonType;
+import io.github.ahia010.otd.generator.battletower.BattleTowerMob;
+import io.github.ahia010.otd.generator.battletower.BattleTowerMobSelector;
 
 public class BattleTower {
 	public static void generate(World world, Random random, int ix, int jy, int kz, int towerchoice,
@@ -270,13 +272,13 @@ Block block2 = world.getBlockAt(ix - 3, builderHeight + 6, kz + 2);
 try {
 						block1.setType(Material.SPAWNER, true);
 						CreatureSpawner tileentitymobspawner = (CreatureSpawner) block1.getState();
-						tileentitymobspawner.setSpawnedType(getMobType(random));
+						tileentitymobspawner.setSpawnedType(toEntityType(BattleTowerMobSelector.select(random)));
 						tileentitymobspawner.update();
 						Bukkit.getScheduler().runTaskLater(Main.instance, () -> SpawnerDecryAPI.setSpawnerDecry(block1, Main.instance, DungeonType.BattleTower, true), 1L);
 
 						block2.setType(Material.SPAWNER, true);
 						tileentitymobspawner = (CreatureSpawner) block2.getState();
-						tileentitymobspawner.setSpawnedType(getMobType(random));
+						tileentitymobspawner.setSpawnedType(toEntityType(BattleTowerMobSelector.select(random)));
 						tileentitymobspawner.update();
 						Bukkit.getScheduler().runTaskLater(Main.instance, () -> SpawnerDecryAPI.setSpawnerDecry(block2, Main.instance, DungeonType.BattleTower, true), 1L);
 					} catch (Exception ex) {
@@ -432,28 +434,12 @@ for (int l3 = 0; l3 < limit && !topFloor; l3++) // random hole poker
 		}
 	}
 
-	private static EntityType getMobType(Random random) {
-		switch (random.nextInt(10)) {
-		case 0:
-		case 1:
-		case 2: {
-			return EntityType.SKELETON;
-		}
-		case 3:
-		case 4:
-		case 5:
-		case 6: {
-			return EntityType.ZOMBIE;
-		}
-		case 7:
-		case 8: {
-			return EntityType.SPIDER;
-		}
-		case 9: {
-			return EntityType.CAVE_SPIDER;
-		}
-		default:
-			return EntityType.ZOMBIE;
-		}
+	private static EntityType toEntityType(BattleTowerMob mob) {
+		return switch (mob) {
+			case SKELETON -> EntityType.SKELETON;
+			case ZOMBIE -> EntityType.ZOMBIE;
+			case SPIDER -> EntityType.SPIDER;
+			case CAVE_SPIDER -> EntityType.CAVE_SPIDER;
+		};
 	}
 }

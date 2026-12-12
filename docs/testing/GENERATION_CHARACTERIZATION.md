@@ -115,3 +115,13 @@ The exhaustive test compares every one of the 2,048 theme-flag combinations
 over fixed seeds against the original list-building logic, including the empty
 set's zero-bound exception and random-stream preservation. The underlying
 Greymerk generator and its world-editing pipeline remain unchanged.
+
+
+## Battle Tower spawner mob selection
+
+`BattleTowerMobSelector` now owns the legacy `nextInt(10)` roll and returns
+platform-neutral mob categories. The Paper/legacy Battle Tower builder maps
+those values to Bukkit `EntityType` and performs the same spawner updates.
+Tests exercise every roll result and compare the next random value for 1,000
+fixed seeds to ensure the random stream is unchanged. The distribution remains
+3/10 skeleton, 4/10 zombie, 2/10 spider and 1/10 cave spider.
