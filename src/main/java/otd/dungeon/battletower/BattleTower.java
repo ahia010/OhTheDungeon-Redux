@@ -48,6 +48,7 @@ import io.github.ahia010.otd.generator.battletower.BattleTowerMob;
 import io.github.ahia010.otd.generator.battletower.BattleTowerMobSelector;
 import io.github.ahia010.otd.generator.battletower.BattleTowerHoleCandidate;
 import io.github.ahia010.otd.generator.battletower.BattleTowerHoleSelector;
+import io.github.ahia010.otd.generator.battletower.BattleTowerHeightPlan;
 
 public class BattleTower {
 	public static void generate(World world, Random random, int ix, int jy, int kz, int towerchoice,
@@ -65,19 +66,18 @@ public class BattleTower {
 			bottom = swc.worldParameter.bottom;
 		}
 
-		int startingHeight = underground ? Math.max(jy - 70, bottom + 10) : jy - 6;
-		int maximumHeight = underground ? jy + 7 : jy + 70;
+		BattleTowerHeightPlan heightPlan = BattleTowerHeightPlan.create(jy, bottom, underground);
 
 		int floor = 1;
 		boolean topFloor = false;
-		int builderHeight = startingHeight;
+		int builderHeight = heightPlan.startingHeight();
 
 		List<Location> loc = new ArrayList<>();
 		List<Material> mat = new ArrayList<>();
 
-		for (; builderHeight < maximumHeight; builderHeight += 7) // builderHeight jumps floors
+		for (; heightPlan.hasNextFloor(builderHeight); builderHeight += heightPlan.floorStep()) // builderHeight jumps floors
 		{
-			if (builderHeight + 7 >= maximumHeight) {
+			if (heightPlan.isTopFloorAt(builderHeight)) {
 				topFloor = true;
 			}
 

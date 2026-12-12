@@ -372,3 +372,15 @@ See [Legacy source inventory](audit/LEGACY_INVENTORY.md),
 - The Paper/Bukkit generator still checks live block materials and performs block removal; only random candidate planning moved to `otd-generator`.
 - The selector preserves the exact draw order and bounds (`nextInt(12)`, then `nextInt(10)`), including consuming both draws for rejected candidates.
 - Added exhaustive coverage of all 120 possible roll pairs and 2,000 seeded random-stream characterization cases.
+
+### Battle Tower vertical floor planning
+
+- Added immutable platform-neutral `BattleTowerHeightPlan` to own the legacy
+  surface/underground starting height, maximum height, seven-block floor step,
+  loop bound and top-floor threshold.
+- `BattleTower.generate` now consumes this plan while all Bukkit world reads,
+  block placement, spawners, chests and loot remain in the legacy adapter.
+- Preserved the original `int` arithmetic and overflow behavior, including
+  the underground world-bottom clamp and the exact top-floor comparison.
+- Added tests for surface and underground bounds, world-bottom selection,
+  loop/top-floor boundaries and integer overflow compatibility.
