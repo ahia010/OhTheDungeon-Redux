@@ -1,4 +1,4 @@
-package io.github.ahia010.otd.core.generation;
+package io.github.ahia010.otd.generator.registry;
 
 import io.github.ahia010.otd.api.generation.DungeonGenerator;
 
@@ -42,6 +42,7 @@ public final class DungeonGeneratorRegistry {
         return generators.size();
     }
 
+    /** Clears all providers when the owning generator module shuts down. */
     public void clear() {
         generators.clear();
     }

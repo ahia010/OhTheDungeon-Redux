@@ -27,10 +27,10 @@ extension point, not a claim that the corresponding feature is implemented.
 | Module | Package areas |
 | --- | --- |
 | `otd-api` | `generation`, `integration`, `task`, `module`, `config`, `dungeon`, `loot`, `platform`, `ui` |
-| `otd-core` | runtime root, `execution`, `generation`, `integration`, `lifecycle`, `registry`, `module` |
+| `otd-core` | runtime root, `execution`, `integration`, `lifecycle`, `module` |
 | `otd-config` | `schema`, `migration`, `repository` plus current snapshot and migration services |
 | `otd-dungeon` | `model`, `instance`, `party`, `progression` |
-| `otd-generator` | `random`, `spawn`, `planning`, `layout`, `placement`, `structure` |
+| `otd-generator` | `random`, `registry`, `module`, `spawn`, `planning`, `layout`, `placement`, `structure` |
 | `otd-loot` | `table`, `entry`, `condition`, `context`, `reward` |
 | `otd-ui` | `menu`, `screen`, `component`, `session`, `flow` |
 | `otd-platform-paper` | `config`, `integration`, `task`, `world`, `block`, `entity`, `inventory`, `scheduler` |
@@ -56,8 +56,13 @@ dependent module can still use its dependencies while releasing resources.
 If initialization fails, the failing module is asked to clean up and all
 previously started modules are rolled back in reverse order.
 
-This is runtime wiring only; it does not move dungeon, loot, GUI or generator
-feature implementations into the modules prematurely.
+The first runtime module integrations are `otd:generator` and
+`otd:integrations`. The generator module owns and publishes
+`DungeonGeneratorRegistry`; the integration module owns and publishes
+`IntegrationRegistrar`. `DungeonRuntime` owns only the generic module manager,
+and `otd-plugin` composes these modules and exposes the integration SPI to
+Bukkit's ServicesManager. No legacy dungeon generator implementation or GUI
+feature has been moved as part of this wiring.
 
 ## Optional integration projects
 

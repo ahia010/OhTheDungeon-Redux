@@ -5,7 +5,7 @@ Runtime coordination that does not know about a Minecraft server implementation.
 ## Owns
 - Runtime startup/shutdown state.
 - Dependency-ordered module lifecycle manager and module-owned service registry.
-- Registries and service coordination.
+- Generic module lifecycle and module-scoped service coordination.
 - Bounded execution primitives.
 - Optional integration lifecycle orchestration through `otd-api`.
 

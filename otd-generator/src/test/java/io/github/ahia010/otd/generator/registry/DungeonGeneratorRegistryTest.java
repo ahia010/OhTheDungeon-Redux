@@ -1,11 +1,9 @@
-package io.github.ahia010.otd.core.generation;
+package io.github.ahia010.otd.generator.registry;
 
 import io.github.ahia010.otd.api.generation.DungeonGenerator;
 import io.github.ahia010.otd.api.generation.DungeonGenerationContext;
 import io.github.ahia010.otd.api.generation.DungeonPlan;
 import org.junit.jupiter.api.Test;
-
-import java.util.Map;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertThrows;
