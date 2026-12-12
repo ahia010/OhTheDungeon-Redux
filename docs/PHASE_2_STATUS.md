@@ -529,3 +529,21 @@ See [Legacy source inventory](audit/LEGACY_INVENTORY.md),
 - Added catalog tests for all eight unique ordinals, explicit legacy mapping,
   exact block-state identifiers and catalog immutability.
 - No live Paper/Purpur block-placement acceptance test has been run.
+
+
+### Battle Tower spawn sampling and biome adapter boundary — 2026-12-13
+
+- Added pure `BattleTowerSpawnLocation` to own the historical chunk-to-sample
+  coordinate calculation (`chunk * 16 + 7`), including negative coordinates
+  and Java integer overflow behavior; added focused characterization tests.
+- Moved the Bukkit biome and legacy `BiomeDictionary` conversion into
+  `BattleTowerBiomeAdapter`. The adapter produces only generator-domain
+  `BattleTowerBiomeTag` values.
+- Kept biome lookup lazy through `BattleTowerTypeSelector.selectLazy`: the
+  biome is still not queried when the rare Netherrack roll succeeds.
+- Routed the populator's configured-bottom read through
+  `BattleTowerWorldConfigAdapter`, removing duplicate world-config access
+  while preserving the read point before the underground random decision.
+- Preserved terrain sampling order, random consumption, tower generation call,
+  affected-chunk set construction, delayed `DungeonGeneratedEvent`, and log
+  output. No live Paper/Purpur acceptance test has been run.

@@ -9,14 +9,14 @@ import otd.config.WorldConfig;
 /**
  * Reads the legacy per-world Battle Tower settings at their original decision points.
  */
-final class BattleTowerWorldConfigAdapter {
+public final class BattleTowerWorldConfigAdapter {
 
     private static final int DEFAULT_BOTTOM = 5;
 
     private BattleTowerWorldConfigAdapter() {
     }
 
-    static int bottom(World world) {
+    public static int bottom(World world) {
         int bottom = DEFAULT_BOTTOM;
         if (WorldConfig.wc.dict.containsKey(world.getName())) {
             SimpleWorldConfig config = WorldConfig.wc.dict.get(world.getName());
