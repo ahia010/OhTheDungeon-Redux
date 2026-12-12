@@ -12,19 +12,19 @@ class PaperBattleTowerBiomeAdapterTest {
 
     @Test
     void mapsDesertKeyLikeLegacyBiomeDictionary() {
-        assertEquals(Set.of(BattleTowerBiomeTag.SANDY), PaperBattleTowerBiomeAdapter.tags("desert"));
+        assertEquals(Set.of(BattleTowerBiomeTag.SANDY), PaperBattleTowerBiomeAdapter.tagsByKey("desert"));
     }
 
     @Test
     void mapsFrozenRiverKeyLikeLegacyBiomeDictionary() {
         assertEquals(Set.of(BattleTowerBiomeTag.COLD, BattleTowerBiomeTag.SNOWY, BattleTowerBiomeTag.RIVER),
-                PaperBattleTowerBiomeAdapter.tags("frozen_river"));
+                PaperBattleTowerBiomeAdapter.tagsByKey("frozen_river"));
     }
 
     @Test
     void mapsMangroveSwampAndUnknownBiomeKeys() {
-        assertEquals(Set.of(BattleTowerBiomeTag.WET), PaperBattleTowerBiomeAdapter.tags("mangrove_swamp"));
-        assertTrue(PaperBattleTowerBiomeAdapter.tags(null).isEmpty());
-        assertTrue(PaperBattleTowerBiomeAdapter.tags("future_biome").isEmpty());
+        assertEquals(Set.of(BattleTowerBiomeTag.WET), PaperBattleTowerBiomeAdapter.tagsByKey("mangrove_swamp"));
+        assertTrue(PaperBattleTowerBiomeAdapter.tagsByKey(null).isEmpty());
+        assertTrue(PaperBattleTowerBiomeAdapter.tagsByKey("future_biome").isEmpty());
     }
 }

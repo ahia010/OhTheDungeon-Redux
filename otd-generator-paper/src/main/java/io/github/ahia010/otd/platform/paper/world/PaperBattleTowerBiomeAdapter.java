@@ -70,7 +70,7 @@ public final class PaperBattleTowerBiomeAdapter {
      * 将 Paper Biome 注册键映射为领域标签。此方法只读取已提供的注册键，不初始化 Bukkit 服务。
      */
     public static Set<BattleTowerBiomeTag> tags(Biome biome) {
-        return biome == null ? Set.of() : tags(biome.getKey().getKey());
+        return biome == null ? Set.of() : tagsByKey(biome.getKey().getKey());
     }
 
     /**
@@ -78,7 +78,7 @@ public final class PaperBattleTowerBiomeAdapter {
      *
      * @param biomeKey 生物群系键路径，例如 `desert` 或 `frozen_river`
      */
-    public static Set<BattleTowerBiomeTag> tags(String biomeKey) {
+    public static Set<BattleTowerBiomeTag> tagsByKey(String biomeKey) {
         if (biomeKey == null || biomeKey.isBlank()) {
             return Set.of();
         }
