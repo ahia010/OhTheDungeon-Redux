@@ -30,15 +30,15 @@ public class BattleTower {
 
     public static void generate(World world, Random random, int ix, int jy, int kz, int towerchoice,
                                 boolean underground) {
-        TowerTypes towerType = TowerTypes.values()[towerchoice];
+        BattleTowerThemeAdapter.ResolvedTheme theme = BattleTowerThemeAdapter.resolve(towerchoice);
         int bottom = BattleTowerWorldConfigAdapter.bottom(world);
         BattleTowerHeightPlan heightPlan = BattleTowerHeightPlan.create(jy, bottom, underground);
 
         List<BattleTowerChestPlacementAdapter.Placement> chestPlacements = new ArrayList<>();
         for (BattleTowerGenerationPlan.Floor floor : BattleTowerGenerationPlan.create(
-                heightPlan, underground, towerType.ordinal())) {
+                heightPlan, underground, theme.legacyOrdinal())) {
             BattleTowerFloorPlan floorPlan = BattleTowerFloorPlan.create(floor, underground);
-            BattleTowerFloorExecutionAdapter.execute(world, random, ix, kz, towerType, floorPlan,
+            BattleTowerFloorExecutionAdapter.execute(world, random, ix, kz, theme, floorPlan,
                     chestPlacements);
         }
 

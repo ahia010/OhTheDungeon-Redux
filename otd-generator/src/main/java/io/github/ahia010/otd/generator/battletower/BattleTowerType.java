@@ -1,13 +1,8 @@
 package io.github.ahia010.otd.generator.battletower;
 
-/**
- * Battle tower material theme identifiers.
- *
- * <p>The legacy generator receives the corresponding ordinal from its
- * historical {@code TowerTypes} enum. Explicit values keep that bridge stable
- * even if this enum's declaration order changes.</p>
- */
+/** Stable platform-neutral Battle Tower theme identifiers and legacy ordinals. */
 public enum BattleTowerType {
+    NULL(0),
     COBBLESTONE(1),
     MOSSY_COBBLESTONE(2),
     SANDSTONE(3),
@@ -24,5 +19,19 @@ public enum BattleTowerType {
 
     public int legacyOrdinal() {
         return legacyOrdinal;
+    }
+
+    public static BattleTowerType fromLegacyOrdinal(int ordinal) {
+        return switch (ordinal) {
+            case 0 -> NULL;
+            case 1 -> COBBLESTONE;
+            case 2 -> MOSSY_COBBLESTONE;
+            case 3 -> SANDSTONE;
+            case 4 -> ICE;
+            case 5 -> SMOOTH_STONE;
+            case 6 -> NETHERRACK;
+            case 7 -> JUNGLE;
+            default -> throw new ArrayIndexOutOfBoundsException(ordinal);
+        };
     }
 }

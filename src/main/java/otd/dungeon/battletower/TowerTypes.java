@@ -1,80 +1,52 @@
-/* 
- * Copyright (C) 2021 shadow
- *
- * This program is free software: you can redistribute it and/or modify
- * it under the terms of the GNU General Public License as published by
- * the Free Software Foundation, either version 3 of the License, or
- * (at your option) any later version.
- *
- * This program is distributed in the hope that it will be useful,
- * but WITHOUT ANY WARRANTY; without even the implied warranty of
- * MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
- * GNU General Public License for more details.
- *
- * You should have received a copy of the GNU General Public License
- * along with this program.  If not, see <http://www.gnu.org/licenses/>.
- */
 package otd.dungeon.battletower;
 
-import org.bukkit.Bukkit;
 import org.bukkit.Material;
 import org.bukkit.block.data.BlockData;
 
+import io.github.ahia010.otd.generator.battletower.BattleTowerType;
+
+/**
+ * Legacy enum-name compatibility bridge. Theme material definitions now live
+ * in the platform-neutral generator catalog.
+ */
 public enum TowerTypes {
-	Null("null", Material.AIR, Material.AIR, Material.AIR, Material.AIR),
-	CobbleStone("cobblestone", Material.COBBLESTONE, Material.TORCH, BlockConst.DOUBLE_STONE_SLAB,
-			Material.STONE_STAIRS),
-	CobbleStoneMossy("cobblestonemossy", Material.MOSSY_COBBLESTONE, Material.TORCH, BlockConst.DOUBLE_STONE_SLAB,
-			Material.STONE_STAIRS),
-	SandStone("sandstone", Material.SANDSTONE, Material.TORCH, BlockConst.DOUBLE_SANDSTONE_SLAB,
-			Material.SANDSTONE_STAIRS),
-	Ice("ice", Material.ICE, Material.AIR /* Blocks.GLOWSTONE */, Material.CLAY, Material.OAK_STAIRS), // since when
-																										// does
-																										// glowstone
-																										// melt ice
-	SmoothStone("smoothstone", Material.STONE, Material.TORCH, BlockConst.PETRIFIED_OAK_SLAB, Material.STONE_STAIRS),
-	Netherrack("netherrack", Material.NETHERRACK, Material.GLOWSTONE, Material.SOUL_SAND, Material.NETHER_BRICK_STAIRS),
-	Jungle("jungle", Material.MOSSY_COBBLESTONE, Material.COBWEB, Material.DIRT, Material.JUNGLE_STAIRS);
+    Null(BattleTowerType.NULL),
+    CobbleStone(BattleTowerType.COBBLESTONE),
+    CobbleStoneMossy(BattleTowerType.MOSSY_COBBLESTONE),
+    SandStone(BattleTowerType.SANDSTONE),
+    Ice(BattleTowerType.ICE),
+    SmoothStone(BattleTowerType.SMOOTH_STONE),
+    Netherrack(BattleTowerType.NETHERRACK),
+    Jungle(BattleTowerType.JUNGLE);
 
-	private final Material wallBlock;
-	private final Material lightBlock;
-	private final BlockData floorBlock;
-	private final Material stairBlock;
-	private final String typeName;
+    private final BattleTowerType type;
 
-	TowerTypes(String t, Material a, Material b, Material c, Material e) {
-		this.wallBlock = a;
-		this.lightBlock = b;
-		this.floorBlock = Bukkit.createBlockData(c);
-		this.stairBlock = e;
-		this.typeName = t;
-	}
+    TowerTypes(BattleTowerType type) {
+        this.type = type;
+    }
 
-	TowerTypes(String t, Material a, Material b, BlockData c, Material e) {
-		this.wallBlock = a;
-		this.lightBlock = b;
-		this.floorBlock = c;
-		this.stairBlock = e;
-		this.typeName = t;
-	}
+    BattleTowerType type() {
+        return type;
+    }
 
-	Material getWallBlockMaterial() {
-		return wallBlock;
-	}
+    Material getWallBlockMaterial() {
+        return BattleTowerThemeAdapter.resolve(type.legacyOrdinal()).wallMaterial();
+    }
 
-	Material getLightBlockMaterial() {
-		return lightBlock;
-	}
+    Material getLightBlockMaterial() {
+        return BattleTowerThemeAdapter.resolve(type.legacyOrdinal()).lightMaterial();
+    }
 
-	BlockData getFloorBlockData() {
-		return floorBlock;
-	}
+    BlockData getFloorBlockData() {
+        return BattleTowerThemeAdapter.resolve(type.legacyOrdinal()).floorData();
+    }
 
-	Material getStairBlockMaterial() {
-		return stairBlock;
-	}
+    Material getStairBlockMaterial() {
+        return BattleTowerThemeAdapter.resolve(type.legacyOrdinal()).stairMaterial();
+    }
 
-	public String getName() {
-		return this.typeName;
-	}
+    public String getName() {
+        return io.github.ahia010.otd.generator.battletower.BattleTowerThemeCatalog
+                .get(type).name();
+    }
 }

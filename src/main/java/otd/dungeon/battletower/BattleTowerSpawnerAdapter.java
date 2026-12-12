@@ -19,9 +19,9 @@ import otd.world.DungeonType;
 final class BattleTowerSpawnerAdapter {
     private BattleTowerSpawnerAdapter() {}
     static void place(World world, Random random, int originX, int floorY, int originZ,
-                      TowerTypes towerType, boolean rewardFloor) {
+                      boolean themeEnabled, boolean rewardFloor) {
         if (rewardFloor) return;
-        if (towerType != TowerTypes.Null) {
+        if (themeEnabled) {
             Offset first = BattleTowerLayout.spawnerPositions().get(0);
             Offset second = BattleTowerLayout.spawnerPositions().get(1);
             Block block1 = world.getBlockAt(originX + first.x(), floorY + first.y(), originZ + first.z());

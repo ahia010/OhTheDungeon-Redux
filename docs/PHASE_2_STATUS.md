@@ -504,3 +504,28 @@ See [Legacy source inventory](audit/LEGACY_INVENTORY.md),
 - Moved the legacy world-config reads into `BattleTowerWorldConfigAdapter`. The configured bottom is read once before height planning; the reward-floor chest preference is still queried lazily only on reward chest floors, at the same point before chest selection.
 - Preserved floor execution ordering, reward-floor config lookup timing, chest selection inputs, random source, chest placement coordinates/materials, and the final deferred chest placement order.
 - The adapters are validated by Maven/Gradle compilation and tests. No live Paper/Purpur acceptance test has been run.
+
+
+### Battle Tower theme definition and material boundary — 2026-12-13
+
+- Added platform-neutral `BattleTowerThemeDefinition` and the ordered
+  `BattleTowerThemeCatalog` to `otd-generator`. The catalog now owns all
+  eight historical theme definitions, including the Null theme, stable legacy
+  ordinals, display identifiers, wall/light/stair material IDs and exact
+  floor block-state strings.
+- Added explicit `BattleTowerType.fromLegacyOrdinal` mapping for values 0–7.
+  Invalid indexes retain the legacy array-index exception category instead
+  of silently falling back to a different theme.
+- Added `BattleTowerThemeAdapter` as the Paper boundary for resolving
+  catalog identifiers into Bukkit `Material` and `BlockData` values.
+  `BattleTower.generate` and the floor executor now use the resolved theme;
+  spawner and hole adapters receive only the enabled/disabled decision.
+- Reduced `TowerTypes` to a compatibility bridge. Its historical enum names,
+  declaration order, ordinals and package-level material accessors remain
+  available, while material definitions are no longer stored in that enum.
+- Preserved the special double-slab states for cobblestone, sandstone and
+  petrified-oak themes, the legacy clay floor for Ice, and the existing
+  south-facing wall-torch data in `BlockConst`.
+- Added catalog tests for all eight unique ordinals, explicit legacy mapping,
+  exact block-state identifiers and catalog immutability.
+- No live Paper/Purpur block-placement acceptance test has been run.
