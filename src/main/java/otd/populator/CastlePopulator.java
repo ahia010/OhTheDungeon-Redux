@@ -49,7 +49,7 @@ public class CastlePopulator extends IPopulator {
 		loc = ActualHeight.getHeight(loc);
 		int ry = loc.getBlockY();
 		try {
-			BukkitCastleGenerator.generate(world, new Location(world, rx, ry, rz), new Random());
+			BukkitCastleGenerator.generate(world, new Location(world, rx, ry, rz), random);
 		} catch (Exception ex) {
 			return false;
 		}

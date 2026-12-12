@@ -23,111 +23,76 @@ import java.util.Set;
 import org.bukkit.Bukkit;
 import org.bukkit.Chunk;
 import org.bukkit.World;
-import org.bukkit.block.Biome;
 
+import io.github.ahia010.otd.generator.battletower.BattleTowerSpawnLocation;
+import io.github.ahia010.otd.generator.battletower.BattleTowerSpawnPlanner;
 import otd.Main;
-import otd.MultiVersion;
 import otd.api.event.DungeonGeneratedEvent;
 import otd.config.SimpleWorldConfig;
 import otd.config.WorldConfig;
 import otd.dungeon.battletower.BattleTower;
-import otd.lib.BiomeDictionary;
-import otd.lib.BiomeDictionary.Type;
+import otd.dungeon.battletower.BattleTowerBiomeAdapter;
+import otd.dungeon.battletower.BattleTowerWorldConfigAdapter;
 import otd.util.AsyncLog;
 import otd.world.DungeonType;
 
 /**
- *
- * @author
+ * 旧版 BattleTower 区块生成入口，负责从已生成地形采样并触发地牢构建。
+ * <p>执行顺序为：计算区块中心采样点、读取最高地表高度、执行主题/生物群系/地下高度判定，
+ * 然后调用旧版世界构建器。构建完成后延迟一个 tick 派发生成事件并记录坐标。
+ * 此入口仍依赖旧版 WorldConfig 和事件系统，是迁移期间的兼容执行路径。</p>
  */
 public class BattleTowerPopulator extends IPopulator {
-	@Override
-	public Set<String> getBiomeExclusions(World world) {
-		SimpleWorldConfig swc = WorldConfig.wc.dict.get(world.getName());
-		return swc.battletower.biomeExclusions;
-	}
+    @Override
+    public Set<String> getBiomeExclusions(World world) {
+        SimpleWorldConfig config = WorldConfig.wc.dict.get(world.getName());
+        return config.battletower.biomeExclusions;
+    }
 
-	@Override
-	public boolean generateDungeon(World world, Random random, Chunk chunk) {
+    /**
+     * 尝试在目标区块生成 BattleTower。
+     * @param world 当前世界
+     * @param random 旧版 Populator 提供的随机数流；调用顺序影响生成结果
+     * @param chunk 当前触发生成的区块
+     * @return 完成生成流程后返回 true
+     */
+    @Override
+    public boolean generateDungeon(World world, Random random, Chunk chunk) {
+        BattleTowerSpawnLocation sample = BattleTowerSpawnLocation.fromChunk(chunk.getX(), chunk.getZ());
+        int rx = sample.x();
+        int rz = sample.z();
+        int ry = world.getHighestBlockYAt(rx, rz);
 
-		int rx = chunk.getX() * 16 + 7;
-		int rz = chunk.getZ() * 16 + 7;
-		int ry = world.getHighestBlockYAt(rx, rz);
+        var decision = BattleTowerSpawnPlanner.plan(
+                random,
+                ry,
+                () -> BattleTowerWorldConfigAdapter.bottom(world),
+                () -> BattleTowerBiomeAdapter.tagsAt(world, rx, rz));
 
-		int choose;
+        BattleTower.generate(world, random, rx, ry, rz,
+                decision.legacyOrdinal(), decision.underground());
 
-		if (random.nextInt(100) == 0)
-			choose = 6;
-		else {
-			Biome b = MultiVersion.getBiome(world, rx, rz);
-			Set<Integer> typelist = new HashSet<>();
-			Set<Type> set = BiomeDictionary.getTypes(b);
-			if (set.contains(Type.SANDY))
-				typelist.add(3);
-			if (set.contains(Type.COLD))
-				typelist.add(4);
-			if (set.contains(Type.SNOWY))
-				typelist.add(4);
-			if (set.contains(Type.MOUNTAIN))
-				typelist.add(5);
-			if (set.contains(Type.HILLS))
-				typelist.add(5);
-			if (set.contains(Type.WET))
-				typelist.add(2);
-			if (set.contains(Type.OCEAN))
-				typelist.add(2);
-			if (set.contains(Type.RIVER))
-				typelist.add(2);
-			if (set.contains(Type.JUNGLE))
-				typelist.add(7);
-			if (set.contains(Type.PLAINS))
-				typelist.add(1);
+        Set<int[]> affectedChunks = new HashSet<>();
+        int chunkX = chunk.getX();
+        int chunkZ = chunk.getZ();
+        affectedChunks.add(new int[] { chunkX - 1, chunkZ - 1 });
+        affectedChunks.add(new int[] { chunkX - 1, chunkZ });
+        affectedChunks.add(new int[] { chunkX - 1, chunkZ + 1 });
+        affectedChunks.add(new int[] { chunkX, chunkZ - 1 });
+        affectedChunks.add(new int[] { chunkX, chunkZ });
+        affectedChunks.add(new int[] { chunkX, chunkZ + 1 });
+        affectedChunks.add(new int[] { chunkX + 1, chunkZ - 1 });
+        affectedChunks.add(new int[] { chunkX + 1, chunkZ });
+        affectedChunks.add(new int[] { chunkX + 1, chunkZ + 1 });
 
-			int size = typelist.size();
-			Integer c = null;
-			if (size > 0) {
-				int item = random.nextInt(size);
-				int i = 0;
-				for (Integer obj : typelist) {
-					if (i == item)
-						c = obj;
-					i++;
-				}
-			}
-			if (c == null)
-				c = 1;
-			choose = c;
-		}
+        Bukkit.getScheduler().runTaskLater(Main.instance, () -> {
+            DungeonGeneratedEvent event = new DungeonGeneratedEvent(world, affectedChunks,
+                    DungeonType.BattleTower, rx, ry, rz);
+            Bukkit.getServer().getPluginManager().callEvent(event);
+        }, 1L);
 
-		boolean under = false;
-		int bottom = 5;
-		if (WorldConfig.wc.dict.containsKey(world.getName())) {
-			bottom = WorldConfig.wc.dict.get(world.getName()).worldParameter.bottom;
-		}
-		if (ry > bottom + 5)
-			under = random.nextBoolean();
-
-		BattleTower.generate(world, random, rx, ry, rz, choose, under);
-
-		Set<int[]> chunks0 = new HashSet<>();
-		int cx = chunk.getX(), cz = chunk.getZ();
-		chunks0.add(new int[] { cx - 1, cz - 1 });
-		chunks0.add(new int[] { cx - 1, cz });
-		chunks0.add(new int[] { cx - 1, cz + 1 });
-		chunks0.add(new int[] { cx, cz - 1 });
-		chunks0.add(new int[] { cx, cz });
-		chunks0.add(new int[] { cx, cz + 1 });
-		chunks0.add(new int[] { cx + 1, cz - 1 });
-		chunks0.add(new int[] { cx + 1, cz });
-		chunks0.add(new int[] { cx + 1, cz + 1 });
-
-		Bukkit.getScheduler().runTaskLater(Main.instance, () -> {
-			DungeonGeneratedEvent event = new DungeonGeneratedEvent(world, chunks0, DungeonType.BattleTower, rx, ry,
-					rz);
-			Bukkit.getServer().getPluginManager().callEvent(event);
-		}, 1L);
-
-		AsyncLog.logMessage("[BattleTower Dungeon @ " + world.getName() + "] x=" + rx + ", z=" + rz);
-		return true;
-	}
+        AsyncLog.logMessage("[BattleTower Dungeon @ " + world.getName()
+                + "] x=" + rx + ", z=" + rz);
+        return true;
+    }
 }

@@ -23,3 +23,6 @@ logs/
 *.jar
 *.war
 *.ear
+
+# Keep the Gradle Wrapper binary committed.
+!gradle/wrapper/gradle-wrapper.jar

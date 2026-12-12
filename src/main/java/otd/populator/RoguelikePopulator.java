@@ -16,8 +16,7 @@
  */
 package otd.populator;
 
-import java.util.ArrayList;
-import java.util.List;
+import java.util.EnumSet;
 import java.util.Random;
 import java.util.Set;
 
@@ -35,6 +34,8 @@ import otd.lib.async.AsyncWorldEditor;
 import otd.util.ActualHeight;
 import otd.util.AsyncLog;
 import otd.world.ChunkList;
+import io.github.ahia010.otd.generator.roguelike.RoguelikeTheme;
+import io.github.ahia010.otd.generator.roguelike.RoguelikeThemeSelector;
 
 /**
  *
@@ -96,50 +97,49 @@ public class RoguelikePopulator extends IPopulator {
 		return res;
 	}
 
+	private static DungeonSettings settingsFor(RoguelikeTheme theme) {
+		return switch (theme) {
+			case HOUSE -> SettingsContainer.house;
+			case DESERT -> SettingsContainer.desert;
+			case BUNKER -> SettingsContainer.bunker;
+			case JUNGLE -> SettingsContainer.jungle;
+			case SWAMP -> SettingsContainer.swamp;
+			case MOUNTAIN -> SettingsContainer.mountain;
+			case FOREST -> SettingsContainer.forest;
+			case MESA -> SettingsContainer.mesa;
+			case ICE -> SettingsContainer.ice;
+			case RUIN -> SettingsContainer.ruin;
+			case RARE -> SettingsContainer.rare;
+		};
+	}
+
 	public boolean generateDungeonWithRandomTheme(World world, Random random, Chunk chunk) {
-		List<DungeonSettings> adungeons = new ArrayList<>();
-		String world_name = world.getName();
-		if (WorldConfig.wc.dict.containsKey(world_name)) {
-			Themes theme = WorldConfig.wc.dict.get(world_name).roguelike.themes;
-			if (theme.house)
-				adungeons.add(SettingsContainer.house);
-			if (theme.desert)
-				adungeons.add(SettingsContainer.desert);
-			if (theme.bunker)
-				adungeons.add(SettingsContainer.bunker);
-			if (theme.jungle)
-				adungeons.add(SettingsContainer.jungle);
-			if (theme.swamp)
-				adungeons.add(SettingsContainer.swamp);
-			if (theme.mountain)
-				adungeons.add(SettingsContainer.mountain);
-			if (theme.forest)
-				adungeons.add(SettingsContainer.forest);
-			if (theme.mesa)
-				adungeons.add(SettingsContainer.mesa);
-			if (theme.ice)
-				adungeons.add(SettingsContainer.ice);
-			if (theme.ruin)
-				adungeons.add(SettingsContainer.ruin);
-			if (theme.rare)
-				adungeons.add(SettingsContainer.rare);
+		Set<RoguelikeTheme> enabledThemes;
+		String worldName = world.getName();
+		if (WorldConfig.wc.dict.containsKey(worldName)) {
+			Themes themes = WorldConfig.wc.dict.get(worldName).roguelike.themes;
+			enabledThemes = EnumSet.noneOf(RoguelikeTheme.class);
+			if (themes.house) enabledThemes.add(RoguelikeTheme.HOUSE);
+			if (themes.desert) enabledThemes.add(RoguelikeTheme.DESERT);
+			if (themes.bunker) enabledThemes.add(RoguelikeTheme.BUNKER);
+			if (themes.jungle) enabledThemes.add(RoguelikeTheme.JUNGLE);
+			if (themes.swamp) enabledThemes.add(RoguelikeTheme.SWAMP);
+			if (themes.mountain) enabledThemes.add(RoguelikeTheme.MOUNTAIN);
+			if (themes.forest) enabledThemes.add(RoguelikeTheme.FOREST);
+			if (themes.mesa) enabledThemes.add(RoguelikeTheme.MESA);
+			if (themes.ice) enabledThemes.add(RoguelikeTheme.ICE);
+			if (themes.ruin) enabledThemes.add(RoguelikeTheme.RUIN);
+			if (themes.rare) enabledThemes.add(RoguelikeTheme.RARE);
 		} else {
-			adungeons.add(SettingsContainer.house);
-			adungeons.add(SettingsContainer.desert);
-			adungeons.add(SettingsContainer.bunker);
-			adungeons.add(SettingsContainer.jungle);
-			adungeons.add(SettingsContainer.swamp);
-			adungeons.add(SettingsContainer.mountain);
-			adungeons.add(SettingsContainer.forest);
-			adungeons.add(SettingsContainer.mesa);
-			adungeons.add(SettingsContainer.ice);
-			adungeons.add(SettingsContainer.ruin);
-			adungeons.add(SettingsContainer.rare);
+			enabledThemes = EnumSet.allOf(RoguelikeTheme.class);
 		}
+
+		RoguelikeTheme selectedTheme = RoguelikeThemeSelector.select(random, enabledThemes);
+		DungeonSettings selectedSettings = settingsFor(selectedTheme);
 
 		AsyncWorldEditor editor = new AsyncWorldEditor(world);
 		boolean res = AsyncRoguelikeDungeon.generateAsync(random, editor, chunk.getX() * 16 + 4, chunk.getZ() * 16 + 4,
-				ChunkList.chunk_set, adungeons.get(random.nextInt(adungeons.size())), 0);
+				ChunkList.chunk_set, selectedSettings, 0);
 		if (res)
 			AsyncLog.logMessage("[Roguelike Dungeon @ " + world.getName() + "] x=" + chunk.getX() * 16 + ", z="
 					+ chunk.getZ() * 16);

@@ -1,22 +1,17 @@
 package forge_sandbox.greymerk.roguelike.dungeon;
 
-import java.io.File;
 import java.io.IOException;
-import java.io.PrintWriter;
-import java.io.StringWriter;
+import java.nio.charset.StandardCharsets;
+import java.nio.file.Files;
+import java.nio.file.Path;
 import java.util.ArrayList;
-import java.util.Arrays;
+import java.util.Comparator;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Objects;
 import java.util.Random;
-import java.util.logging.Level;
-
-import org.bukkit.Bukkit;
-
-import com.google.common.base.Charsets;
-import com.google.common.io.Files;
+import java.util.stream.Stream;
 
 import forge_sandbox.greymerk.roguelike.dungeon.settings.DungeonSettings;
 //import forge_sandbox.greymerk.roguelike.config.RogueConfig;
@@ -30,7 +25,6 @@ import forge_sandbox.greymerk.roguelike.worldgen.IWorldEditor;
 import otd.Main;
 import otd.config.SimpleWorldConfig;
 import otd.config.WorldConfig;
-import otd.util.FileUtils;
 
 //
 public class Dungeon implements IDungeon {
@@ -41,63 +35,68 @@ public class Dungeon implements IDungeon {
 
 	public static boolean init = false;
 
-	private static final String SETTINGS_DIRECTORY = Main.instance.getDataFolder().toString() + File.separator
-			+ "forge_sandbox" + File.separator + "roguelike" + File.separator + "settings";
 	public static SettingsResolver settingsResolver;
-//        public static SettingsResolver empty_loot_settingsResolver;
+	//        public static SettingsResolver empty_loot_settingsResolver;
 
 	public Coord origin;
 	private List<IDungeonLevel> levels;
 
 	private IWorldEditor editor;
 
-	static {
-		try {
-//			RogueConfig.reload(false);
-			initResolver();
-		} catch (Exception e) {
-			// do nothing
-			StringWriter sw = new StringWriter();
-			PrintWriter pw = new PrintWriter(sw);
-			e.printStackTrace(pw);
-			Bukkit.getLogger().log(Level.SEVERE, sw.toString());
+	/**
+	 * Loads the Roguelike settings from the plugin data folder.
+	 *
+	 * <p>This method is called explicitly from the plugin enable lifecycle.
+	 * It does not run from a static initializer, so loading this class before
+	 * the plugin has a data folder is safe.</p>
+	 */
+	public static void initResolver(Path pluginDataFolder) throws Exception {
+		Objects.requireNonNull(pluginDataFolder, "pluginDataFolder");
+
+		Path settingsDirectory = pluginDataFolder
+				.resolve("forge_sandbox")
+				.resolve("roguelike")
+				.resolve("settings");
+
+		if (Files.exists(settingsDirectory) && !Files.isDirectory(settingsDirectory)) {
+			throw new IOException("Roguelike settings path exists but is not a directory: " + settingsDirectory);
 		}
-	}
+		Files.createDirectories(settingsDirectory);
 
-	public static void initResolver() throws Exception {
-		File settingsDir = new File(SETTINGS_DIRECTORY);
+		Map<String, String> customSettings = new HashMap<>();
+		try (Stream<Path> paths = Files.list(settingsDirectory)) {
+			List<Path> settingsFiles = paths
+					.filter(Files::isRegularFile)
+					.filter(path -> path.getFileName().toString().toLowerCase(java.util.Locale.ROOT).endsWith(".json"))
+					.sorted(Comparator.comparing(path -> path.getFileName().toString()))
+					.toList();
 
-		if (settingsDir.exists() && !settingsDir.isDirectory()) {
-			throw new Exception("Settings directory is a file");
-		}
-
-		if (!settingsDir.exists()) {
-			settingsDir.mkdir();
-		}
-
-		File[] settingsFiles = settingsDir.listFiles();
-		Arrays.sort(settingsFiles);
-
-		SettingsContainer settings = new SettingsContainer();
-		settingsResolver = new SettingsResolver(settings);
-
-		Map<String, String> files = new HashMap<>();
-
-		for (File file : Arrays.asList(settingsFiles)) {
-
-			if (!FileUtils.getExtension(file).equals("json"))
-				continue;
-
-			try {
-				@SuppressWarnings("deprecation")
-				String content = Files.toString(file, Charsets.UTF_8);
-				files.put(file.getName(), content);
-			} catch (IOException e) {
-				throw new Exception("Error reading file : " + file.getName());
+			for (Path settingsFile : settingsFiles) {
+				customSettings.put(
+						settingsFile.getFileName().toString(),
+						Files.readString(settingsFile, StandardCharsets.UTF_8)
+				);
 			}
 		}
 
-		settings.parseCustomSettings(files);
+		SettingsContainer settings = new SettingsContainer();
+		SettingsResolver resolver = new SettingsResolver(settings);
+		settings.parseCustomSettings(customSettings);
+		settingsResolver = resolver;
+	}
+
+	/**
+	 * Backwards-compatible explicit initialization entry point.
+	 *
+	 * @deprecated Prefer {@link #initResolver(Path)} so the data directory is
+	 *             supplied by the composition root.
+	 */
+	@Deprecated
+	public static void initResolver() throws Exception {
+		if (Main.instance == null) {
+			throw new IllegalStateException("Plugin is not available; call initResolver(Path) from onEnable");
+		}
+		initResolver(Main.instance.getDataFolder().toPath());
 	}
 
 	public Dungeon(IWorldEditor editor) {

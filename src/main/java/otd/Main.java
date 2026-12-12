@@ -136,10 +136,7 @@ public class Main extends JavaPlugin {
 		return main;
 	}
 
-	public Main() {
-		instance = this;
-		main = this;
-		mainInstance = this;
+	private void initializeLegacyEnvironment() {
 		if (MultiVersion.isSupported()) {
 			ConsoleManager.logInfo("MC Version: " + MultiVersion.mcVersion());
 		} else {
@@ -159,10 +156,25 @@ public class Main extends JavaPlugin {
 		ConsoleManager.logWarning("Plugin is disabled");
 
 		disabled = true;
+		if (instance == this) {
+			instance = null;
+		}
+		if (main == this) {
+			main = null;
+		}
+		if (mainInstance == this) {
+			mainInstance = null;
+		}
 	}
 
 	@Override
 	public void onEnable() {
+		instance = this;
+		main = this;
+		mainInstance = this;
+		disabled = false;
+		initializeLegacyEnvironment();
+
 		try {
 			Class.forName("org.spigotmc.SpigotConfig");
 		} catch (ClassNotFoundException ex) {

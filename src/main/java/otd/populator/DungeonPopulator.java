@@ -16,6 +16,11 @@
  */
 package otd.populator;
 
+import java.util.ArrayList;
+import java.util.HashMap;
+import java.util.List;
+import java.util.Map;
+import java.util.Optional;
 import java.util.Random;
 import java.util.Set;
 
@@ -27,97 +32,141 @@ import otd.Main;
 import otd.MultiVersion;
 import otd.config.SimpleWorldConfig;
 import otd.config.WorldConfig;
+import io.github.ahia010.otd.generator.spawn.DungeonSpawnDecision;
+import io.github.ahia010.otd.generator.spawn.DungeonSpawnOption;
+import io.github.ahia010.otd.generator.spawn.DungeonSpawnOptionsFactory;
+import io.github.ahia010.otd.generator.spawn.NaturalDungeonSpawnPlanner;
+import io.github.ahia010.otd.generator.spawn.DungeonSpawnSetting;
+import io.github.ahia010.otd.generator.spawn.NaturalDungeonGeneratorCatalog;
+import io.github.ahia010.otd.generator.spawn.NaturalDungeonBiomePolicy;
+import io.github.ahia010.otd.generator.spawn.NaturalDungeonSpawnLocation;
+import io.github.ahia010.otd.generator.spawn.NaturalDungeonSpawnPreference;
+
+import static io.github.ahia010.otd.generator.spawn.NaturalDungeonGeneratorCatalog.AETHER;
+import static io.github.ahia010.otd.generator.spawn.NaturalDungeonGeneratorCatalog.ANT_MAN;
+import static io.github.ahia010.otd.generator.spawn.NaturalDungeonGeneratorCatalog.BATTLE_TOWER;
+import static io.github.ahia010.otd.generator.spawn.NaturalDungeonGeneratorCatalog.CASTLE;
+import static io.github.ahia010.otd.generator.spawn.NaturalDungeonGeneratorCatalog.CUSTOM;
+import static io.github.ahia010.otd.generator.spawn.NaturalDungeonGeneratorCatalog.DOOMLIKE;
+import static io.github.ahia010.otd.generator.spawn.NaturalDungeonGeneratorCatalog.DRAYLAR_BATTLE_TOWER;
+import static io.github.ahia010.otd.generator.spawn.NaturalDungeonGeneratorCatalog.LICH_TOWER;
+import static io.github.ahia010.otd.generator.spawn.NaturalDungeonGeneratorCatalog.ROGUELIKE;
+import static io.github.ahia010.otd.generator.spawn.NaturalDungeonGeneratorCatalog.SMOOFY;
 import otd.integration.WorldEdit;
 import otd.lib.DungeonWorldManager;
-import otd.util.RandomCollection;
 
 /**
+ * Natural dungeon selection and spawning entry point.
  *
- * @author
+ * <p>Weighted selection and deterministic chunk spacing are delegated to the
+ * platform-neutral DungeonSpawnPlanner. Configuration lookup, biome checks and
+ * actual Bukkit generation remain here until their separate migration.</p>
  */
 public class DungeonPopulator extends BlockPopulator {
-	@Override
-	public void populate(final World world, final Random random, final Chunk source) {
-		if (!Main.instance.isEnabled())
-			return;
-		String world_name = world.getName();
-		if (world_name.equals(DungeonWorldManager.WORLD_NAME))
-			return;
-		if (!WorldConfig.wc.dict.containsKey(world_name))
-			return;
-		SimpleWorldConfig swc = WorldConfig.wc.dict.get(world_name);
 
-		RandomCollection<IPopulator> generator = new RandomCollection<>(random);
-		if (swc.roguelike.doNaturalSpawn) {
-			generator.add(swc.roguelike_weight, new RoguelikePopulator());
-		}
-		if (swc.doomlike.doNaturalSpawn) {
-			generator.add(swc.doomlike_weight, new DoomlikePopulator());
-		}
-		if (swc.battletower.doNaturalSpawn) {
-			generator.add(swc.battle_tower_weight, new BattleTowerPopulator());
-		}
-		if (swc.smoofydungeon.doNaturalSpawn) {
-			generator.add(swc.smoofy_weight, new SmoofyPopulator());
-		}
-		if (swc.draylar_battletower.doNaturalSpawn) {
-			generator.add(swc.draylar_weight, new DraylarBattleTowerPopulator());
-		}
-		if (swc.ant_man_dungeon.doNaturalSpawn) {
-			generator.add(swc.antman_weight, new AntManPopulator());
-		}
-		if (swc.aether_dungeon.doNaturalSpawn) {
-			generator.add(swc.aether_weight, new AetherPopulator());
-		}
-		if (swc.lich_tower.doNaturalSpawn) {
-			generator.add(swc.lich_weight, new LichTowerPopulator());
-		}
-		if (WorldEdit.isReady() && !swc.custom_dungeons.isEmpty()) {
-			generator.add(swc.custom_dungeon_weight, new CustomDungeonPopulator());
-		}
-		if (swc.castle.doNaturalSpawn) {
-			generator.add(swc.castle_weight, new CastlePopulator());
-		}
+    @Override
+    public void populate(final World world, final Random random, final Chunk source) {
+        if (!Main.instance.isEnabled()) {
+            return;
+        }
 
-		boolean r = isDungeonEnabled(swc);
+        String worldName = world.getName();
+        if (worldName.equals(DungeonWorldManager.WORLD_NAME)) {
+            return;
+        }
+        if (!WorldConfig.wc.dict.containsKey(worldName)) {
+            return;
+        }
 
-		if (!r)
-			return;
+        SimpleWorldConfig worldConfig = WorldConfig.wc.dict.get(worldName);
+        Map<String, IPopulator> populators = new HashMap<>();
+        List<DungeonSpawnSetting> settings = createSettings(worldConfig, populators);
+        if (!DungeonSpawnOptionsFactory.hasEnabledGenerator(settings)) {
+            return;
+        }
+        List<DungeonSpawnOption> options = DungeonSpawnOptionsFactory.create(settings);
 
-		IPopulator choose = generator.next();
-		if (choose == null)
-			return;
+        Optional<DungeonSpawnDecision> decision = NaturalDungeonSpawnPlanner.plan(
+                random,
+                world.getSeed(),
+                worldName,
+                source.getX(),
+                source.getZ(),
+                worldConfig.distance,
+                options,
+                candidate -> {
+                    IPopulator candidatePopulator = populators.get(candidate.generatorId());
+                    if (candidatePopulator == null) {
+                        return false;
+                    }
 
-		int distance = swc.distance;
+                    Set<String> biomeExclusions = candidatePopulator.getBiomeExclusions(world);
+                    NaturalDungeonSpawnLocation sample = NaturalDungeonSpawnLocation.fromChunk(
+                            candidate.chunkX(),
+                            candidate.chunkZ()
+                    );
+                    String biomeIdentifier = MultiVersion.getBiome(
+                            world, sample.blockX(), sample.blockZ()).toString();
+                    return !NaturalDungeonBiomePolicy.isExcluded(biomeExclusions, biomeIdentifier);
+                }
+        );
+        if (decision.isEmpty()) {
+            return;
+        }
 
-		if (distance < 25)
-			distance *= choose.getDungeonConstant();
+        IPopulator selected = populators.get(decision.get().generatorId());
+        if (selected != null) {
+            selected.generateDungeon(world, random, source);
+        }
+    }
 
-		Random mrand = new Random(world.getSeed() + world_name.hashCode() + (2027 * (long) (source.getX() / distance))
-				+ (1987 * (long) (source.getZ() / distance)));
-		int xrand = mrand.nextInt();
-		int zrand = mrand.nextInt();
-		int xuse = ((source.getX() + xrand) % distance);
-		int zuse = ((source.getZ() + zrand) % distance);
+    private static void addSetting(
+            List<NaturalDungeonSpawnPreference> settings,
+            Map<String, IPopulator> populators,
+            String id,
+            double weight,
+            boolean enabled,
+            IPopulator populator
+    ) {
+        settings.add(new NaturalDungeonSpawnPreference(id, enabled, weight));
+        if (enabled && populators != null) {
+            populators.put(id, populator);
+        }
+    }
 
-		if (xuse != 0 || zuse != 0)
-			return;
+    private static List<DungeonSpawnSetting> createSettings(
+            SimpleWorldConfig swc,
+            Map<String, IPopulator> populators
+    ) {
+        List<NaturalDungeonSpawnPreference> preferences = new ArrayList<>();
 
-		Set<String> biomes = choose.getBiomeExclusions(world);
-		int rx = source.getX() * 16 + 7;
-		int rz = source.getZ() * 16 + 7;
-		// int ry = world.getHighestBlockYAt(rx, rz);
-		if (biomes.contains(MultiVersion.getBiome(world, rx, rz).toString()))
-			return;
+        addSetting(preferences, populators, ROGUELIKE, swc.roguelike_weight,
+                swc.roguelike.doNaturalSpawn, new RoguelikePopulator());
+        addSetting(preferences, populators, DOOMLIKE, swc.doomlike_weight,
+                swc.doomlike.doNaturalSpawn, new DoomlikePopulator());
+        addSetting(preferences, populators, BATTLE_TOWER, swc.battle_tower_weight,
+                swc.battletower.doNaturalSpawn, new BattleTowerPopulator());
+        addSetting(preferences, populators, SMOOFY, swc.smoofy_weight,
+                swc.smoofydungeon.doNaturalSpawn, new SmoofyPopulator());
+        addSetting(preferences, populators, DRAYLAR_BATTLE_TOWER, swc.draylar_weight,
+                swc.draylar_battletower.doNaturalSpawn, new DraylarBattleTowerPopulator());
+        addSetting(preferences, populators, ANT_MAN, swc.antman_weight,
+                swc.ant_man_dungeon.doNaturalSpawn, new AntManPopulator());
+        addSetting(preferences, populators, AETHER, swc.aether_weight,
+                swc.aether_dungeon.doNaturalSpawn, new AetherPopulator());
+        addSetting(preferences, populators, LICH_TOWER, swc.lich_weight,
+                swc.lich_tower.doNaturalSpawn, new LichTowerPopulator());
+        addSetting(preferences, populators, CASTLE, swc.castle_weight,
+                swc.castle.doNaturalSpawn, new CastlePopulator());
 
-		choose.generateDungeon(world, random, source);
-	}
+        if (WorldEdit.isReady() && !swc.custom_dungeons.isEmpty()) {
+            addSetting(preferences, populators, CUSTOM, swc.custom_dungeon_weight,
+                    true, new CustomDungeonPopulator());
+        }
+        return NaturalDungeonGeneratorCatalog.createSettings(preferences);
+    }
 
-	public static boolean isDungeonEnabled(SimpleWorldConfig swc) {
-		return swc.roguelike.doNaturalSpawn || swc.doomlike.doNaturalSpawn || swc.battletower.doNaturalSpawn
-				|| swc.smoofydungeon.doNaturalSpawn || swc.draylar_battletower.doNaturalSpawn
-				|| swc.ant_man_dungeon.doNaturalSpawn || swc.aether_dungeon.doNaturalSpawn
-				|| swc.lich_tower.doNaturalSpawn || swc.castle.doNaturalSpawn
-				|| (WorldEdit.isReady() && !swc.custom_dungeons.isEmpty());
-	}
+    public static boolean isDungeonEnabled(SimpleWorldConfig swc) {
+        return DungeonSpawnOptionsFactory.hasEnabledGenerator(createSettings(swc, null));
+    }
 }

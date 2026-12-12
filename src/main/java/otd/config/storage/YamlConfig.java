@@ -2,12 +2,20 @@ package otd.config.storage;
 
 import java.io.File;
 import java.io.IOException;
+import java.nio.charset.StandardCharsets;
+import java.nio.file.AtomicMoveNotSupportedException;
+import java.nio.file.Files;
+import java.nio.file.Path;
+import java.nio.file.StandardCopyOption;
 import java.util.ArrayList;
+import java.util.Collections;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.Objects;
 import java.util.logging.Level;
 
+import org.bukkit.Bukkit;
 import org.bukkit.configuration.file.YamlConfiguration;
 import org.bukkit.plugin.java.JavaPlugin;
 
@@ -59,15 +67,111 @@ public class YamlConfig implements ConfigImpl {
         return files != null && files.length > 0;
     }
 
+    /**
+     * Immutable serialized configuration captured on the server thread.
+     * Map keys are logical world names; file names are sanitized only when written.
+     */
+    public record YamlSnapshot(String globalYaml, Map<String, String> worldYaml) {
+        public YamlSnapshot {
+            Objects.requireNonNull(globalYaml, "globalYaml");
+            worldYaml = Collections.unmodifiableMap(
+                    new LinkedHashMap<>(Objects.requireNonNull(worldYaml, "worldYaml"))
+            );
+        }
+    }
+
+    /**
+     * Captures the entire config as immutable YAML text.
+     *
+     * <p>This method reads the mutable WorldConfig graph and must only be called
+     * from the server thread. Async workers receive the resulting strings and
+     * never traverse live Bukkit/plugin configuration objects.</p>
+     */
+    public YamlSnapshot createSnapshot(WorldConfig wc) {
+        Objects.requireNonNull(wc, "wc");
+        if (!Bukkit.isPrimaryThread()) {
+            throw new IllegalStateException("World configuration snapshots must be captured on the server thread");
+        }
+
+        String globalYaml = serializeToYaml(wc, "dict");
+        Map<String, String> worlds = new LinkedHashMap<>();
+        for (Map.Entry<String, SimpleWorldConfig> entry : wc.dict.entrySet()) {
+            worlds.put(entry.getKey(), serializeToYaml(entry.getValue(), null));
+        }
+        return new YamlSnapshot(globalYaml, worlds);
+    }
+
+    /**
+     * Writes a previously captured snapshot. This method performs file I/O
+     * only and does not read Bukkit or mutable WorldConfig state.
+     */
+    public void saveSnapshot(YamlSnapshot snapshot) throws IOException {
+        Objects.requireNonNull(snapshot, "snapshot");
+        writeAtomically(globalFile, snapshot.globalYaml());
+
+        for (Map.Entry<String, String> entry : snapshot.worldYaml().entrySet()) {
+            writeAtomically(getWorldFile(entry.getKey()), entry.getValue());
+        }
+    }
+
+    /**
+     * Synchronous compatibility method. Callers that need asynchronous saving
+     * should capture a snapshot first, then pass it to saveSnapshot on a worker.
+     */
     public void saveAll(WorldConfig wc) {
         try {
-            saveToYaml(wc, globalFile, "dict");
+            saveSnapshot(createSnapshot(wc));
+        } catch (Exception exception) {
+            ConsoleManager.logError("Failed to save YAML config: " + exception.getMessage());
+            plugin.getLogger().log(Level.SEVERE, "Failed to save YAML config", exception);
+        }
+    }
 
-            for (Map.Entry<String, SimpleWorldConfig> entry : wc.dict.entrySet()) {
-                saveToYaml(entry.getValue(), getWorldFile(entry.getKey()), null);
+    private String serializeToYaml(Object object, String skipField) {
+        JsonObject json = gson.toJsonTree(object).getAsJsonObject();
+        if (skipField != null) {
+            json.remove(skipField);
+        }
+
+        Map<String, Object> map = jsonToMap(json);
+        YamlConfiguration yaml = new YamlConfiguration();
+        for (Map.Entry<String, Object> entry : map.entrySet()) {
+            yaml.set(entry.getKey(), entry.getValue());
+        }
+        return yaml.saveToString();
+    }
+
+    private void writeAtomically(File target, String contents) throws IOException {
+        Path targetPath = target.toPath();
+        Path parent = targetPath.getParent();
+        if (parent != null) {
+            Files.createDirectories(parent);
+        }
+
+        String prefix = targetPath.getFileName().toString();
+        if (prefix.length() < 3) {
+            prefix = (prefix + "___").substring(0, 3);
+        }
+
+        Path temporary = Files.createTempFile(parent, prefix, ".tmp");
+        boolean moved = false;
+        try {
+            Files.writeString(temporary, contents, StandardCharsets.UTF_8);
+            try {
+                Files.move(
+                        temporary,
+                        targetPath,
+                        StandardCopyOption.ATOMIC_MOVE,
+                        StandardCopyOption.REPLACE_EXISTING
+                );
+            } catch (AtomicMoveNotSupportedException ignored) {
+                Files.move(temporary, targetPath, StandardCopyOption.REPLACE_EXISTING);
             }
-        } catch (Exception e) {
-            ConsoleManager.logError("Failed to save YAML config");
+            moved = true;
+        } finally {
+            if (!moved) {
+                Files.deleteIfExists(temporary);
+            }
         }
     }
 
@@ -92,18 +196,6 @@ public class YamlConfig implements ConfigImpl {
         }
 
         return wc;
-    }
-
-    private void saveToYaml(Object obj, File file, String skipField) throws IOException {
-        JsonObject json = gson.toJsonTree(obj).getAsJsonObject();
-        if (skipField != null) json.remove(skipField);
-
-        Map<String, Object> map = jsonToMap(json);
-        YamlConfiguration yaml = new YamlConfiguration();
-        for (Map.Entry<String, Object> entry : map.entrySet()) {
-            yaml.set(entry.getKey(), entry.getValue());
-        }
-        yaml.save(file);
     }
 
     // gson.fromJson turns a JSON string back into a Java object
