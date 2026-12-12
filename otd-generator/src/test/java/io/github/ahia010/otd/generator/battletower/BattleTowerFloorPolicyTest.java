@@ -40,8 +40,6 @@ class BattleTowerFloorPolicyTest {
 
     @Test
     void preservesIntegerOverflowInHeightThreshold() {
-        assertEquals(Integer.MIN_VALUE + 55,
-                BattleTowerFloorPolicy.shouldAdvanceToSecondFloor(Integer.MAX_VALUE - 56, 1)
-                        ? Integer.MIN_VALUE + 55 : Integer.MAX_VALUE);
+        assertFalse(BattleTowerFloorPolicy.shouldAdvanceToSecondFloor(Integer.MAX_VALUE - 55, 1));
     }
 }
