@@ -5,6 +5,8 @@ import io.github.ahia010.otd.api.config.ConfigurationService;
 import io.github.ahia010.otd.platform.paper.block.PaperBattleTowerBlockExecutor;
 import io.github.ahia010.otd.platform.paper.block.PaperBattleTowerHoleExecutor;
 import io.github.ahia010.otd.platform.paper.event.PaperBattleTowerChestEventPublisher;
+import io.github.ahia010.otd.platform.paper.event.PaperBattleTowerGeneratedEventPublisher;
+import io.github.ahia010.otd.plugin.compatibility.PaperBattleTowerGeneratedEventBridge;
 import io.github.ahia010.otd.platform.paper.spawner.PaperBattleTowerSpawnerLightRuleUpdater;
 import io.github.ahia010.otd.plugin.compatibility.PaperBattleTowerChestEventBridge;
 import io.github.ahia010.otd.platform.paper.world.PaperBattleTowerGenerationService;
@@ -110,7 +112,11 @@ public final class OtdPlugin extends JavaPlugin {
         );
 
         battleTowerGenerationService = new PaperBattleTowerGenerationService(
-                this, battleTowerWorldSettings, battleTowerInputSampler, battleTowerExecutionService
+                this, battleTowerWorldSettings, battleTowerInputSampler, battleTowerExecutionService,
+                new PaperBattleTowerGeneratedEventBridge(
+                        new PaperBattleTowerGeneratedEventPublisher(getServer().getPluginManager()),
+                        getServer().getPluginManager()
+                )
         );
         getServer().getServicesManager().register(
                 PaperBattleTowerGenerationService.class,

@@ -6,6 +6,7 @@ import io.github.ahia010.otd.generator.battletower.BattleTowerPlanner;
 import io.github.ahia010.otd.generator.battletower.BattleTowerSpawnLocation;
 import io.github.ahia010.otd.platform.paper.config.PaperBattleTowerWorldSettings;
 import io.github.ahia010.otd.platform.paper.event.BattleTowerGeneratedEvent;
+import io.github.ahia010.otd.platform.paper.event.BattleTowerGeneratedEventDispatcher;
 import org.bukkit.Bukkit;
 import org.bukkit.World;
 import org.bukkit.plugin.Plugin;
@@ -30,17 +31,20 @@ public final class PaperBattleTowerGenerationService {
     private final PaperBattleTowerWorldSettings settings;
     private final PaperBattleTowerInputSampler inputSampler;
     private final PaperBattleTowerExecutionService executionService;
+    private final BattleTowerGeneratedEventDispatcher eventDispatcher;
 
     public PaperBattleTowerGenerationService(
             Plugin plugin,
             PaperBattleTowerWorldSettings settings,
             PaperBattleTowerInputSampler inputSampler,
-            PaperBattleTowerExecutionService executionService
+            PaperBattleTowerExecutionService executionService,
+            BattleTowerGeneratedEventDispatcher eventDispatcher
     ) {
         this.plugin = Objects.requireNonNull(plugin, "plugin");
         this.settings = Objects.requireNonNull(settings, "settings");
         this.inputSampler = Objects.requireNonNull(inputSampler, "inputSampler");
         this.executionService = Objects.requireNonNull(executionService, "executionService");
+        this.eventDispatcher = Objects.requireNonNull(eventDispatcher, "eventDispatcher");
     }
 
     /**
@@ -92,9 +96,7 @@ public final class PaperBattleTowerGenerationService {
 
         // 与旧版一致：生成事件在所有结构放置和同 tick 延迟标记任务提交后推迟一个 tick。
         plugin.getServer().getScheduler().runTaskLater(plugin, () ->
-                plugin.getServer().getPluginManager().callEvent(new BattleTowerGeneratedEvent(
-                        world, affected, location.x(), input.surfaceY(), location.z()
-                )), 1L);
+                eventDispatcher.generated(world, affected, location.x(), input.surfaceY(), location.z()), 1L);
 
         plugin.getLogger().info("[BattleTower @ " + worldName + "] x="
                 + location.x() + ", z=" + location.z());

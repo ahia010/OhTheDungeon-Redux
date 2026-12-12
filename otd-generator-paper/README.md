@@ -26,3 +26,4 @@ Java 包根暂沿用 `io.github.ahia010.otd.platform.paper`，以便与已有 Pa
 - `PaperBattleTowerSpawnerLightRuleUpdater` 使用 Paper 的 `SpawnRule` / `SpawnerEntry` API 复刻旧版 `lightrule` 行为，不再依赖 NBT API 或 NMS。
 - 规则将天空光照与方块光照允许范围都设为 0–15，并同时更新当前生成实体和所有候选实体。
 - 更新候选实体时保留原权重、实体快照与装备数据；执行仍由刷怪笼标记器延迟一个 tick 后在主线程完成。
+- `PaperBattleTowerGenerationService` 通过注入的 `BattleTowerGeneratedEventDispatcher` 发布完成通知；生成模块不直接耦合具体事件管理器或旧版 API，兼容桥由 `otd-plugin` 组合根提供。
