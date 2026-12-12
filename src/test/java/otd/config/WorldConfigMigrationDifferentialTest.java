@@ -93,10 +93,9 @@ class WorldConfigMigrationDifferentialTest {
         config.rollRange = 99;
         config.map_house = 43;
         config.dungeon_world.dungeon_count = 50;
-        config.custom_dungeon.put(
-                UUID.fromString("9b916b66-2ac5-4e20-8e55-07f2d0cb8f45"),
-                new WorldConfig.CustomDungeon()
-        );
+        WorldConfig.CustomDungeon customDungeon = new WorldConfig.CustomDungeon();
+        customDungeon.id = UUID.fromString("9b916b66-2ac5-4e20-8e55-07f2d0cb8f45");
+        config.custom_dungeon.put(customDungeon.id, customDungeon);
 
         SimpleWorldConfig world = new SimpleWorldConfig();
         world.battletower.chest = EnumType.ChestType.CHEST;
