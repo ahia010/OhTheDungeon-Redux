@@ -181,6 +181,9 @@ public class Main extends JavaPlugin {
 		WorldConfig.loadWorldConfig();
 		WorldConfig.AsyncSaver.setupAsyncSaver();
 
+		// 加载副本内容注册表（dungeons/*.yml + loots/*.yml）
+		otd.config.content.DungeonContentRegistry.getInstance(this).loadAll();
+
 		I18n.init();
 		ChatManager.getInstance();
 

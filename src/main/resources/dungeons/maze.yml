@@ -1,0 +1,58 @@
+# 迷宫副本内容定义 —— 可离线直接编辑
+# 修改后重启或 /otd_reload 生效
+dungeon: maze
+version: 1
+
+# 环境方块（墙体/地面/天花板等）
+blocks:
+  wall: [STONE_BRICKS, MOSSY_STONE_BRICKS, CRACKED_STONE_BRICKS]
+  floor: [STONE_BRICKS, COBBLESTONE]
+  ceiling: [STONE_BRICKS]
+  decoration:
+    torch:
+      chance: 0.3
+      materials: [TORCH, REDSTONE_TORCH]
+    lantern:
+      chance: 0.1
+      materials: [LANTERN]
+
+# 宝箱奖励项
+chests:
+  treasure:
+    chance: 0.5
+    lootTable: loots/maze.yml#treasure
+    locked: false
+    keyRequired: false
+  equipment:
+    chance: 0.3
+    lootTable: loots/maze.yml#equipment
+    locked: false
+    keyRequired: false
+  lockedChest:
+    chance: 0.2
+    lootTable: loots/maze.yml#rare
+    locked: true
+    keyRequired: true
+    breakableBeforeOpen: false
+
+# 生成器房间
+spawnerRooms:
+  creeper:
+    enabled: true
+    coreBlock: NETHER_BRICK
+    spawner: CREEPER
+    minDistanceFromSpawn: 12
+  bossInsane:
+    enabled: true
+    coreSpawners: [GHAST, ZOMBIE, ZOMBIFIED_PIGLIN, SKELETON]
+    rewardChests: 2
+
+# 水下建筑配置（不限于海洋群系）
+placement:
+  underwater:
+    enabled: false
+    biomes: []              # 留空 = 所有群系都生效
+    seaLevelOffset: 0       # 相对海平面的偏移（负数=更深）
+    wallMaterial: GLASS     # 水下可见外壳材质
+    entranceType: SHAFT    # SHAFT=垂直竖井 / TUNNEL=水平隧道
+    waterFlow: true         # 是否触发水流动刷新
