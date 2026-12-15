@@ -546,7 +546,14 @@ public class I18n {
 			directory.mkdir();
 		}
 
-		save_english();
+		// 从 jar 提取内置语言文件到数据目录（不覆盖用户自定义翻译）
+		extractBundledLangs();
+
+		// 仅在 lang_en.json 不存在时写入默认值（不覆盖用户翻译）
+		File langEnFile = new File(directory, "lang" + File.separator + "lang_en.json");
+		if (!langEnFile.exists()) {
+			save_english();
+		}
 
 		String language = WorldConfig.wc.language;
 		if (language.equals("en")) {
@@ -579,6 +586,38 @@ public class I18n {
 
 		check_update();
 		save();
+	}
+
+	/**
+	 * 从 jar 内 resources/lang/ 提取所有语言文件到数据目录。
+	 * 若数据目录中已存在对应文件则跳过（不覆盖用户自定义翻译）。
+	 */
+	public static void extractBundledLangs() {
+		File langFolder = new File(Main.instance.getDataFolder(), "lang");
+		if (!langFolder.exists()) {
+			langFolder.mkdir();
+		}
+
+		// 遍历 jar 内所有 lang_*.json 文件
+		for (String lang : new String[]{"en", "zh-CN", "de-DE", "es-ES", "ru-RU"}) {
+			String resourcePath = "lang/lang_" + lang + ".json";
+			File outFile = new File(langFolder, "lang_" + lang + ".json");
+			if (outFile.exists()) continue; // 不覆盖已有翻译
+
+			try (java.io.InputStream in = Main.instance.getResource(resourcePath)) {
+				if (in == null) continue;
+				try (java.io.OutputStream out = new java.io.FileOutputStream(outFile)) {
+					byte[] buffer = new byte[4096];
+					int len;
+					while ((len = in.read(buffer)) >= 0) {
+						out.write(buffer, 0, len);
+					}
+				}
+				ConsoleManager.logInfo("Extracted lang file: " + lang);
+			} catch (Exception ex) {
+				ConsoleManager.logError("Failed to extract lang file: " + lang);
+			}
+		}
 	}
 
 	public static void save_english() {
@@ -668,7 +707,7 @@ public class I18n {
 			update21();
 		}
 		if (I18n.instance.lang_version == 22) {
-			update22();
+		 update22();
 		}
 		if (I18n.instance.lang_version == 23) {
 			update23();
