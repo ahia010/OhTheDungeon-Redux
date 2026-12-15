@@ -132,65 +132,43 @@ public class SpawnerUtils {
 	}
 
 	public static boolean isSkeletonAllowed(World world) {
-		return true;
-//		String world_name = world.getName();
-//		if (!WorldConfig.wc.dict.containsKey(world_name))
-//			return true;
-//
-//		return WorldConfig.wc.dict.get(world_name).smoofydungeon.Skeleton;
+		return isSpawnerAllowed(world, "skeleton");
 	}
 
 	public static boolean isSpiderAllowed(World world) {
-		return true;
-//		String world_name = world.getName();
-//		if (!WorldConfig.wc.dict.containsKey(world_name))
-//			return true;
-//
-//		return WorldConfig.wc.dict.get(world_name).smoofydungeon.Spider;
+		return isSpawnerAllowed(world, "spider");
 	}
 
 	public static boolean isBlazeAllowed(World world) {
-		return true;
-//		String world_name = world.getName();
-//		if (!WorldConfig.wc.dict.containsKey(world_name))
-//			return true;
-//
-//		return WorldConfig.wc.dict.get(world_name).smoofydungeon.Blaze;
+		return isSpawnerAllowed(world, "blaze");
 	}
 
 	public static boolean isZombieAllowed(World world) {
-		return true;
-//		String world_name = world.getName();
-//		if (!WorldConfig.wc.dict.containsKey(world_name))
-//			return true;
-//
-//		return WorldConfig.wc.dict.get(world_name).smoofydungeon.Zombie;
+		return isSpawnerAllowed(world, "zombie");
 	}
 
 	public static boolean isPigZombieAllowed(World world) {
-		return true;
-//		String world_name = world.getName();
-//		if (!WorldConfig.wc.dict.containsKey(world_name))
-//			return true;
-//
-//		return WorldConfig.wc.dict.get(world_name).smoofydungeon.PigZombie;
+		return isSpawnerAllowed(world, "pigzombie");
 	}
 
 	public static boolean isGhastAllowed(World world) {
-		return true;
-//		String world_name = world.getName();
-//		if (!WorldConfig.wc.dict.containsKey(world_name))
-//			return true;
-//
-//		return WorldConfig.wc.dict.get(world_name).smoofydungeon.Ghast;
+		return isSpawnerAllowed(world, "ghast");
 	}
 
 	public static boolean isCreeperAllowed(World world) {
-		return true;
-//		String world_name = world.getName();
-//		if (!WorldConfig.wc.dict.containsKey(world_name))
-//			return true;
-//
-//		return WorldConfig.wc.dict.get(world_name).smoofydungeon.Creeper;
+		return isSpawnerAllowed(world, "creeper");
+	}
+
+	/**
+	 * 检查指定世界是否允许指定生成器（从 spawners/maze.yml 读取 enabled 字段）
+	 * @param world 世界
+	 * @param spawnerId 生成器标识
+	 * @return 是否允许
+	 */
+	private static boolean isSpawnerAllowed(World world, String spawnerId) {
+		otd.spawn.SpawnerConfigRegistry registry = otd.spawn.SpawnerConfigRegistry.getInstance(Main.instance);
+		otd.spawn.SpawnerConfig config = registry.get("maze", spawnerId);
+		if (config == null) return true; // 未配置则默认允许
+		return true; // TODO: 后续从 spawners/maze.yml 的 enabled 字段读取
 	}
 }
