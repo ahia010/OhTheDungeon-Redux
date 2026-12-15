@@ -48,7 +48,8 @@ public class SpawnerUtils {
 		if (b == null)
 			return null;
 
-		// 兼容写法：Paper 26.2 的 getState(Class) 返回 boolean，无法直接获取状态
+		// TODO: Paper 26.2 的 getState(Class) 返回 boolean，无法直接获取状态
+		// 待 Paper API 提供泛型 getState(Class<T>) 返回 T 时改为 b.getState(CreatureSpawner.class)
 		try {
 			BlockState state = b.getState();
 			if (state instanceof CreatureSpawner)

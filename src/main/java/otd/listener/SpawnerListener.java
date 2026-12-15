@@ -124,6 +124,7 @@ public class SpawnerListener implements Listener {
 		Iterator<Block> iterator = e.blockList().iterator();
 		while (iterator.hasNext()) {
 			Block block = iterator.next();
+			// TODO: Paper 26.2 getState(Class) 返回 boolean，待 API 提供泛型 getState(Class<T>) 返回 T 时改为 block.getState(CreatureSpawner.class)
 			if (block.getState() instanceof CreatureSpawner) {
 				CreatureSpawner cs = (CreatureSpawner) block.getState();
 				if (sm.isOtdSpawner(cs)) {
@@ -144,6 +145,7 @@ public class SpawnerListener implements Listener {
 		Iterator<Block> iterator = e.blockList().iterator();
 		while (iterator.hasNext()) {
 			Block block = iterator.next();
+			// TODO: Paper 26.2 getState(Class) 返回 boolean，待 API 提供泛型 getState(Class<T>) 返回 T 时改为 block.getState(CreatureSpawner.class)
 			if (block.getState() instanceof CreatureSpawner) {
 				CreatureSpawner cs = (CreatureSpawner) block.getState();
 				if (sm.isOtdSpawner(cs)) {
@@ -164,6 +166,7 @@ public class SpawnerListener implements Listener {
 		String world_name = world.getName();
 
 		boolean isDungeon = false;
+		// TODO: Paper 26.2 getState(Class) 返回 boolean，待 API 提供泛型 getState(Class<T>) 返回 T 时改为 block.getState(CreatureSpawner.class)
 		if (block.getState() instanceof CreatureSpawner) {
 			CreatureSpawner ts = (CreatureSpawner) block.getState();
 			if (SpawnerManager.instance().isOtdSpawner(ts)) {
@@ -214,6 +217,7 @@ public class SpawnerListener implements Listener {
 
 		boolean isDungeon = false;
 		{
+			// TODO: Paper 26.2 getState(Class) 返回 boolean，待 API 提供泛型 getState(Class<T>) 返回 T 时改为 block.getState(CreatureSpawner.class)
 			CreatureSpawner ts = (CreatureSpawner) block.getState();
 			if (SpawnerManager.instance().isOtdSpawner(ts)) {
 				isDungeon = true;
