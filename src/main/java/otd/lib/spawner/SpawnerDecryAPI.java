@@ -36,8 +36,8 @@ import otd.world.DungeonType;
 import org.bukkit.Bukkit;
 
 /**
- *
- * @author
+ * 刷怪笼标记 API —— 给刷怪笼打 OTD 标记（PDC），用于区分 OTD 刷怪笼和原版刷怪笼。
+ * NamespacedKey 懒加载已改为线程安全（initKeys synchronized）。
  */
 public class SpawnerDecryAPI {
 

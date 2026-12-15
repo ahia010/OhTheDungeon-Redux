@@ -29,6 +29,11 @@ import otd.dungeon.maze.MazeRoomBlockPopulatorArgs;
 import otd.lib.async.AsyncWorldEditor;
 import otd.lib.async.later.smoofy.Chest_Later;
 
+/**
+ * 宝箱生成器 —— 在迷宫房间内随机放置宝箱。
+ * 守卫已修复：仅当 chestY-1 为 AIR 时才生成宝箱（原代码守卫反转）。
+ * 宝箱内容通过 Chest_Later 延迟填充（复用项目 Later 机制）。
+ */
 public class ChestPopulator extends MazeRoomBlockPopulator {
 
 	/** General populator constants. */
