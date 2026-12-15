@@ -70,7 +70,7 @@
 		<dependency>
 			<groupId>io.papermc.paper</groupId>
 			<artifactId>paper-api</artifactId>
-			<version>26.3.build.180-stable</version>
+			<version>26.2.build.112-stable</version>
 			<scope>provided</scope>
 		</dependency>
 		<dependency>
@@ -83,7 +83,7 @@
   			<groupId>de.tr7zw</groupId>
   			<artifactId>item-nbt-api</artifactId>
   			<version>2.16.1</version>
-			<scope>compile</scope>
+			<scope>provided</scope>
 		</dependency>
 		<dependency>
 			<groupId>me.clip</groupId>
@@ -114,12 +114,6 @@
 			<artifactId>worldedit-bukkit</artifactId>
 			<version>7.3.0-SNAPSHOT</version>
 			<scope>provided</scope>
-		</dependency>
-		<dependency>
-			<groupId>io.papermc</groupId>
-			<artifactId>paperlib</artifactId>
-			<version>1.0.8</version>
-			<scope>compile</scope>
 		</dependency>
 		<dependency>
 			<groupId>org.openjdk.nashorn</groupId>
@@ -158,6 +152,15 @@
 		<plugins>
 			<plugin>
 				<groupId>org.apache.maven.plugins</groupId>
+				<artifactId>maven-compiler-plugin</artifactId>
+				<version>3.13.0</version>
+				<configuration>
+					<source>25</source>
+					<target>25</target>
+				</configuration>
+			</plugin>
+			<plugin>
+				<groupId>org.apache.maven.plugins</groupId>
 				<artifactId>maven-shade-plugin</artifactId>
 				<version>3.6.2</version>
 				<configuration>
@@ -166,10 +169,6 @@
 						<relocation>
 							<pattern>org.bstats</pattern>
 							<shadedPattern>otd.lib.bstats</shadedPattern>
-						</relocation>
-						<relocation>
-							<pattern>io.papermc.lib</pattern>
-							<shadedPattern>otd.lib.async.io.papermc.lib</shadedPattern>
 						</relocation>
 						<relocation>
 							<pattern>org.openjdk.nashorn</pattern>

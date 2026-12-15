@@ -28,7 +28,7 @@ public class ThemeConcrete extends ThemeBase {
 
         MetaBlock pillar = new MetaBlock(Material.CYAN_CONCRETE);
 
-        MetaStair stair = new MetaStair(Material.GRAY_CONCRETE_STAIRS);
+        MetaStair stair = new MetaStair(Material.GRAY_CONCRETE);
 
         IDoor door = new Door(DoorType.IRON);
 
@@ -41,7 +41,7 @@ public class ThemeConcrete extends ThemeBase {
 
         MetaBlock pillar2 = new MetaBlock(Material.GRAY_CONCRETE);
 
-        MetaStair stair2 = new MetaStair(Material.LIGHT_GRAY_CONCRETE_STAIRS);
+        MetaStair stair2 = new MetaStair(Material.LIGHT_GRAY_CONCRETE);
 
         this.secondary = new BlockSet(floor, walls2, stair2, pillar2, door);
 	}
