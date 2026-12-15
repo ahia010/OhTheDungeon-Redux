@@ -44,13 +44,11 @@ public class SpawnerUtils {
 		if (b == null)
 			return null;
 
-		// Cast the block to a creature spawner state instance
+		// 兼容写法：Paper 26.2 的 getState(Class) 返回 boolean，无法直接获取状态
 		try {
 			BlockState state = b.getState();
 			if (state instanceof CreatureSpawner)
-				// Return the creature spawner state instance
 				return (CreatureSpawner) state;
-
 		} catch (Exception ignored) {
 		}
 
