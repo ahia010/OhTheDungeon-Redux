@@ -52,7 +52,7 @@ public class ChestPopulator extends MazeRoomBlockPopulator {
 		final int chestY = args.getFloorY() + 1;
 		final int chestZ = z + rand.nextInt(6) + 1;
 
-		if (!(world.getChunkType(chestX, chestY - 1, chestZ) == Material.AIR)) {
+		if (world.getChunkType(chestX, chestY - 1, chestZ) == Material.AIR) {
 			Material chestBlock = world.getChunkType(chestX, chestY, chestZ);
 			if (chestBlock == Material.AIR) {
 
