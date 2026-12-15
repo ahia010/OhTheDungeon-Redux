@@ -1,0 +1,25 @@
+# Roguelike 副本内容定义 —— 可离线直接编辑
+dungeon: roguelike
+version: 1
+
+blocks:
+  wall: [STONE_BRICKS, MOSSY_STONE_BRICKS, CRACKED_STONE_BRICKS]
+  floor: [STONE_BRICKS, COBBLESTONE]
+  ceiling: [STONE_BRICKS]
+
+chests:
+  treasure:
+    chance: 0.5
+    lootTable: loots/roguelike.yml#treasure
+    locked: false
+    keyRequired: false
+
+placement:
+  underwater:
+    enabled: false
+    biomes: []
+    seaLevelOffset: 0
+    wallMaterial: GLASS
+    entranceType: SHAFT
+    waterFlow: true
+

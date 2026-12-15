@@ -47,6 +47,12 @@ public class DungeonPopulator extends BlockPopulator {
 			return;
 		SimpleWorldConfig swc = WorldConfig.wc.dict.get(world_name);
 
+		// 阶段 1：决定本区块是否生成地牢（generation_rate 概率）
+		if (random.nextDouble() > WorldConfig.wc.generation_rate) {
+			return;
+		}
+
+		// 阶段 2：从已启用副本中选哪种（权重高 = 概率高）
 		RandomCollection<IPopulator> generator = new RandomCollection<>(random);
 		if (swc.roguelike.doNaturalSpawn) {
 			generator.add(swc.roguelike_weight, new RoguelikePopulator());
@@ -88,7 +94,8 @@ public class DungeonPopulator extends BlockPopulator {
 		if (choose == null)
 			return;
 
-		int distance = swc.distance;
+		// 每副本类型独立距离（dungeon_distances 配置，不填用全局 distance）
+		int distance = swc.getDungeonDistance(choose.getClass().getSimpleName());
 
 		if (distance < 25)
 			distance *= choose.getDungeonConstant();
@@ -106,7 +113,6 @@ public class DungeonPopulator extends BlockPopulator {
 		Set<String> biomes = choose.getBiomeExclusions(world);
 		int rx = source.getX() * 16 + 7;
 		int rz = source.getZ() * 16 + 7;
-		// int ry = world.getHighestBlockYAt(rx, rz);
 		if (biomes.contains(MultiVersion.getBiome(world, rx, rz).toString()))
 			return;
 

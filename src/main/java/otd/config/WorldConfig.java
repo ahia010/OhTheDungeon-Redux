@@ -90,6 +90,7 @@ public class WorldConfig {
 
 	public int rollCoolDownInSecond = 11;
 	public int rollRange = 15;
+	public double generation_rate = 0.3; // 每区块生成地牢的基础概率（30%）
 
 	public String diceUUID = "afbe4c67-a6a5-4559-ad06-78a6ed2ab4e9";
 	public String diceTexture = "eyJ0ZXh0dXJlcyI6eyJTS0lOIjp7InVybCI6Imh0dHA6Ly90ZXh0dXJlcy5taW5lY3JhZnQubmV0L3RleHR1cmUvOTE1ZjdjMzEzYmNhOWMyZjk1OGU2OGFiMTRhYjM5Mzg2N2Q2NzUwM2FmZmZmOGYyMGNiMTNmYmU5MTdmZDMxIn19fQ==";

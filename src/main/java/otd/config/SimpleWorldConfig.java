@@ -124,6 +124,21 @@ public class SimpleWorldConfig {
 
 	public int distance = 62;
 
+	// 每副本类型独立距离（可选，不填用全局 distance）
+	public java.util.Map<String, Integer> dungeon_distances = new java.util.HashMap<>();
+
+	/**
+	 * 获取指定副本类型的间距
+	 * @param dungeonTypeName 副本类型简单类名（如 "RoguelikePopulator"）
+	 * @return 间距值
+	 */
+	public int getDungeonDistance(String dungeonTypeName) {
+		// 去掉 "Populator" 后缀匹配
+		String key = dungeonTypeName.replace("Populator", "").toLowerCase();
+		Integer d = dungeon_distances.get(key);
+		return d != null ? d : distance;
+	}
+
 	public double spawner_rejection_rate = 0;
 
 	public boolean egg_change_spawner = true;
