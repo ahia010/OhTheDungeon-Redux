@@ -226,6 +226,8 @@ public class SpawnerListener implements Listener {
 			}
 			Entity entity = event.getEntity();
 			MobManager.instance().setOtdMobTag(entity);
+			// 钥匙掉落（试炼秘境联动）
+			otd.spawn.KeyDropService.onMobSpawn(entity, null, null);
 		} else {
 			if (RAND.nextFloat() < vanilla) {
 				block.setType(Material.AIR, true);

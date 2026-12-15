@@ -1,0 +1,25 @@
+# Doomlike 副本内容定义
+dungeon: doomlike
+version: 1
+
+blocks:
+  wall: [STONE_BRICKS, MOSSY_STONE_BRICKS, CRACKED_STONE_BRICKS]
+  floor: [STONE_BRICKS, COBBLESTONE]
+  ceiling: [STONE_BRICKS]
+
+chests:
+  treasure:
+    chance: 0.5
+    lootTable: loots/doomlike.yml#treasure
+    locked: false
+    keyRequired: false
+
+placement:
+  underwater:
+    enabled: false
+    biomes: []
+    seaLevelOffset: 0
+    wallMaterial: GLASS
+    entranceType: SHAFT
+    waterFlow: true
+

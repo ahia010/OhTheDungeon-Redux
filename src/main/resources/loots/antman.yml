@@ -1,0 +1,10 @@
+# AntMan 奖励表
+version: 1
+
+loots:
+  treasure:
+    - {item: DIAMOND, chance: 0.1, min: 1, max: 3}
+    - {item: GOLD_INGOT, chance: 0.3, min: 1, max: 5}
+    - {item: IRON_INGOT, chance: 0.5, min: 1, max: 8}
+    - {item: EMERALD, chance: 0.05, min: 1, max: 1}
+
