@@ -99,6 +99,14 @@ public class Otd_Place implements TabExecutor {
 					}
 				}
 			}
+			// 补全世界名（args[2] 位置）
+			if (args.length == 3) {
+				for (World w : Bukkit.getWorlds()) {
+					if (w.getName().toLowerCase().startsWith(args[2].toLowerCase())) {
+						res.add(w.getName());
+					}
+				}
+			}
 		}
 		return res;
 	}
@@ -123,21 +131,50 @@ public class Otd_Place implements TabExecutor {
 			return true;
 		}
 
-		if (!players.contains(p)) {
-			sender.sendMessage(ChatManager.getInstance().formatMessage("Retype that command in the next 20 seconds to confirm", MessageType.WARNING));
-			players.add(p);
+		// 解析坐标参数：/otd_place <type> [theme] [world] [x] [z]
+		String worldName = null;
+		int coordX = Integer.MIN_VALUE;
+		int coordZ = Integer.MIN_VALUE;
+		boolean preciseMode = false;
 
-			Bukkit.getScheduler().runTaskLater(instance, () -> {
-				players.remove(p);
-			}, 20 * 20);
+		if (args.length >= 4) {
+			// 尝试解析 world x z
+			try {
+				World w = Bukkit.getWorld(args[2]);
+				if (w != null) {
+					worldName = args[2];
+					coordX = Integer.parseInt(args[3]);
+					coordZ = Integer.parseInt(args[4]);
+					preciseMode = true;
+				}
+			} catch (NumberFormatException ignored) {}
+		}
 
-			return true;
+		if (!preciseMode) {
+			// 玩家位置模式：需要两步确认
+			if (!players.contains(p)) {
+				sender.sendMessage(ChatManager.getInstance().formatMessage("Retype that command in the next 20 seconds to confirm", MessageType.WARNING));
+				players.add(p);
+				Bukkit.getScheduler().runTaskLater(instance, () -> {
+					players.remove(p);
+				}, 20 * 20);
+				return true;
+			}
 		}
 
 		type = args[0];
-		Location loc = p.getLocation();
-		Chunk chunk = loc.getChunk();
-		World world = loc.getWorld();
+		Location loc;
+		Chunk chunk;
+		World world;
+		if (preciseMode) {
+			world = Bukkit.getWorld(worldName);
+			loc = new Location(world, coordX, world.getHighestBlockYAt(coordX, coordZ), coordZ);
+			chunk = loc.getChunk();
+		} else {
+			loc = p.getLocation();
+			chunk = loc.getChunk();
+			world = loc.getWorld();
+		}
 		if (type.equals("doomlike")) {
 			try {
 				boolean res = commandPlaceDungeon(new Random(), chunk.getX(), chunk.getZ(), world);
