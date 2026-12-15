@@ -125,6 +125,8 @@ public class SpawnerUtils {
 			spawner.setSpawnedType(type);
 
 			// Force update, and don't update physics
+			// TODO: spawner.update(true, false) 是 Paper 内部 API，标记 @Deprecated 注释
+			// 待 Paper 提供替代方法时更新
 			return spawner.update(true, false);
 
 		} catch (Exception e) {
