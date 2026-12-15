@@ -23,6 +23,9 @@ import org.bukkit.Chunk;
 import org.bukkit.World;
 
 /**
+ * 副本生成器接口 —— 各副本 Populator 的抽象基类。
+ * generateDungeon() 生成地牢，getBiomeExclusions() 返回排除群系，
+ * getDungeonConstant() 返回距离常数（用于 distance < 25 时的缩放）。
  *
  * @author
  */

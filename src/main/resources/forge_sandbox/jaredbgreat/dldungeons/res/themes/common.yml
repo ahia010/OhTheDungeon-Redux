@@ -1,0 +1,56 @@
+# Doomlike Dungeons 主题配置 —— common
+# 可离线编辑，修改后重启或 /otd_reload 生效
+# 此文件为 YAML 格式参考，当前 ThemeReader 仍读取 .cfg 格式
+
+# 适用群系类型（FOREST, PLAINS, MOUNTAIN, HILLS, SWAMP, WATER, DESERT, FROZEN, JUNGLE, WASTELAND, NETHER, END, MUSHROOM, MAGICAL）
+biomes: [FOREST, PLAINS, MOUNTAINS, HILLS, DESERT, FROZEN, WASTELAND]
+# 排除群系
+notInBiomes: [NETHER, END, MESA, SAWMP]
+
+# 副本类型（用于 API 分配怪物）
+type: DUNGEON
+
+# 维度白名单
+dimensionWhitelist: ALL
+
+# 高度范围
+minY: 25
+maxY: 50
+
+# 宝箱文件名
+chestsFile: chests.cfg
+
+# 尺寸概率（tiny, small, medium, large, huge）
+sizes: [2, 5, 10, 5, 1]
+
+# 风格元素（none, few, some, plenty, heaps, always）
+outside:  [25, 0, 0, 0, 0, 0]
+liquids:  [1, 30, 50, 20, 10, 0]
+subrooms: [5, 20, 50, 45, 5, 0]
+islands:  [5, 50, 10, 50, 20, 0]
+pillars:  [5, 30, 60, 40, 20, 0]
+fences:   [5, 15, 30, 75, 25, 0]
+symmetry: [5, 15, 30, 75, 25, 0]
+variability: [5, 10, 25, 75, 50, 25]
+degeneracy: [50, 5, 15, 50, 10, 0]
+complexity: [5, 10, 25, 75, 15, 0]
+verticle: [5, 10, 25, 20, 10, 0]
+entrances: [2, 5, 25, 50, 15, 3]
+naturals: [5, 10, 25, 10, 15, 5]
+
+# 方块列表
+walls: [minecraft:stone_bricks, minecraft:cobblestone, minecraft:cracked_stone_bricks, minecraft:cobblestone]
+floors: [minecraft:stone_bricks, minecraft:cobblestone, minecraft:cracked_stone_bricks, minecraft:dirt, minecraft:stone]
+ceilings: [minecraft:stone_bricks, minecraft:cobblestone, minecraft:cracked_stone_bricks, minecraft:oak_planks, minecraft:stone_slab]
+fencing: [minecraft:cobblestone_wall]
+liquid: [minecraft:water, minecraft:lava]
+pillarBlock: [minecraft:stone_bricks, minecraft:cracked_stone_bricks, minecraft:sandstone, minecraft:oak_planks, minecraft:stone_slab, minecraft:polished_andesite, minecraft:polished_diorite, minecraft:granite]
+caveblock: [minecraft:stone]
+
+# 怪物列表
+commonMobs: [minecraft:zombie, minecraft:skeleton, minecraft:spider]
+hardMobs: [minecraft:creeper, minecraft:enderman, minecraft:cave_spider]
+bruteMobs: [minecraft:witch]
+eliteMobs: []
+bossMobs: []
+
