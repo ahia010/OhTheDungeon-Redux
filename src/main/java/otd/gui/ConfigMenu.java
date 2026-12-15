@@ -7,7 +7,6 @@ import org.bukkit.inventory.ItemStack;
 import org.bukkit.inventory.meta.ItemMeta;
 
 import otd.config.WorldConfig;
-import otd.util.ChatManager;
 import otd.util.I18n;
 import otd.util.MenuHelper;
 
