@@ -29,8 +29,8 @@ import otd.lib.async.AsyncWorldEditor;
 import otd.util.AsyncLog;
 
 /**
- *
- * @author
+ * Smoofy 迷宫副本生成器 —— 调用 SmoofyDungeonPopulator.halfAsyncGenerate() 异步生成迷宫。
+ * 房间/装饰/生成器配置从 dungeons/maze.yml 读取（DungeonContentRegistry）。
  */
 public class SmoofyPopulator extends IPopulator {
 	@Override

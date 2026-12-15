@@ -37,8 +37,8 @@ import otd.util.AsyncLog;
 import otd.world.ChunkList;
 
 /**
- *
- * @author
+ * Roguelike 副本生成器 —— 调用 AsyncRoguelikeDungeon.generateAsync() 异步生成 roguelike 地牢。
+ * 主题从 SimpleWorldConfig.Roguelike.Themes 布尔开关读取，方块/怪物从 dungeons/roguelike.yml 读取。
  */
 public class RoguelikePopulator extends IPopulator {
 
