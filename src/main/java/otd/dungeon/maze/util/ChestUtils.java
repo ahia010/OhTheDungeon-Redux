@@ -17,6 +17,7 @@
 package otd.dungeon.maze.util;
 
 import java.util.List;
+import java.util.Map;
 import java.util.Random;
 import org.bukkit.Bukkit;
 import org.bukkit.World;
@@ -233,6 +234,29 @@ public class ChestUtils {
 	}
 
 	/**
+	 * 溢出物品处理：尝试放到附近箱子，否则掉落到地面
+	 */
+	private static void dropOverflow(Chest chest, ItemStack leftover) {
+		if (leftover == null || leftover.getType() == org.bukkit.Material.AIR) return;
+		// 尝试放到附近箱子
+		org.bukkit.Location loc = chest.getLocation();
+		org.bukkit.World world = loc.getWorld();
+		for (int dx = -1; dx <= 1; dx++) {
+			for (int dz = -1; dz <= 1; dz++) {
+				if (dx == 0 && dz == 0) continue;
+				org.bukkit.block.Block b = world.getBlockAt(loc.getBlockX() + dx, loc.getBlockY(), loc.getBlockZ() + dz);
+				if (b.getType() == org.bukkit.Material.CHEST) {
+					org.bukkit.block.Chest nearby = (org.bukkit.block.Chest) b.getState();
+					Map<Integer, ItemStack> overflow2 = nearby.getInventory().addItem(leftover);
+					if (overflow2 == null || overflow2.isEmpty()) return;
+				}
+			}
+		}
+		// 掉落到地面
+		world.dropItemNaturally(loc, leftover);
+	}
+
+	/**
 	 * Add a list of items to a chest
 	 *
 	 * @param chest       Chest to add the items in
@@ -263,10 +287,17 @@ public class ChestUtils {
 				continue;
 
 			// Add the item to the chest, or randomise it's place
-			if (!randOrder)
-				inv.addItem(stack);
-			else
+			if (!randOrder) {
+				// 处理溢出物品：addItem 返回放不下的物品，尝试放到附近箱子
+				Map<Integer, ItemStack> overflow = inv.addItem(stack);
+				if (overflow != null && !overflow.isEmpty()) {
+					for (ItemStack leftover : overflow.values()) {
+						dropOverflow(chest, leftover);
+					}
+				}
+			} else {
 				inv.setItem(rand.nextInt(inv.getSize()), stack);
+			}
 		}
 
 		return true;
