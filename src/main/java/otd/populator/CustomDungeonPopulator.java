@@ -30,8 +30,8 @@ import otd.dungeon.custom.SchematicLoader;
 import otd.util.AsyncLog;
 
 /**
- *
- * @author shadow
+ * Custom 副本生成器 —— 从 SchematicLoader 加载用户上传的 schematic 文件生成自定义地牢。
+ * 依赖 WorldEdit 插件，schematic 路径由 SimpleWorldConfig.custom_dungeons 管理。
  */
 public class CustomDungeonPopulator extends IPopulator {
 

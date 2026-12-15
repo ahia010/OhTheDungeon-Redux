@@ -28,8 +28,8 @@ import otd.dungeon.aether.AetherBukkitGenerator;
 import otd.util.AsyncLog;
 
 /**
- *
- * @author
+ * Aether 副本生成器 —— 调用 AetherBukkitGenerator.generate() 生成 Aether 地牢。
+ * 结构组件从 dungeons/aether.yml 读取（DungeonContentRegistry）。
  */
 public class AetherPopulator extends IPopulator {
 	@Override

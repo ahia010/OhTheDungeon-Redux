@@ -28,8 +28,8 @@ import otd.dungeon.draylar.BattleTowerSchematics;
 import otd.util.AsyncLog;
 
 /**
- *
- * @author
+ * Draylar BattleTower 副本生成器 —— 调用 BattleTowerSchematics.place() 放置 schematic 版 BattleTower。
+ * Schematic 路径从 dungeons/draylar.yml 读取（DungeonContentRegistry）。
  */
 public class DraylarBattleTowerPopulator extends IPopulator {
 	@Override

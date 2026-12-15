@@ -30,8 +30,8 @@ import otd.util.ActualHeight;
 import otd.util.AsyncLog;
 
 /**
- *
- * @author
+ * Castle 副本生成器 —— 调用 vendored CQR 的 BukkitCastleGenerator.generate() 生成城堡地牢。
+ * 结构组件从 dungeons/castle.yml 读取（DungeonContentRegistry）。
  */
 public class CastlePopulator extends IPopulator {
 	@Override

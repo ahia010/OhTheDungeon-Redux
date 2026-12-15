@@ -30,8 +30,8 @@ import otd.util.ActualHeight;
 import otd.util.AsyncLog;
 
 /**
- *
- * @author
+ * AntMan 副本生成器 —— 调用 vendored Dungeons2 的 BukkitDungeonGenerator.generate() 生成 AntMan 地牢。
+ * 结构组件从 dungeons/antman.yml 读取（DungeonContentRegistry）。
  */
 public class AntManPopulator extends IPopulator {
 	@Override

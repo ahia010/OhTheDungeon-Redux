@@ -30,8 +30,8 @@ import otd.util.ActualHeight;
 import otd.util.AsyncLog;
 
 /**
- *
- * @author
+ * Lich Tower 副本生成器 —— 调用 vendored TwilightForest 的 TFBukkitGenerator.generateLichTower() 生成 Lich 塔。
+ * 结构组件从 dungeons/lich.yml 读取（DungeonContentRegistry）。
  */
 public class LichTowerPopulator extends IPopulator {
 	@Override

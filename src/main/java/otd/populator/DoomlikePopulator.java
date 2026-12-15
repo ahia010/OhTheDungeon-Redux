@@ -29,8 +29,8 @@ import otd.config.WorldConfig;
 import otd.util.AsyncLog;
 
 /**
- *
- * @author
+ * Doomlike 副本生成器 —— 调用 vendored dldungeons 的 placeDungeonAsync() 异步生成 Doomlike 地牢。
+ * 主题/房间配置从 forge_sandbox .cfg 文件读取（ThemeReader）。
  */
 public class DoomlikePopulator extends IPopulator {
 	@Override
