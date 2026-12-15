@@ -30,7 +30,7 @@ import org.bukkit.inventory.meta.ItemMeta;
 import otd.addon.com.ohthedungeon.storydungeon.config.DungeonConfig;
 import otd.gui.Content;
 import otd.util.I18n;
-import otd.redux.util.MenuHelper;
+import otd.util.MenuHelper;
 
 /**
  *

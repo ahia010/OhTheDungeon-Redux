@@ -2,7 +2,7 @@ package otd.integration;
 
 import org.bukkit.Bukkit;
 import otd.locate.DungeonRecord;
-import otd.redux.util.ConsoleManager;
+import otd.util.ConsoleManager;
 
 import java.util.ArrayList;
 import java.util.List;

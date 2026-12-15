@@ -8,7 +8,7 @@ import org.bukkit.block.Block;
 import org.bukkit.inventory.ItemStack;
 
 import forge_sandbox.greymerk.roguelike.worldgen.Coord;
-import otd.dungeon.dungeonmaze.util.ChestUtils;
+import otd.dungeon.maze.util.ChestUtils;
 import otd.lib.async.later.roguelike.Later;
 
 public class Chest_Later extends Later {

@@ -12,7 +12,7 @@ import org.bukkit.World;
 
 import otd.locate.DungeonLog;
 import otd.locate.DungeonRecord;
-import otd.redux.util.ConsoleManager;
+import otd.util.ConsoleManager;
 
 public final class SquaremapImpl implements MapIntegration {
 

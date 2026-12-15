@@ -16,7 +16,7 @@ import java.util.logging.Level;
 import org.bukkit.Bukkit;
 import org.checkerframework.checker.units.qual.C;
 
-import otd.redux.util.ConsoleManager;
+import otd.util.ConsoleManager;
 
 /**
  * The purpose of this class is to read internal resource, located inside the

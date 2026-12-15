@@ -27,14 +27,14 @@ import org.bukkit.event.inventory.InventoryClickEvent;
 import org.bukkit.inventory.ItemStack;
 import org.bukkit.inventory.meta.ItemMeta;
 import otd.config.WorldConfig;
-import otd.redux.util.ChatManager;
+import otd.util.ChatManager;
 import otd.gui.dungeon_plot.CreateDungeonWorld;
 import otd.gui.dungeon_plot.RemoveDungeonWorld;
 import otd.util.I18n;
 import otd.util.Skull;
 import otd.world.DungeonTask;
 
-import static otd.redux.util.MenuHelper.*;
+import static otd.util.MenuHelper.*;
 
 /**
  *

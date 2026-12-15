@@ -35,9 +35,9 @@ import org.bukkit.inventory.meta.ItemMeta;
 
 import otd.Main;
 import otd.config.WorldConfig;
-import otd.redux.util.ChatManager;
+import otd.util.ChatManager;
 import otd.util.I18n;
-import otd.redux.util.MenuHelper;
+import otd.util.MenuHelper;
 
 /**
  *

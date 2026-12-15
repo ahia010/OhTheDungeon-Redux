@@ -62,7 +62,7 @@ import otd.config.WorldConfig;
 import otd.integration.EcoBossesImpl;
 import otd.integration.MythicMobsImpl;
 import otd.lib.spawner.SpawnerDecryAPI;
-import otd.redux.util.ChatManager;
+import otd.util.ChatManager;
 import otd.util.I18n;
 import otd.util.MessageManager;
 

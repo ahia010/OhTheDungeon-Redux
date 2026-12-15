@@ -28,8 +28,8 @@ import org.bukkit.event.inventory.InventoryClickEvent;
 import org.bukkit.inventory.ItemStack;
 import org.bukkit.inventory.meta.ItemMeta;
 
-import otd.redux.util.ChatManager;
-import otd.redux.util.MenuHelper;
+import otd.util.ChatManager;
+import otd.util.MenuHelper;
 import otd.config.LootNode;
 import otd.config.SimpleWorldConfig;
 import otd.config.WorldConfig;

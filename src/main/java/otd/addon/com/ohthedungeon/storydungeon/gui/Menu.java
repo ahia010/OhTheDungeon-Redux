@@ -21,7 +21,7 @@ import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 import org.bukkit.Bukkit;
-import otd.redux.util.ChatManager;
+import otd.util.ChatManager;
 import org.bukkit.Material;
 import org.bukkit.block.Biome;
 import org.bukkit.entity.Player;
@@ -32,7 +32,7 @@ import org.bukkit.generator.BlockPopulator;
 import org.bukkit.inventory.ItemStack;
 import org.bukkit.inventory.meta.ItemMeta;
 import org.bukkit.plugin.java.JavaPlugin;
-import otd.redux.util.MenuHelper;
+import otd.util.MenuHelper;
 
 public class Menu extends Content {
 	private final static int SLOT = 6 * 9;

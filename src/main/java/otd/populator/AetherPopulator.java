@@ -24,7 +24,7 @@ import org.bukkit.World;
 
 import otd.config.SimpleWorldConfig;
 import otd.config.WorldConfig;
-import otd.dungeon.aetherlegacy.AetherBukkitGenerator;
+import otd.dungeon.aether.AetherBukkitGenerator;
 import otd.util.AsyncLog;
 
 /**

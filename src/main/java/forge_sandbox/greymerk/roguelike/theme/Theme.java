@@ -5,7 +5,7 @@ import java.util.Random;
 
 import com.google.gson.JsonObject;
 
-import otd.redux.util.ConsoleManager;
+import otd.util.ConsoleManager;
 
 public enum Theme {
 

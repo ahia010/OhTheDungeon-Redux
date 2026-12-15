@@ -52,7 +52,7 @@ import otd.config.storage.ConfigImpl;
 import otd.config.storage.SQLiteConfig;
 import otd.util.ExceptionReporter;
 import otd.config.storage.YamlConfig;
-import otd.redux.util.ConsoleManager;
+import otd.util.ConsoleManager;
 import otd.util.I18n;
 //import static otd.config.WorldConfig.wc;
 import otd.world.WorldDefine;

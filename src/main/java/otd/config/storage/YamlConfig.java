@@ -19,7 +19,7 @@ import com.google.gson.JsonPrimitive;
 
 import otd.config.SimpleWorldConfig;
 import otd.config.WorldConfig;
-import otd.redux.util.ConsoleManager;
+import otd.util.ConsoleManager;
 
 // https://github.com/google/gson/blob/main/UserGuide.md
 public class YamlConfig implements ConfigImpl {

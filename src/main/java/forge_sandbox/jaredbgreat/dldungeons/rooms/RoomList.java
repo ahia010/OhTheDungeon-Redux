@@ -12,7 +12,7 @@ import java.util.logging.Level;
 
 import org.bukkit.Bukkit;
 
-import otd.redux.util.ConsoleManager;
+import otd.util.ConsoleManager;
 
 /**
  * A list of rooms. This is implemented as a ArrayList, but starting with one

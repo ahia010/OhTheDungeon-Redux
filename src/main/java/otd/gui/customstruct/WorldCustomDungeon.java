@@ -35,7 +35,7 @@ import otd.config.WorldConfig;
 import otd.config.WorldConfig.CustomDungeon;
 import otd.gui.Content;
 import otd.util.I18n;
-import otd.redux.util.MenuHelper;
+import otd.util.MenuHelper;
 
 /**
  *

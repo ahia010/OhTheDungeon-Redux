@@ -27,7 +27,7 @@ import otd.addon.com.ohthedungeon.storydungeon.util.I18n;
 import otd.addon.com.ohthedungeon.storydungeon.util.ZoneUtils;
 import otd.addon.com.ohthedungeon.storydungeon.vault.VaultManager;
 import otd.addon.com.ohthedungeon.storydungeon.world.WorldManager;
-import otd.redux.util.ConsoleManager;
+import otd.util.ConsoleManager;
 
 /**
  *

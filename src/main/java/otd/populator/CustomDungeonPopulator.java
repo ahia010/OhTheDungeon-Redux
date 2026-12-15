@@ -26,7 +26,7 @@ import org.bukkit.block.Biome;
 
 import otd.MultiVersion;
 import otd.config.WorldConfig;
-import otd.struct.SchematicLoader;
+import otd.dungeon.custom.SchematicLoader;
 import otd.util.AsyncLog;
 
 /**

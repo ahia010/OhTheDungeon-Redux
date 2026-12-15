@@ -18,7 +18,7 @@ import otd.integration.WorldEdit;
 import otd.util.Diagnostic;
 import otd.util.I18n;
 
-import otd.redux.util.MenuHelper;
+import otd.util.MenuHelper;
 
 public class UtilMenu extends Content {
 	public final static UtilMenu instance = new UtilMenu();

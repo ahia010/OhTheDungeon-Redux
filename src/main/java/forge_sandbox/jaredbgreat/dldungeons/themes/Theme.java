@@ -16,7 +16,7 @@ import org.bukkit.Bukkit;
 import forge_sandbox.jaredbgreat.dldungeons.builder.DBlock;
 import otd.lib.BiomeDictionary.Type;
 import otd.lib.async.AsyncWorldEditor;
-import otd.redux.util.ConsoleManager;
+import otd.util.ConsoleManager;
 
 //import net.minecraftforge.common.BiomeDictionary.Type;
 

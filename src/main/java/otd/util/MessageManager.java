@@ -5,8 +5,8 @@ import org.bukkit.ChatColor;
 import org.bukkit.entity.Player;
 import org.bukkit.command.CommandSender;
 
-import otd.redux.util.ChatManager;
-import otd.redux.util.ChatManager.MessageType;
+import otd.util.ChatManager;
+import otd.util.ChatManager.MessageType;
 
 /**
  * Centralized message handling system for OhTheDungeon-Redux

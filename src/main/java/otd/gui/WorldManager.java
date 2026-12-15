@@ -37,7 +37,7 @@ import otd.lib.DungeonWorldManager;
 import otd.util.I18n;
 import otd.world.WorldDefine;
 
-import otd.redux.util.MenuHelper;
+import otd.util.MenuHelper;
 
 /**
  *

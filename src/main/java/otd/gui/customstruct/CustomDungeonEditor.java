@@ -28,14 +28,14 @@ import org.bukkit.inventory.ItemStack;
 import org.bukkit.inventory.meta.ItemMeta;
 
 import otd.config.CustomDungeonType;
-import otd.redux.util.ChatManager;
+import otd.util.ChatManager;
 import otd.config.WorldConfig;
 import otd.config.WorldConfig.CustomDungeon;
 import otd.gui.BiomeSetting;
 import otd.gui.Content;
 import otd.gui.LootManager;
 import otd.util.I18n;
-import otd.redux.util.MenuHelper;
+import otd.util.MenuHelper;
 
 /**
  *

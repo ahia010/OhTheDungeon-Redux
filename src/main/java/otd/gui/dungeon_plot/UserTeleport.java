@@ -21,7 +21,7 @@ import java.util.List;
 
 import org.bukkit.Bukkit;
 import org.bukkit.Chunk;
-import otd.redux.util.ChatManager;
+import otd.util.ChatManager;
 import org.bukkit.Location;
 import org.bukkit.Material;
 import org.bukkit.NamespacedKey;
@@ -43,7 +43,7 @@ import otd.world.DungeonTask;
 import otd.world.DungeonType;
 import otd.world.DungeonWorld;
 import otd.world.WorldDefine;
-import otd.redux.util.MenuHelper;
+import otd.util.MenuHelper;
 
 /**
  *

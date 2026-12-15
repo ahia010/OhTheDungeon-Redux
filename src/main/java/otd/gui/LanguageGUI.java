@@ -11,12 +11,12 @@ import org.bukkit.inventory.ItemStack;
 import org.bukkit.inventory.meta.ItemMeta;
 
 import otd.config.WorldConfig;
-import otd.redux.util.ChatManager;
+import otd.util.ChatManager;
 import otd.util.Skull;
 
 import otd.util.I18n;
 
-import otd.redux.util.MenuHelper;
+import otd.util.MenuHelper;
 
 public class LanguageGUI extends Content {
     public final static LanguageGUI instance = new LanguageGUI();

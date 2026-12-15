@@ -30,7 +30,7 @@ import org.bukkit.inventory.ItemStack;
 import org.bukkit.inventory.meta.ItemMeta;
 import otd.util.I18n;
 import otd.config.WorldConfig;
-import otd.redux.util.MenuHelper;
+import otd.util.MenuHelper;
 
 /**
  *

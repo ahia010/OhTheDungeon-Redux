@@ -36,7 +36,7 @@ import com.google.gson.GsonBuilder;
 
 import otd.Main;
 import otd.config.WorldConfig;
-import otd.redux.util.ConsoleManager;
+import otd.util.ConsoleManager;
 
 /**
  *

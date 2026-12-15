@@ -19,7 +19,7 @@ import org.bukkit.Bukkit;
 import org.bukkit.World;
 import org.bukkit.plugin.java.JavaPlugin;
 import org.bukkit.scheduler.BukkitRunnable;
-import otd.redux.util.ConsoleManager;
+import otd.util.ConsoleManager;
 
 /**
  *

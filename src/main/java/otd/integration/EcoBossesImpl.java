@@ -18,7 +18,7 @@ import com.willfp.ecomobs.mob.SpawnReason;
 import forge_sandbox.team.cqr.cqrepoured.boss.CastleKing;
 import forge_sandbox.twilightforest.structures.lichtower.boss.Lich;
 
-import otd.redux.util.ConsoleManager;
+import otd.util.ConsoleManager;
 
 public class EcoBossesImpl {
 	private static boolean ready = false;

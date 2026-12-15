@@ -22,7 +22,7 @@ import java.util.List;
 
 import org.bukkit.Bukkit;
 import org.bukkit.Material;
-import otd.redux.util.ChatManager;
+import otd.util.ChatManager;
 import org.bukkit.entity.Player;
 import org.bukkit.event.EventHandler;
 import org.bukkit.event.inventory.ClickType;
@@ -36,7 +36,7 @@ import otd.util.FileUtils;
 import otd.util.I18n;
 import otd.world.ChunkList;
 import otd.world.DungeonWorld;
-import otd.redux.util.MenuHelper;
+import otd.util.MenuHelper;
 
 /**
  *

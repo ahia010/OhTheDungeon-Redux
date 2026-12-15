@@ -10,7 +10,7 @@ import otd.addon.com.ohthedungeon.storydungeon.generator.BaseGenerator;
 import otd.addon.com.ohthedungeon.storydungeon.generator.FakeGenerator;
 import otd.addon.com.ohthedungeon.storydungeon.gui.Menu;
 import otd.addon.com.ohthedungeon.storydungeon.util.I18n;
-import otd.redux.util.ChatManager;
+import otd.util.ChatManager;
 import forge_sandbox.greymerk.roguelike.dungeon.settings.DungeonSettings;
 import java.util.ArrayList;
 import java.util.HashMap;

@@ -16,7 +16,7 @@ import com.flowpowered.math.vector.Vector3d;
 import otd.config.WorldConfig;
 import otd.locate.DungeonLog;
 import otd.locate.DungeonRecord;
-import otd.redux.util.ConsoleManager;
+import otd.util.ConsoleManager;
 
 public final class BlueMapImpl implements MapIntegration {
 

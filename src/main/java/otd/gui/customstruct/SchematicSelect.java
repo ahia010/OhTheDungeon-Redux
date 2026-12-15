@@ -31,11 +31,11 @@ import org.bukkit.inventory.meta.ItemMeta;
 
 import otd.config.WorldConfig.CustomDungeon;
 import otd.gui.Content;
-import otd.redux.util.ChatManager;
-import otd.struct.SchematicLoader;
+import otd.util.ChatManager;
+import otd.dungeon.custom.SchematicLoader;
 import otd.util.FileUtils;
 import otd.util.I18n;
-import otd.redux.util.MenuHelper;
+import otd.util.MenuHelper;
 
 /**
  *

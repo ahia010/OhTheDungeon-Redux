@@ -31,8 +31,8 @@ import otd.Main;
 import otd.config.SimpleWorldConfig;
 import otd.config.WorldConfig;
 import otd.integration.MythicMobsImpl;
-import otd.redux.util.ChatManager;
-import otd.redux.util.ConsoleManager;
+import otd.util.ChatManager;
+import otd.util.ConsoleManager;
 
 /**
  *

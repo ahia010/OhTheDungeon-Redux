@@ -43,7 +43,7 @@ import forge_sandbox.greymerk.roguelike.treasure.loot.BookBase;
 import net.md_5.bungee.api.ChatColor;
 import otd.config.WorldConfig;
 import otd.gui.dungeon_plot.UserTeleport;
-import otd.redux.util.ChatManager;
+import otd.util.ChatManager;
 import otd.util.Diagnostic;
 import otd.util.I18n;
 import otd.util.Roll;

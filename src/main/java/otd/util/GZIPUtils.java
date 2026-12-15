@@ -77,7 +77,7 @@ public class GZIPUtils {
 	}
 
 	/**
-	 * 使用gzip进行解压缩
+	 * 使用gzip进行解压�?
 	 */
 	public static String uncompress(String compressedStr) {
 		if (compressedStr == null) {
@@ -124,11 +124,11 @@ public class GZIPUtils {
 
 //	public static void main(String[] args) {
 //		String str = "1888888888888888888888884444444444444444444444444444443333333333333333332222222222222222288888888888888884444444444444444444444444443333d888888888888888866666";
-//		System.out.println("原字符串：" + str);
+//		System.out.println("原字符串�? + str);
 //		System.out.println("原长度：" + str.length());
 //		String compress = GZIPUtils.compress(str);
-//		System.out.println("压缩后字符串：" + compress);
-//		System.out.println("压缩后字符串长度：" + compress.length());
+//		System.out.println("压缩后字符串�? + compress);
+//		System.out.println("压缩后字符串长度�? + compress.length());
 //		String string = GZIPUtils.uncompress(compress);
 //		System.out.println("解压缩后字符串：" + string);
 //		System.out.println("解压缩后字符串：" + str);

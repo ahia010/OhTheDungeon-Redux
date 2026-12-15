@@ -24,7 +24,7 @@ import org.bukkit.World;
 
 import otd.config.SimpleWorldConfig;
 import otd.config.WorldConfig;
-import otd.dungeon.dungeonmaze.SmoofyDungeonPopulator;
+import otd.dungeon.maze.SmoofyDungeonPopulator;
 import otd.lib.async.AsyncWorldEditor;
 import otd.util.AsyncLog;
 

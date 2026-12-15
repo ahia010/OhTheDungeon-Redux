@@ -18,8 +18,8 @@ package otd.gui;
 
 import java.util.ArrayList;
 import java.util.List;
-import otd.redux.util.ChatManager;
-import otd.redux.util.MenuHelper;
+import otd.util.ChatManager;
+import otd.util.MenuHelper;
 import org.bukkit.entity.Player;
 import org.bukkit.event.EventHandler;
 import org.bukkit.event.inventory.ClickType;

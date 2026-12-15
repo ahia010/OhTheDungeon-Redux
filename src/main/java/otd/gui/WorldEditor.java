@@ -38,7 +38,7 @@ import otd.util.Skull;
 import otd.util.Wrap;
 import otd.world.WorldDefine;
 
-import otd.redux.util.MenuHelper;
+import otd.util.MenuHelper;
 
 /**
  *

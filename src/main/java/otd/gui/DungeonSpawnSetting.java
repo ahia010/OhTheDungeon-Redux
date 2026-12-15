@@ -32,7 +32,7 @@ import otd.config.WorldConfig;
 import otd.integration.WorldEdit;
 import otd.util.I18n;
 import otd.util.Skull;
-import otd.redux.util.MenuHelper;
+import otd.util.MenuHelper;
 import otd.world.WorldDefine;
 
 /**

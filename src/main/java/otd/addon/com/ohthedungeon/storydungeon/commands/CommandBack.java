@@ -7,7 +7,7 @@ package otd.addon.com.ohthedungeon.storydungeon.commands;
 
 import otd.addon.com.ohthedungeon.storydungeon.PerPlayerDungeonInstance;
 import otd.addon.com.ohthedungeon.storydungeon.util.I18n;
-import otd.redux.util.ChatManager;
+import otd.util.ChatManager;
 import org.bukkit.Bukkit;
 import org.bukkit.World;
 import org.bukkit.command.Command;

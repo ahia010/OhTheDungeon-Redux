@@ -31,7 +31,7 @@ import forge_sandbox.greymerk.roguelike.treasure.loot.PotionMixture;
 import forge_sandbox.greymerk.roguelike.treasure.loot.provider.ItemNovelty;
 import forge_sandbox.team.cqr.cqrepoured.boss.CastleKing;
 import forge_sandbox.twilightforest.structures.lichtower.boss.Lich;
-import otd.redux.util.MenuHelper;
+import otd.util.MenuHelper;
 import otd.util.I18n;
 import otd.util.Roll;
 
