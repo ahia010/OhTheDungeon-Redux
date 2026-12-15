@@ -66,6 +66,7 @@ import otd.gui.BattleTowerConfig;
 import otd.gui.BiomeSetting;
 import otd.gui.BossConfig;
 import otd.gui.CastleDungeonConfig;
+import otd.gui.ConfigMenu;
 import otd.gui.DoomlikeConfig;
 import otd.gui.DraylarBattleTowerConfig;
 import otd.gui.DungeonSpawnSetting;

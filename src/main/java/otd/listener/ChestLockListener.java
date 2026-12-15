@@ -106,16 +106,18 @@ public class ChestLockListener implements Listener {
      * 检查箱子是否处于锁定状态（PDC 标记）
      */
     private boolean isLockedChest(Chest chest, String chestId) {
-        // 简化实现：检查箱子 PDC 是否有 otd:locked 标记
-        // 后续在 ChestUtils 填充 loot 时设置锁定标记
-        return false; // TODO: 集成 PDC 锁定检查
+        // 检查箱子 PDC 是否有 otd:locked 标记
+        org.bukkit.NamespacedKey lockedKey = new org.bukkit.NamespacedKey(Main.instance, "locked");
+        return chest.getPersistentDataContainer().has(lockedKey, org.bukkit.persistence.PersistentDataType.BYTE);
     }
 
     /**
      * 解锁箱子（移除 PDC 锁定标记）
      */
     private void unlockChest(Chest chest) {
-        // TODO: 移除 PDC otd:locked 标记
+        org.bukkit.NamespacedKey lockedKey = new org.bukkit.NamespacedKey(Main.instance, "locked");
+        chest.getPersistentDataContainer().remove(lockedKey);
+        chest.update();
     }
 
     /**

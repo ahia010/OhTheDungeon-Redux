@@ -211,7 +211,12 @@ public class ChestUtils {
 		if (content != null && content.chests != null) {
 			for (otd.config.content.DungeonContent.ChestDef chestDef : content.chests) {
 				if (rand.nextDouble() < chestDef.chance) {
-					// TODO: 从 loots/maze.yml 读取 lootTable 填充
+					// 锁定箱子打 PDC 标记
+					if (chestDef.keyRequired) {
+						org.bukkit.NamespacedKey lockedKey = new org.bukkit.NamespacedKey(otd.Main.instance, "locked");
+						chest.getPersistentDataContainer().set(lockedKey, org.bukkit.persistence.PersistentDataType.BYTE, (byte) 1);
+						chest.update();
+					}
 				}
 			}
 		}

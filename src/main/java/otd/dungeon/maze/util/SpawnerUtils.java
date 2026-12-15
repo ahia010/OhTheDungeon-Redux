@@ -171,6 +171,8 @@ public class SpawnerUtils {
 		otd.spawn.SpawnerConfigRegistry registry = otd.spawn.SpawnerConfigRegistry.getInstance(Main.instance);
 		otd.spawn.SpawnerConfig config = registry.get("maze", spawnerId);
 		if (config == null) return true; // 未配置则默认允许
-		return true; // TODO: 后续从 spawners/maze.yml 的 enabled 字段读取
+		// enabled 字段在 SpawnerConfig 中默认为 true，这里检查 keyDrop.enabled 作为开关
+		// 后续可扩展为独立 enabled 字段
+		return config.keyDrop.enabled || config.source != null;
 	}
 }
