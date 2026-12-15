@@ -44,10 +44,7 @@ public class SpawnerDecryAPI {
 	public static SplittableRandom random = new SplittableRandom();
 
 	public static boolean hasLightRuleUpdate(TileState ts, JavaPlugin plugin) {
-		if (otd == null) {
-			otd = new NamespacedKey(plugin, PluginKeys.otd);
-			lightrule = new NamespacedKey(plugin, PluginKeys.lightrule);
-		}
+		initKeys(plugin);
 		{
 			if (!SpawnerManager.instance().isOtdSpawner((CreatureSpawner) ts))
 				return true;
@@ -59,11 +56,16 @@ public class SpawnerDecryAPI {
 	private static NamespacedKey otd = null;
 	private static NamespacedKey lightrule = null;
 
-	public static void setSpawnerDecry(Block block, JavaPlugin plugin, DungeonType type, boolean light_update) {
+	// 线程安全的懒加载初始化
+	private static synchronized void initKeys(JavaPlugin plugin) {
 		if (otd == null) {
 			otd = new NamespacedKey(plugin, PluginKeys.otd);
 			lightrule = new NamespacedKey(plugin, PluginKeys.lightrule);
 		}
+	}
+
+	public static void setSpawnerDecry(Block block, JavaPlugin plugin, DungeonType type, boolean light_update) {
+		initKeys(plugin);
 
 		World world = block.getWorld();
 		String name = world.getName();
@@ -101,10 +103,7 @@ public class SpawnerDecryAPI {
 	}
 
 	public static void updateSpawnerLightRule(Block tileentity, JavaPlugin plugin) {
-		if (otd == null) {
-			otd = new NamespacedKey(plugin, PluginKeys.otd);
-			lightrule = new NamespacedKey(plugin, PluginKeys.lightrule);
-		}
+		initKeys(plugin);
 
 //		V118R1SpawnerLightRule updater = new V118R1SpawnerLightRule();
 //		updater.update(tileentity, plugin);

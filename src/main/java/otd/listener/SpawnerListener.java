@@ -226,8 +226,12 @@ public class SpawnerListener implements Listener {
 			}
 			Entity entity = event.getEntity();
 			MobManager.instance().setOtdMobTag(entity);
-			// 钥匙掉落（试炼秘境联动）
-			otd.spawn.KeyDropService.onMobSpawn(entity, null, null);
+			// 钥匙掉落（试炼秘境联动）：从 spawners/maze.yml 读取配置
+			CreatureSpawner cs = (CreatureSpawner) block.getState();
+			String spawnerId = cs.getSpawnedType() != null ? cs.getSpawnedType().name().toLowerCase() : "creeper";
+			otd.spawn.SpawnerConfig spawnerConfig = otd.spawn.SpawnerConfigRegistry.getInstance(Main.instance)
+					.get("maze", spawnerId);
+			otd.spawn.KeyDropService.onMobSpawn(entity, spawnerConfig, "treasure");
 		} else {
 			if (RAND.nextFloat() < vanilla) {
 				block.setType(Material.AIR, true);
