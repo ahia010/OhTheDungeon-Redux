@@ -2,9 +2,6 @@ package otd.nms;
 
 import java.util.Random;
 
-import de.tr7zw.changeme.nbtapi.NBT;
-import de.tr7zw.changeme.nbtapi.iface.ReadWriteNBT;
-import de.tr7zw.changeme.nbtapi.iface.ReadWriteNBTCompoundList;
 import forge_sandbox.greymerk.roguelike.worldgen.spawners.SpawnPotential;
 import forge_sandbox.greymerk.roguelike.worldgen.spawners.Spawnable;
 import forge_sandbox.greymerk.roguelike.worldgen.spawners.Spawner;
@@ -20,12 +17,12 @@ public class GetSpawnPotentials {
 			return potential.getNBTTagList(rand, level);
 		}
 
-		ReadWriteNBT root = NBT.createNBTObject();
-		ReadWriteNBTCompoundList potentials = root.getCompoundList("SpawnPotentials");
+		NBTWrapper root = NBTWrapper.create();
+		NBTCompoundList potentials = root.getCompoundList("SpawnPotentials");
 
 		for (SpawnPotential potential : s.potentials) {
-			ReadWriteNBT nbt = (ReadWriteNBT) potential.getNBTTagCompound(level);
-			ReadWriteNBT holder = potentials.addCompound();
+			NBTWrapper nbt = (NBTWrapper) potential.getNBTTagCompound(level);
+			NBTWrapper holder = potentials.addCompound();
 			holder.getOrCreateCompound("data").mergeCompound(nbt);
 			holder.setInteger("weight", potential.weight);
 		}

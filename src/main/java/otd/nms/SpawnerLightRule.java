@@ -4,10 +4,7 @@ import org.bukkit.block.Block;
 import org.bukkit.block.CreatureSpawner;
 import org.bukkit.plugin.java.JavaPlugin;
 
-import de.tr7zw.changeme.nbtapi.NBTCompound;
-import de.tr7zw.changeme.nbtapi.NBTCompoundList;
-import de.tr7zw.changeme.nbtapi.NBTContainer;
-import de.tr7zw.changeme.nbtapi.NBTTileEntity;
+import otd.lib.spawner.SpawnerDecryAPI;
 
 public class SpawnerLightRule {
 
@@ -19,17 +16,7 @@ public class SpawnerLightRule {
 			return;
 		}
 
-		NBTTileEntity nbt = new NBTTileEntity(tileentity.getState());
-
-		nbt.mergeCompound(new NBTContainer("{SpawnData:" + spawnerNBT + "}"));
-
-		// Handle Spawner Spawn Potentials
-		if (nbt.hasTag("SpawnPotentials")) {
-			NBTCompoundList spawnPotentials = nbt.getCompoundList("SpawnPotentials");
-			for (int i = 0; i < spawnPotentials.size(); i++) {
-				NBTCompound potential = spawnPotentials.get(i);
-				potential.mergeCompound(new NBTContainer("{data:" + spawnerNBT + "}"));
-			}
-		}
+		// Paper 26.2: 使用 SpawnerDecryAPI 写入 NBT，无需 item-nbt-api
+		SpawnerDecryAPI.setSpawnerDecry(tileentity, plugin, null, false);
 	}
 }

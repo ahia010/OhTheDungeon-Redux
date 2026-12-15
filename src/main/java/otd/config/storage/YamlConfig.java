@@ -64,6 +64,18 @@ public class YamlConfig implements ConfigImpl {
         return files != null && files.length > 0;
     }
 
+    /** 首次运行时创建默认 config.yml */
+    public void createDefaultConfig() {
+        if (globalFile.exists()) return;
+        try {
+            WorldConfig wc = new WorldConfig();
+            saveAll(wc);
+            ConsoleManager.logInfo("Created default config.yml");
+        } catch (Exception e) {
+            ConsoleManager.logError("Failed to create default config.yml");
+        }
+    }
+
     public void saveAll(WorldConfig wc) {
         try {
             saveToYaml(wc, globalFile, "dict");

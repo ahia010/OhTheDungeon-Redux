@@ -1,8 +1,5 @@
 package otd.nms;
 
-import de.tr7zw.changeme.nbtapi.NBT;
-import de.tr7zw.changeme.nbtapi.iface.ReadWriteNBT;
-
 public class GetItem {
 
 	public Object get(String itemName) {
@@ -10,7 +7,7 @@ public class GetItem {
 	}
 
 	private Object getInner(String itemName) {
-		ReadWriteNBT item = NBT.createNBTObject();
+		NBTWrapper item = NBTWrapper.create();
 		if (itemName == null)
 			return item;
 		item.setString("id", itemName);

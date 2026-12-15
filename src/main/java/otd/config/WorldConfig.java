@@ -73,6 +73,7 @@ public class WorldConfig {
 	public boolean noMobChanges = false;
 	public boolean enable_bluemap_markers = false;
 	public boolean enable_squaremap_markers = false;
+	public boolean proximity_notify = false; // 普通玩家感应附近地牢提示开关
 	public int version = 14;
 
 	public String language = "en";
@@ -275,6 +276,9 @@ public class WorldConfig {
 
 		yamlStorage = new YamlConfig(Main.instance);
 		yamlStorage.load();
+
+		// 首次运行时创建默认 config.yml
+		yamlStorage.createDefaultConfig();
 
 		if (yamlStorage.hasExistingConfig()) {
 			wc = yamlStorage.loadAll();

@@ -20,6 +20,7 @@ import static forge_sandbox.jaredbgreat.dldungeons.builder.Builder.commandPlaceD
 import static otd.Main.instance;
 
 import java.util.ArrayList;
+import java.util.HashMap;
 import java.util.HashSet;
 import java.util.List;
 import java.util.Map;
@@ -34,7 +35,9 @@ import javax.script.ScriptException;
 import org.bukkit.Bukkit;
 import org.bukkit.Chunk;
 import org.bukkit.Location;
+import org.bukkit.Material;
 import org.bukkit.World;
+import org.bukkit.block.Block;
 import org.bukkit.command.Command;
 import org.bukkit.command.CommandSender;
 import org.bukkit.command.TabExecutor;
@@ -242,8 +245,43 @@ public class Otd_Place implements TabExecutor {
 			players.remove(p);
 			}
 		} else if (type.equals("battletower")) {
+			// 参数解析：/otd_place battletower [up|down] [water]
+			boolean underground = false;
+			boolean fillWater = false;
+			if (args.length >= 2) {
+				String dir = args[1].toLowerCase();
+				if (dir.equals("down") || dir.equals("underground")) {
+					underground = true;
+				}
+			}
+			if (args.length >= 3) {
+				String opt = args[2].toLowerCase();
+				if (opt.equals("water") || opt.equals("fillwater")) {
+					fillWater = true;
+				}
+			}
 			BattleTowerPopulator g = new BattleTowerPopulator();
 			g.generateDungeon(world, new Random(), chunk);
+			if (underground && fillWater) {
+				// 向下模式 + 充满水：在海平面以下填充水
+				int seaLevel = world.getSeaLevel();
+				int rx = chunk.getX() * 16 + 7;
+				int rz = chunk.getZ() * 16 + 7;
+				int ry = world.getHighestBlockYAt(rx, rz);
+				if (ry > seaLevel) {
+					// 塔在海平面以上，向下模式时把塔下方填水
+					for (int x = rx - 8; x <= rx + 8; x++) {
+						for (int z = rz - 8; z <= rz + 8; z++) {
+							for (int y = seaLevel; y >= seaLevel - 30; y--) {
+								Block b = world.getBlockAt(x, y, z);
+								if (b.getType() == Material.AIR || b.getType() == Material.WATER) {
+									b.setType(Material.WATER, false);
+								}
+							}
+						}
+					}
+				}
+			}
 			sender.sendMessage(ChatManager.getInstance().formatMessage("Done", MessageType.SUCCESS));
 		} else if (type.equals("smoofy")) {
 			SmoofyPopulator.halfAsyncGenerate(world, chunk, new Random());

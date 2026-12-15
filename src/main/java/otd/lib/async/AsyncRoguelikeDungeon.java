@@ -34,6 +34,7 @@ import org.bukkit.Bukkit;
 import org.bukkit.Chunk;
 import org.bukkit.Material;
 import org.bukkit.block.Block;
+import org.bukkit.World;
 
 import com.google.common.base.Charsets;
 import com.google.common.io.Files;
@@ -58,7 +59,6 @@ import forge_sandbox.greymerk.roguelike.dungeon.tasks.DungeonTaskTunnels;
 import forge_sandbox.greymerk.roguelike.dungeon.tasks.IDungeonTask;
 import forge_sandbox.greymerk.roguelike.treasure.ITreasureChest;
 import forge_sandbox.greymerk.roguelike.worldgen.Coord;
-import io.papermc.lib.PaperLib;
 import otd.Main;
 import otd.config.SimpleWorldConfig;
 import otd.config.WorldConfig;
@@ -229,7 +229,8 @@ public class AsyncRoguelikeDungeon {
 					if (flag)
 						return;
 
-					PaperLib.getChunkAtAsync(editor.getWorld(), chunkX, chunkZ, true).thenAccept((Chunk c) -> {
+					World world = editor.getWorld();
+					world.getChunkAtAsync(chunkX, chunkZ, true).thenAccept((Chunk c) -> {
 						// Bukkit.getLogger().log(Level.INFO, chunkX + "," + chunkZ);
 						List<int[]> delay_pos = new ArrayList<>();
 						List<Material> delay_materials = new ArrayList<>();

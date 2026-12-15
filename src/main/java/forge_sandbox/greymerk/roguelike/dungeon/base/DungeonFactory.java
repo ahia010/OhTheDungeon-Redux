@@ -27,8 +27,8 @@ public class DungeonFactory implements IDungeonFactory {
 	}
 
 	public DungeonFactory(DungeonRoom base) {
-		singles = new HashMap<DungeonRoom, Integer>();
-		multiple = new HashMap<DungeonRoom, Integer>();
+		singles = new HashMap<>();
+		multiple = new HashMap<>();
 		this.base = base;
 	}
 
@@ -169,7 +169,7 @@ public class DungeonFactory implements IDungeonFactory {
 	}
 
 	private class RoomIterator implements Iterator<IDungeonRoom> {
-		private PriorityQueue<IDungeonRoom> rooms;
+		private final PriorityQueue<IDungeonRoom> rooms;
 
 		public RoomIterator() {
 

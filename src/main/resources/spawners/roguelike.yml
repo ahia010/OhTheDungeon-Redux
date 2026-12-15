@@ -1,0 +1,78 @@
+# Roguelike 副本怪物生成器配置 —— 可离线直接编辑
+# 修改后重启或 /otd_reload 生效
+dungeon: roguelike
+version: 1
+
+spawners:
+  zombie:
+    source: VANILLA            # VANILLA / MYTHIC / ECO
+    mythicId: ""               # source=MYTHIC 时填 MythicMobs ID
+    ecoId: ""                  # source=ECO 时填 EcoMobs ID
+    levelBase: 1               # 基础等级
+    levelPerFloor: 1           # 每层 +N 级
+    count: 4                   # 生成数量
+    countPerFloor: 1           # 每层 +N 只
+    healthScale: 1.0           # 血量倍率基数
+    healthPerLevel: 0.15       # 每级 +15% 血量
+    damageScale: 1.0
+    damagePerLevel: 0.10       # 每级 +10% 伤害
+    floorRange: [1, 7]         # 出现的楼层范围
+    keyDrop:
+      enabled: true
+      chance: 0.3
+      minKeys: 1
+      maxKeys: 3
+      keyItem: PAPER
+      keyName: "试炼钥匙"
+      keyLore: ["用于开启试炼宝箱"]
+      spawnerMode: RANDOM
+      fixedType: ZOMBIE
+
+  skeleton:
+    source: VANILLA
+    mythicId: ""
+    ecoId: ""
+    levelBase: 1
+    levelPerFloor: 1
+    count: 3
+    countPerFloor: 1
+    healthScale: 1.0
+    healthPerLevel: 0.15
+    damageScale: 1.0
+    damagePerLevel: 0.10
+    floorRange: [1, 7]
+    keyDrop:
+      enabled: true
+      chance: 0.3
+      minKeys: 1
+      maxKeys: 3
+      keyItem: PAPER
+      keyName: "试炼钥匙"
+      keyLore: ["用于开启试炼宝箱"]
+      spawnerMode: RANDOM
+      fixedType: SKELETON
+
+  creeper:
+    source: VANILLA
+    mythicId: ""
+    ecoId: ""
+    levelBase: 1
+    levelPerFloor: 1
+    count: 2
+    countPerFloor: 0
+    healthScale: 1.0
+    healthPerLevel: 0.15
+    damageScale: 1.0
+    damagePerLevel: 0.10
+    floorRange: [3, 7]
+    keyDrop:
+      enabled: true
+      chance: 0.3
+      minKeys: 1
+      maxKeys: 3
+      keyItem: PAPER
+      keyName: "试炼钥匙"
+      keyLore: ["用于开启试炼宝箱"]
+      spawnerMode: RANDOM
+      fixedType: CREEPER
+

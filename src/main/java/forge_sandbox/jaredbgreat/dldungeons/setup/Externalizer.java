@@ -36,7 +36,7 @@ public class Externalizer {
 	private static String outDirectory;
 
 	private static final String[] themes = new String[] { "common.yml", "continentalShelf.yml", "dank.yml",
-			"desert.yml", "frozen.yml", "jungle.yml", "mesa.yml", "nether.yml", "oceanic.yml", "template.yml",
+			"desert.yml", "frozen.yml", "jungle.yml", "mesa.yml", "nether.yml", "oceanic.yml",
 			"urban.yml", "villagelike.yml", "volcanic.yml" };
 
 	public Externalizer(String outDir) {
@@ -64,7 +64,12 @@ public class Externalizer {
 			outFile = new File(outDirectory + outloc);
 			if (outFile.exists())
 				return;
-			instream = new BufferedReader(new InputStreamReader(getClass().getResourceAsStream(baseLocation + name)));
+			java.io.InputStream is = getClass().getResourceAsStream(baseLocation + name);
+			if (is == null) {
+				ConsoleManager.logError("Theme file not found in jar: " + name);
+				return;
+			}
+			instream = new BufferedReader(new InputStreamReader(is));
 			outstream = new BufferedWriter(new FileWriter(outFile));
 			String line;
 			if ((instream != null) && (outstream != null))
@@ -112,7 +117,12 @@ public class Externalizer {
 					result = false;
 				}
 			}
-			instream = new BufferedReader(new InputStreamReader(getClass().getResourceAsStream(baseLocation + name)));
+			java.io.InputStream is = getClass().getResourceAsStream(baseLocation + name);
+			if (is == null) {
+				ConsoleManager.logError("Theme file not found in jar: " + name);
+				return false;
+			}
+			instream = new BufferedReader(new InputStreamReader(is));
 			outstream = new BufferedWriter(new FileWriter(outFile));
 			String line;
 			if ((instream != null) && (outstream != null))

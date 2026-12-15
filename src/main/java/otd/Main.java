@@ -47,7 +47,6 @@ import forge_sandbox.jaredbgreat.dldungeons.themes.ThemeReader;
 import forge_sandbox.jaredbgreat.dldungeons.themes.ThemeType;
 import forge_sandbox.team.cqr.cqrepoured.boss.CastleKing;
 import forge_sandbox.twilightforest.structures.lichtower.boss.Lich;
-import io.papermc.lib.PaperLib;
 import net.md_5.bungee.api.ChatColor;
 import otd.addon.com.ohthedungeon.storydungeon.PerPlayerDungeonInstance;
 import otd.command.Otd;
@@ -183,6 +182,9 @@ public class Main extends JavaPlugin {
 		WorldConfig.loadWorldConfig();
 		WorldConfig.AsyncSaver.setupAsyncSaver();
 
+		// 提取 dungeons/loots/spawners 资源到数据目录（供离线编辑）
+		extractContentResources();
+
 		// 加载副本内容注册表（dungeons/*.yml + loots/*.yml）
 		otd.config.content.DungeonContentRegistry.getInstance(this).loadAll();
 
@@ -246,6 +248,7 @@ public class Main extends JavaPlugin {
 		getServer().getPluginManager().registerEvents(new MobListener(), this);
 		getServer().getPluginManager().registerEvents(new SpawnerListener(), this);
 		getServer().getPluginManager().registerEvents(new otd.listener.ChestLockListener(), this);
+		getServer().getPluginManager().registerEvents(new otd.listener.DungeonProximityNotifier(), this);
 		getServer().getPluginManager().registerEvents(new Lich(), this);
 		getServer().getPluginManager().registerEvents(new CastleKing(), this);
 		getServer().getPluginManager().registerEvents(new WorldGenOptimization(), this);
@@ -258,7 +261,8 @@ public class Main extends JavaPlugin {
 		ChunkList.rebuildChunkMap();
 
 		/*if (YamlPluginConfig.update) {
-			Bukkit.getLogger().log(Level.INFO, "{0}[Oh The Dungeons You''ll Go] Update checking...", ChatColor.GREEN);
+			Bukkit.getLogger().log(Level.INFO, "{0}[Oh The Dungeons You''ll Go] Update checking...",
+			ChatColor.GREEN);
 			asyncUpdateChecker();
 		}*/
 
@@ -297,9 +301,6 @@ public class Main extends JavaPlugin {
 		}, 2L);
 
 		Bukkit.getScheduler().runTaskLater(this, () -> {
-			if (!PaperLib.isPaper()) {
-				ConsoleManager.logWarning("You are not using Paper, async chunk generator is disabled. Dungeon generation may cause tps loss");
-			}
 			if (!WorldEdit.isReady()) {
 				ConsoleManager.logWarning("WorldEdit not installed, custom dungeon function is disabled. Don't worry, you can still use the built-in dungeons");
 			}
@@ -387,6 +388,48 @@ public class Main extends JavaPlugin {
 		}
 	}
 
+	/**
+	 * 提取 dungeons/loots/spawners 资源到数据目录（供离线编辑）。
+	 * 仅在文件不存在时提取，不覆盖用户自定义配置。
+	 */
+	private void extractContentResources() {
+		// dungeons/*.yml
+		String[] dungeonFiles = { "maze.yml", "roguelike.yml", "battletower.yml", "draylar.yml", "aether.yml",
+				"lich.yml", "antman.yml", "castle.yml", "doomlike.yml" };
+		extractDir("dungeons", dungeonFiles);
+		// loots/*.yml
+		String[] lootFiles = { "maze.yml", "roguelike.yml", "battletower.yml", "draylar.yml", "aether.yml",
+				"liche.yml", "antman.yml", "castle.yml", "doomlike.yml" };
+		extractDir("loots", lootFiles);
+		// spawners/*.yml
+		String[] spawnerFiles = { "maze.yml", "roguelike.yml" };
+		extractDir("spawners", spawnerFiles);
+	}
+
+	/** 提取指定目录下的资源文件到数据目录 */
+	private void extractDir(String dir, String[] files) {
+		File folder = new File(this.getDataFolder(), dir);
+		if (!folder.exists()) {
+		folder.mkdirs();
+		}
+		for (String name : files) {
+			File outFile = new File(folder, name);
+			if (!outFile.exists()) {
+				try (InputStream in = this.getResource(dir + "/" + name);
+						OutputStream out = new BufferedOutputStream(new FileOutputStream(outFile))) {
+					if (in == null) continue;
+					byte[] buffer = new byte[1024];
+					int length;
+					while ((length = in.read(buffer)) >= 0) {
+						out.write(buffer, 0, length);
+					}
+				} catch (IOException e) {
+					ConsoleManager.logError("Failed to extract " + dir + "/" + name);
+				}
+			}
+		}
+	}
+
 	private void registerCommand() {
 		Otd otd = new Otd();
 		Otd_Place otd_place = new Otd_Place();
@@ -436,3 +479,4 @@ public class Main extends JavaPlugin {
 		}
 	}
 }
+

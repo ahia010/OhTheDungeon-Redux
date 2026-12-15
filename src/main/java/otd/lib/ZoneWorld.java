@@ -171,10 +171,12 @@ public class ZoneWorld {
 			String key = entry.getKey();
 			int[] pos = keyToXYZ(key);
 			BlockBase base = entry.getValue();
+			// 铁栏杆/栅栏/玻璃板等 PHY_BLOCKS 需要触发邻居更新才能正确连接
+			boolean needsUpdate = PHY_BLOCKS.contains(base.material);
 			if (base.data != null) {
-				w.getBlockAt(pos[0], pos[1], pos[2]).setBlockData(base.data, false);
+				w.getBlockAt(pos[0], pos[1], pos[2]).setBlockData(base.data, needsUpdate);
 			} else {
-				w.getBlockAt(pos[0], pos[1], pos[2]).setType(base.material, false);
+				w.getBlockAt(pos[0], pos[1], pos[2]).setType(base.material, needsUpdate);
 			}
 //			if (count < 100)
 //				Bukkit.getLogger().log(Level.INFO, pos[0] + "," + pos[1] + "," + pos[2]);
@@ -184,6 +186,12 @@ public class ZoneWorld {
 //                if(count < 100) Bukkit.getLogger().log(Level.INFO, key + "," + base.getType().toString());
 //            }
 		}
+	}
+
+	/** @deprecated 死代码，AsyncRoguelikeDungeon 通过 getCriticalBlock 直接写入世界 */
+	@Deprecated
+	public void commitAllUnused(World w) {
+		commitAll(w);
 	}
 
 	private static int[] keyToXYZ(String key) {
