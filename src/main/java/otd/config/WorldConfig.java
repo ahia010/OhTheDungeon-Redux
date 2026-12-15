@@ -58,8 +58,10 @@ import otd.util.I18n;
 import otd.world.WorldDefine;
 
 /**
- *
- * @author
+ * 全局配置 —— 对应 config.yml（原 global.yml）。
+ * 包含全局开关（furniture/preciousBlocks/rogueSpawners 等）、语言、骰子设置、
+ * generation_rate（每区块生成地牢的基础概率）、每世界配置字典 dict 等。
+ * 持久化由 YamlConfig（Gson + YAML）负责，版本迁移由 update() 处理。
  */
 public class WorldConfig {
 	public Map<String, SimpleWorldConfig> dict = new HashMap<>();

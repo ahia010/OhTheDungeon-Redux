@@ -22,6 +22,11 @@ import otd.config.WorldConfig;
 import otd.util.ConsoleManager;
 
 // https://github.com/google/gson/blob/main/UserGuide.md
+/**
+ * YAML 配置存储层 —— 用 Gson 将 WorldConfig/SimpleWorldConfig 序列化为 JSON，
+ * 再转为 YAML 扁平键值写入 config.yml 和 worlds/*.yml。
+ * loadFromYaml() 反向：YAML 扁平值 → JSON 树 → Gson 反序列化为强类型对象。
+ */
 public class YamlConfig implements ConfigImpl {
 
     private final JavaPlugin plugin;

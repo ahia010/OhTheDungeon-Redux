@@ -67,8 +67,9 @@ import otd.util.I18n;
 import otd.util.MessageManager;
 
 /**
- *
- * @author
+ * 刷怪笼监听器 —— 处理刷怪笼生成/破坏/爆炸事件。
+ * spawnerNormalLogic() 在怪物生成时调用 KeyDropService 掉落钥匙（试炼秘境联动），
+ * 并处理消失率/掉落开关/Boss 生成。onSpawnerMine() 处理破坏保护。
  */
 public class SpawnerListener implements Listener {
 	private final NamespacedKey lightupdate_v118;
