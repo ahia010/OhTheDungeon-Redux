@@ -41,6 +41,13 @@ public class SmoofyPopulator extends IPopulator {
 
 	@Override
 	public boolean generateDungeon(World world, Random random, Chunk chunk) {
+		// 水下建筑检查
+		otd.config.content.DungeonContent content = otd.config.content.DungeonContentRegistry
+				.getInstance(otd.Main.instance).get("maze");
+		if (otd.util.UnderwaterPlacement.shouldApplyUnderwater(world, chunk, content)) {
+			AsyncWorldEditor asyncWorld = new AsyncWorldEditor(world);
+			otd.util.UnderwaterPlacement.applyUnderwater(world, chunk, content, asyncWorld);
+		}
 		halfAsyncGenerate(world, chunk, random);
 		AsyncLog.logMessage(
 				"[Smoofy Dungeon @ " + world.getName() + "] x=" + chunk.getX() * 16 + ", z=" + chunk.getZ() * 16);
