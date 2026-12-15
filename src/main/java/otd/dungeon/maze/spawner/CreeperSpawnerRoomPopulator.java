@@ -47,7 +47,7 @@ public class CreeperSpawnerRoomPopulator extends MazeRoomBlockPopulator {
 	/** Populator constants. */
 	private static final double SPAWN_DISTANCE_MIN = 5; // Chunks
 
-	// TODO: Implement this!
+	/** 每层增加刷怪笼概率（-0.333 = 每层 -33.3%，即楼层越高刷怪笼越少） */
 	public static final double CHANCE_SPAWNER_ADDITION_EACH_LEVEL = -0.333; /* to 1 */
 
 	@Override
@@ -60,6 +60,12 @@ public class CreeperSpawnerRoomPopulator extends MazeRoomBlockPopulator {
 		int z = args.getRoomChunkZ();
 		int chunkx = args.getChunkX(), chunkz = args.getChunkZ();
 		world.setChunk(chunkx, chunkz);
+
+		// 每层刷怪笼概率递减：layer 1 = 100%，每层 -33.3%
+		int layer = args.getLayer();
+		double chance = 1.0 + (layer - 1) * CHANCE_SPAWNER_ADDITION_EACH_LEVEL;
+		if (chance <= 0)
+			return;
 
 		// Make sure the distance between the spawn and the current chunk is allowed
 		if (NumberUtils.distanceFromZero(chunkx, chunkz) < SPAWN_DISTANCE_MIN)
