@@ -23,6 +23,11 @@ import otd.util.ChatManager;
 import otd.util.ChatManager.MessageType;
 import otd.util.I18n;
 
+/**
+ * /otd_locate 命令 —— 查找最近的已生成地牢并显示距离，点击消息可传送。
+ * 用法：/otd_locate [类型]，类型可选（roguelike/doomlike/battletower/smoofy/draylar/antman/aether/lich/castle/custom）。
+ * 需要 oh_the_dungeons.locate 权限。
+ */
 public class Otd_Locate implements TabExecutor {
 
     private static final String PERMISSION = "oh_the_dungeons.locate";

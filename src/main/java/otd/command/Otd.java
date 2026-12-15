@@ -26,6 +26,10 @@ import otd.gui.MainMenu;
 import otd.util.ChatManager;
 import otd.util.ChatManager.MessageType;
 
+/**
+ * /oh_the_dungeons 命令 —— 打开主菜单 GUI（MainMenu）。
+ * 需要 oh_the_dungeons.admin 权限。
+ */
 public class Otd implements TabExecutor {
 	@Override
 	public List<String> onTabComplete(CommandSender sender, Command command, String label, String[] args) {

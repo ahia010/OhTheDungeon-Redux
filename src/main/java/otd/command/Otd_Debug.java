@@ -24,6 +24,10 @@ import otd.script.JSLoader.Script;
 import otd.util.ExceptionReporter;
 import otd.world.DungeonType;
 
+/**
+ * /otd_debug 命令 —— 调试用，手动触发所有 on_dungeon_placed JS 脚本。
+ * 用于测试脚本扩展功能是否正常工作。
+ */
 public class Otd_Debug implements TabExecutor {
 	@Override
 	public List<String> onTabComplete(CommandSender sender, Command command, String label, String[] args) {

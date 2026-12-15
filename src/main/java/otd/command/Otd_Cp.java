@@ -29,6 +29,11 @@ import otd.util.I18n;
 import otd.util.ChatManager;
 import otd.util.ChatManager.MessageType;
 
+/**
+ * /oh_the_dungeons_cp 命令 —— 复制世界配置。
+ * 用法：/otd_cp <源世界> <目标世界>，将源世界的 SimpleWorldConfig 复制给目标世界。
+ * 需要 oh_the_dungeons.admin 权限。
+ */
 public class Otd_Cp implements TabExecutor {
 	@Override
 	public List<String> onTabComplete(CommandSender sender, Command command, String label, String[] args) {

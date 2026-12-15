@@ -31,8 +31,8 @@ import otd.util.ChatManager;
 import otd.util.ChatManager.MessageType;
 
 /**
- *
- * @author shadow
+ * /oh_the_dungeons_tp 命令 —— 打开地牢世界传送 GUI（UserTeleport）。
+ * 需要 oh_the_dungeons.teleport 权限，地牢世界须已生成完成。
  */
 public class Otd_Tp implements TabExecutor {
 	@Override
