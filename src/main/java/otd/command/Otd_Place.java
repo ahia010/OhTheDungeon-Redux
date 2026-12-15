@@ -69,6 +69,12 @@ import forge_sandbox.greymerk.roguelike.dungeon.settings.base.SettingsBase;
 import forge_sandbox.greymerk.roguelike.dungeon.settings.builtin.*;
 import forge_sandbox.greymerk.roguelike.dungeon.Dungeon;
 
+/**
+ * 地牢放置命令 —— 支持两种模式：
+ * 玩家位置模式：/otd_place <type> [theme]（需两步确认）
+ * 精确模式：/otd_place <type> [theme] <world> <x> <z>（绕过确认/冷却/距离规则）
+ * TabComplete 支持类型、主题、世界名补全
+ */
 public class Otd_Place implements TabExecutor {
 
 	private final Set<Player> players = new HashSet<>();

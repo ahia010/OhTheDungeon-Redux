@@ -32,8 +32,12 @@ import otd.lib.DungeonWorldManager;
 import otd.util.RandomCollection;
 
 /**
+ * 地牢生成调度器 —— 两阶段选择：
+ * 阶段 1：按 generation_rate 概率决定本区块是否生成地牢
+ * 阶段 2：按权重从已启用副本中选哪种（权重高 = 概率高）
+ * 选中后用每副本独立距离（dungeon_distances）做网格分布检查
  *
- * @author
+ * @author shadow
  */
 public class DungeonPopulator extends BlockPopulator {
 	@Override

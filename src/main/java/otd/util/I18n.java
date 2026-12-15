@@ -39,8 +39,10 @@ import otd.config.WorldConfig;
 import otd.util.ConsoleManager;
 
 /**
- *
- * @author
+ * 国际化（汉化）系统 —— 从 jar 内 resources/lang/ 提取语言文件到数据目录，
+ * 按 WorldConfig.wc.language 加载对应语言。
+ * extractBundledLangs() 确保 jar 内所有语言文件首次运行时提取到磁盘，
+ * save_english() 仅在 lang_en.json 不存在时写入默认值（不覆盖用户翻译）。
  */
 public class I18n {
 	public static I18n instance = new I18n();
