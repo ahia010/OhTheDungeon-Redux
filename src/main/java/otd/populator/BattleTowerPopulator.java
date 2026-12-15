@@ -37,8 +37,8 @@ import otd.util.AsyncLog;
 import otd.world.DungeonType;
 
 /**
- *
- * @author
+ * BattleTower 副本生成器 —— 在区块内生成 BattleTower 地牢。
+ * 怪物类型从 dungeons/battletower.yml 读取（DungeonContentRegistry）。
  */
 public class BattleTowerPopulator extends IPopulator {
 	@Override
