@@ -200,6 +200,17 @@ public class ChestUtils {
 			}
 		}
 
+		// 从 DungeonContentRegistry 读取 maze 副本的 chests 配置（dungeons/maze.yml）
+		otd.config.content.DungeonContent content = otd.config.content.DungeonContentRegistry
+				.getInstance(otd.Main.instance).get("maze");
+		if (content != null && content.chests != null) {
+			for (otd.config.content.DungeonContent.ChestDef chestDef : content.chests) {
+				if (rand.nextDouble() < chestDef.chance) {
+					// TODO: 从 loots/maze.yml 读取 lootTable 填充
+				}
+			}
+		}
+
 		ChestEvent event = new ChestEvent(DungeonType.DungeonMaze, "", chest.getBlock().getLocation());
 		Bukkit.getServer().getPluginManager().callEvent(event);
 	}
@@ -246,7 +257,7 @@ public class ChestUtils {
 
 		// Get the chest inventory, and clear it
 		final Inventory inv = chest.getInventory();
-//        inv.clear();
+		inv.clear();
 
 		// Add the contents randomly
 		for (ItemStack stack : newContents) {
