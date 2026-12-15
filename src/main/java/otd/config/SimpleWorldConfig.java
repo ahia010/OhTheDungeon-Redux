@@ -32,17 +32,22 @@ import otd.config.EnumType.ChestType;
  * dungeon_distances 支持每种副本类型独立间距（不填用全局 distance）。
  */
 public class SimpleWorldConfig {
-	public class Roguelike {
+
+	/** 副本类型配置基类 —— 包含 biomeExclusions/doNaturalSpawn/builtinLoot/loots 公共字段 */
+	public static class DungeonTypeConfig {
 		public Set<String> biomeExclusions = new HashSet<>();
-//        public boolean doBuiltinSpawn = true;
 		public boolean doNaturalSpawn = false;
+		public boolean builtinLoot = true;
+		public List<LootNode> loots = new ArrayList<>();
+	}
+
+	public class Roguelike extends DungeonTypeConfig {
 		public boolean encase = true;
 		public boolean generous = true;
 		public double looting = 0.0;
 		public int lowerLimit = 60;
 		public boolean random = false;
 		public int upperLimit = 100;
-		public boolean builtinLoot = true;
 
 		public class Themes {
 			public boolean forest = true;
@@ -69,38 +74,22 @@ public class SimpleWorldConfig {
 
 	public Roguelike roguelike = new Roguelike();
 
-	public class Doomlike {
-		public Set<String> biomeExclusions = new HashSet<>();
-		public boolean builtinLoot = true;
-		public boolean doNaturalSpawn = false;
+	public class Doomlike extends DungeonTypeConfig {
 		public boolean easyFind = true;
 		public boolean singleEntrance = true;
 		public boolean thinSpawners = true;
 		public Difficulty difficulty = Difficulty.NORM;
-
-		public List<LootNode> loots = new ArrayList<>();
 	}
 
 	public Doomlike doomlike = new Doomlike();
 
-	public class BattleTower {
-		public Set<String> biomeExclusions = new HashSet<>();
-		public boolean doNaturalSpawn = false;
-		public boolean builtinLoot = true;
-
-		public List<LootNode> loots = new ArrayList<>();
+	public class BattleTower extends DungeonTypeConfig {
 		public ChestType chest = ChestType.BOX;
 	}
 
 	public BattleTower battletower = new BattleTower();
 
-	public class SmoofyDungeon {
-		public Set<String> biomeExclusions = new HashSet<>();
-		public boolean doNaturalSpawn = false;
-		public boolean builtinLoot = true;
-
-		public List<LootNode> loots = new ArrayList<>();
-
+	public class SmoofyDungeon extends DungeonTypeConfig {
 		public boolean Skeleton = true;
 		public boolean Blaze = true;
 		public boolean Spider = true;
@@ -156,12 +145,7 @@ public class SimpleWorldConfig {
 		this.smoofydungeon = new SmoofyDungeon();
 	}
 
-	public class DraylarBattleTower {
-		public Set<String> biomeExclusions = new HashSet<>();
-		public boolean doNaturalSpawn = false;
-		public boolean builtinLoot = true;
-
-		public List<LootNode> loots = new ArrayList<>();
+	public class DraylarBattleTower extends DungeonTypeConfig {
 	}
 
 	public DraylarBattleTower draylar_battletower = new DraylarBattleTower();
@@ -170,12 +154,7 @@ public class SimpleWorldConfig {
 		this.draylar_battletower = new DraylarBattleTower();
 	}
 
-	public class AntManDungeon {
-		public Set<String> biomeExclusions = new HashSet<>();
-		public boolean doNaturalSpawn = false;
-		public boolean builtinLoot = true;
-
-		public List<LootNode> loots = new ArrayList<>();
+	public class AntManDungeon extends DungeonTypeConfig {
 	}
 
 	public AntManDungeon ant_man_dungeon = new AntManDungeon();
@@ -184,14 +163,9 @@ public class SimpleWorldConfig {
 		this.ant_man_dungeon = new AntManDungeon();
 	}
 
-	public class AetherDungeon {
-		public Set<String> biomeExclusions = new HashSet<>();
-		public boolean doNaturalSpawn = false;
-		public boolean builtinLoot = true;
+	public class AetherDungeon extends DungeonTypeConfig {
 		public int height = 180;
 		public boolean cloud = true;
-
-		public List<LootNode> loots = new ArrayList<>();
 	}
 
 	public AetherDungeon aether_dungeon = new AetherDungeon();
@@ -200,13 +174,8 @@ public class SimpleWorldConfig {
 		this.aether_dungeon = new AetherDungeon();
 	}
 
-	public class LichTower {
-		public Set<String> biomeExclusions = new HashSet<>();
-		public boolean doNaturalSpawn = false;
-		public boolean builtinLoot = true;
+	public class LichTower extends DungeonTypeConfig {
 		public boolean doArt = true;
-
-		public List<LootNode> loots = new ArrayList<>();
 	}
 
 	public LichTower lich_tower = new LichTower();
@@ -221,12 +190,7 @@ public class SimpleWorldConfig {
 		custom_dungeons = Collections.synchronizedSet(new HashSet<>());
 	}
 
-	public class Castle {
-		public Set<String> biomeExclusions = new HashSet<>();
-		public boolean doNaturalSpawn = false;
-		public boolean builtinLoot = true;
-
-		public List<LootNode> loots = new ArrayList<>();
+	public class Castle extends DungeonTypeConfig {
 	}
 
 	public Castle castle = new Castle();
