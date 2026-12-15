@@ -16,19 +16,16 @@
  */
 package otd.lib.spawner;
 
-import forge_sandbox.greymerk.roguelike.worldgen.Coord;
-import forge_sandbox.greymerk.roguelike.worldgen.IWorldEditor;
-import forge_sandbox.greymerk.roguelike.worldgen.spawners.Spawnable;
-import java.util.Random;
-
 /**
- *
- * @author
+ * 刷怪笼 API（vendored roguelike 代码保留）。
  */
 public class SpawnerApi {
+	/** vendored Spawnable 引用，保留 stub */
 	public static class SpawnerHandler {
-		public void generate(Spawnable s, Coord pos, IWorldEditor editor, Random rand, Coord cursor, int level) {
-
+		public void generate(forge_sandbox.greymerk.roguelike.worldgen.spawners.Spawnable s,
+				forge_sandbox.greymerk.roguelike.worldgen.Coord pos,
+				forge_sandbox.greymerk.roguelike.worldgen.IWorldEditor editor, java.util.Random rand,
+				forge_sandbox.greymerk.roguelike.worldgen.Coord cursor, int level) {
 		}
 	}
 }

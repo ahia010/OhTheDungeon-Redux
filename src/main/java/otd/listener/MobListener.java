@@ -59,9 +59,9 @@ public class MobListener implements Listener {
 	public final static Set<Material> SPAWN_EGGS;
 	static {
 		SPAWN_EGGS = new HashSet<>();
+		// 扫描所有 Material，筛选名称包含 SPAWN_EGG 的刷怪蛋
 		for (Material m : Material.values()) {
-			String s = m.toString();
-			if (s.contains("SPAWN_EGG")) {
+			if (m.toString().contains("SPAWN_EGG")) {
 				SPAWN_EGGS.add(m);
 			}
 		}
