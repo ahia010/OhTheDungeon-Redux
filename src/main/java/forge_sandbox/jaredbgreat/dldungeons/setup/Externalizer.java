@@ -35,9 +35,9 @@ public class Externalizer {
 	private static final String baseLocation = "/forge_sandbox/jaredbgreat/dldungeons/res/themes/";
 	private static String outDirectory;
 
-	private static final String[] themes = new String[] { "common.cfg", "continentalShelf.cfg", "dank.cfg",
-			"desert.cfg", "frozen.cfg", "jungle.cfg", "mesa.cfg", "nether.cfg", "oceanic.cfg", "template.cfg",
-			"urban.cfg", "villagelike.cfg", "volcanic.cfg" };
+	private static final String[] themes = new String[] { "common.yml", "continentalShelf.yml", "dank.yml",
+			"desert.yml", "frozen.yml", "jungle.yml", "mesa.yml", "nether.yml", "oceanic.yml", "template.yml",
+			"urban.yml", "villagelike.yml", "volcanic.yml" };
 
 	public Externalizer(String outDir) {
 		outDirectory = outDir;

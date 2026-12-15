@@ -8,6 +8,7 @@ import java.nio.file.Files;
 import java.util.ArrayList;
 import java.util.EnumSet;
 import java.util.HashSet;
+import java.util.List;
 import java.util.NoSuchElementException;
 import java.util.logging.Level;
 import java.util.logging.Logger;
@@ -170,9 +171,13 @@ public class ThemeReader {
 			return 0;
 		for (String name : fileNames) {
 			if (name.length() >= 5) {
-				if (name.equals("template.cfg"))
+				if (name.equals("template.cfg") || name.equals("template.yml"))
 					continue;
-				else if (name.substring(name.length() - 4).equals(".cfg")) {
+				else if (name.substring(name.length() - 4).equals(".yml")) {
+					files.add(new File(name));
+					num++;
+				} else if (name.substring(name.length() - 4).equals(".cfg")) {
+					// 兼容旧 .cfg 格式
 					files.add(new File(name));
 					num++;
 				}
@@ -348,10 +353,21 @@ public class ThemeReader {
 	 * @param file
 	 */
 	private static void readTheme(File file) {
+		String fileName = file.toString();
+		// .yml 文件用 YAML 解析器，.cfg 文件用旧 Tokenizer 解析器（兼容）
+		if (fileName.endsWith(".yml")) {
+			try {
+				parseThemeYaml(themesDir.toString() + File.separator + fileName, fileName);
+			} catch (Exception e) {
+				Logging.logError("Theme " + fileName + " contained a fatal error (YAML)!");
+				e.printStackTrace();
+			}
+			return;
+		}
 		BufferedReader instream = null;
 		try {
-			instream = new BufferedReader(new FileReader(themesDir.toString() + File.separator + file.toString()));
-			parseTheme(instream, file.toString());
+			instream = new BufferedReader(new FileReader(themesDir.toString() + File.separator + fileName));
+			parseTheme(instream, fileName);
 			if (instream != null)
 				instream.close();
 		} catch (IOException e) {
@@ -364,9 +380,9 @@ public class ThemeReader {
 					e1.printStackTrace();
 				}
 			}
-			Logging.logError("Theme " + file.toString() + " contained a fatal error!");
+			Logging.logError("Theme " + fileName + " contained a fatal error!");
 			e.printStackTrace();
-			File broken = new File(themesDir.toString() + File.separator + file.toString());
+			File broken = new File(themesDir.toString() + File.separator + fileName);
 			File errorFile;
 			File errorDir = new File(themesDir.toString() + File.separator + "errors");
 			if (!errorDir.exists()) {
@@ -374,7 +390,7 @@ public class ThemeReader {
 			}
 			int i = 0;
 			do {
-				errorFile = new File(errorDir.toString() + File.separator + file.toString() + ".err" + i++);
+				errorFile = new File(errorDir.toString() + File.separator + fileName + ".err" + i++);
 			} while (errorFile.exists());
 			if (!broken.renameTo(errorFile)) {
 				try {
@@ -952,6 +968,211 @@ public class ThemeReader {
 				flags.add(ThemeFlags.SURFACE);
 		}
 		return flags;
+	}
+
+	/**
+	 * 从 YAML 文件解析主题（替代 Tokenizer 解析 .cfg）。
+	 * YAML 格式与 .cfg 字段一一对应，但用标准 YAML 语法。
+	 */
+	private static void parseThemeYaml(String filePath, String name) throws IOException {
+		Theme theme = new Theme();
+		theme.name = name;
+		theme.version = 1.0f;
+
+		org.bukkit.configuration.file.YamlConfiguration yaml = org.bukkit.configuration.file.YamlConfiguration
+				.loadConfiguration(new File(filePath));
+
+		// 高度范围
+		theme.setMinY(yaml.getInt("minY", theme.getMinY()));
+		theme.setMaxY(yaml.getInt("maxY", theme.getMaxY()));
+		theme.buildFoundation = yaml.getBoolean("buildFoundation", theme.buildFoundation);
+
+		// 尺寸概率 [tiny, small, medium, large, huge]
+		if (yaml.isList("sizes")) {
+			List<Integer> sizes = yaml.getIntegerList("sizes");
+			if (sizes.size() == 5)
+				theme.sizes = new SizeElement(sizes.get(0), sizes.get(1), sizes.get(2), sizes.get(3), sizes.get(4));
+		}
+
+		// 维度白名单
+		String dimWhite = yaml.getString("dimensionWhitelist", "ALL");
+		if (dimWhite.equalsIgnoreCase("ALL"))
+			theme.dimensionWhitelist = new int[0];
+		else {
+			String[] parts = dimWhite.split(",");
+			theme.dimensionWhitelist = new int[parts.length];
+			for (int i = 0; i < parts.length; i++)
+				theme.dimensionWhitelist[i] = Integer.parseInt(parts[i].trim());
+		}
+
+		// 风格元素 [none, few, some, plenty, heaps, always]
+		theme.outside = parseElementYaml(yaml.getIntegerList("outside"), theme.outside);
+		theme.liquids = parseElementYaml(yaml.getIntegerList("liquids"), theme.liquids);
+		theme.subrooms = parseElementYaml(yaml.getIntegerList("subrooms"), theme.subrooms);
+		theme.islands = parseElementYaml(yaml.getIntegerList("islands"), theme.islands);
+		theme.pillars = parseElementYaml(yaml.getIntegerList("pillars"), theme.pillars);
+		theme.fences = parseElementYaml(yaml.getIntegerList("fences"), theme.fences);
+		theme.symmetry = parseElementYaml(yaml.getIntegerList("symmetry"), theme.symmetry);
+		theme.variability = parseElementYaml(yaml.getIntegerList("variability"), theme.variability);
+		theme.degeneracy = parseElementYaml(yaml.getIntegerList("degeneracy"), theme.degeneracy);
+		theme.complexity = parseElementYaml(yaml.getIntegerList("complexity"), theme.complexity);
+		theme.verticle = parseElementYaml(yaml.getIntegerList("verticle"), theme.verticle);
+		theme.entrances = parseElementYaml(yaml.getIntegerList("entrances"), theme.entrances);
+		theme.naturals = parseElementYaml(yaml.getIntegerList("naturals"), theme.naturals);
+
+		// 方块列表
+		theme.walls = parseBlockListYaml(yaml.getStringList("walls"), theme.walls);
+		theme.caveWalls = parseBlockListYaml(yaml.getStringList("caveblock"), theme.caveWalls);
+		theme.floors = parseBlockListYaml(yaml.getStringList("floors"), theme.floors);
+		theme.ceilings = parseBlockListYaml(yaml.getStringList("ceilings"), theme.ceilings);
+		theme.fencing = parseBlockListYaml(yaml.getStringList("fencing"), theme.fencing);
+		theme.liquid = parseBlockListYaml(yaml.getStringList("liquid"), theme.liquid);
+		theme.pillarBlock = parseBlockListYaml(yaml.getStringList("pillarBlock"), theme.pillarBlock);
+
+		// 怪物列表
+		theme.commonMobs = parseMobsYaml(yaml.getStringList("commonMobs"), theme.commonMobs);
+		theme.hardMobs = parseMobsYaml(yaml.getStringList("hardMobs"), theme.hardMobs);
+		theme.bruteMobs = parseMobsYaml(yaml.getStringList("bruteMobs"), theme.bruteMobs);
+		theme.eliteMobs = parseMobsYaml(yaml.getStringList("eliteMobs"), theme.eliteMobs);
+		theme.bossMobs = parseMobsYaml(yaml.getStringList("bossMobs"), theme.bossMobs);
+
+		// 群系
+		theme.biomes = biomeParserYaml(yaml.getStringList("biomes"));
+		theme.notIn = biomeParserYaml(yaml.getStringList("notInBiomes"));
+
+		// 宝箱文件
+		theme.lootCat = yaml.getString("chestsFile", "chests.cfg");
+
+		// 类型
+		List<String> typeNames = yaml.getStringList("type");
+		if (typeNames != null && !typeNames.isEmpty()) {
+			theme.type = typeParserYaml(typeNames);
+			for (ThemeType type : theme.type) {
+				ThemeType.addThemeToType(theme, type);
+			}
+			if (!(theme.version > 1.4f)) {
+				if (theme.type.contains(ThemeType.WATER))
+					theme.flags.add(ThemeFlags.WATER);
+				if (theme.type.contains(ThemeType.SWAMP))
+					theme.flags.add(ThemeFlags.SWAMPY);
+			}
+		}
+
+		theme.fixMobs();
+		theme.biomeRegister();
+		if (theme.caveWalls.length < 1) {
+			theme.caveWalls = theme.walls;
+		}
+	}
+
+	/** 从 YAML 整数列表解析 Element */
+	private static Element parseElementYaml(List<Integer> values, Element el) {
+		if (values == null || values.size() < 6)
+			return el;
+		int[] v = new int[6];
+		boolean valid = false;
+		for (int i = 0; i < 6; i++) {
+			v[i] = values.get(i);
+			if (v[i] < 0) v[i] = 0;
+			if (v[i] > 0) valid = true;
+		}
+		return valid ? new Element(v[0], v[1], v[2], v[3], v[4], v[5]) : el;
+	}
+
+	/** 从 YAML 字符串列表解析方块列表 */
+	private static int[] parseBlockListYaml(List<String> blocks, int[] el) {
+		if (blocks == null || blocks.isEmpty())
+			return el;
+		ArrayList<String> values = new ArrayList<>();
+		for (String block : blocks) {
+			try {
+				int tmp = DBlock.add(block);
+				if (tmp != -1)
+					values.add(String.valueOf(tmp));
+			} catch (Exception ex) {
+				Bukkit.getLogger().log(Level.SEVERE, "Unknown block in config: " + block);
+			}
+		}
+		int[] out = new int[values.size() + el.length];
+		for (int i = 0; i < el.length; i++) out[i] = el[i];
+		for (int i = 0; i < values.size(); i++) out[i + el.length] = Integer.parseInt(values.get(i));
+		return out;
+	}
+
+	/** 从 YAML 字符串列表解析怪物列表 */
+	private static ArrayList<String> parseMobsYaml(List<String> mobs, ArrayList<String> el) {
+		if (mobs == null || mobs.isEmpty())
+			return el;
+		ArrayList<String> result = new ArrayList<>(el);
+		for (String mob : mobs) result.add(mob);
+		return result;
+	}
+
+	/** 从 YAML 字符串列表解析群系 */
+	private static HashSet<Type> biomeParserYaml(List<String> names) {
+		HashSet<Type> biomes = new HashSet<>();
+		if (names == null) return biomes;
+		for (String name : names) {
+			String n = name.toUpperCase();
+			if (n.equals("FOREST")) biomes.add(Type.FOREST);
+			else if (n.equals("PLAINS")) biomes.add(Type.PLAINS);
+			else if (n.equals("MOUNTAINS")) biomes.add(Type.MOUNTAIN);
+			else if (n.equals("HILLS")) biomes.add(Type.HILLS);
+			else if (n.equals("SWAMP")) biomes.add(Type.SWAMP);
+			else if (n.equals("WATER")) biomes.add(Type.WATER);
+			else if (n.equals("JUNGLE")) biomes.add(Type.JUNGLE);
+			else if (n.equals("WASTELAND")) biomes.add(Type.WASTELAND);
+			else if (n.equals("BEACH")) biomes.add(Type.BEACH);
+			else if (n.equals("NETHER")) biomes.add(Type.NETHER);
+			else if (n.equals("END")) biomes.add(Type.END);
+			else if (n.equals("MUSHROOM")) biomes.add(Type.MUSHROOM);
+			else if (n.equals("MAGICAL")) biomes.add(Type.MAGICAL);
+			else if (n.equals("HOT")) biomes.add(Type.HOT);
+			else if (n.equals("COLD")) biomes.add(Type.COLD);
+			else if (n.equals("DENSE")) biomes.add(Type.DENSE);
+			else if (n.equals("SPARSE")) biomes.add(Type.SPARSE);
+			else if (n.equals("WET")) biomes.add(Type.WET);
+			else if (n.equals("DRY")) biomes.add(Type.DRY);
+			else if (n.equals("SAVANNA")) biomes.add(Type.SAVANNA);
+			else if (n.equals("CONIFEROUS")) biomes.add(Type.CONIFEROUS);
+			else if (n.equals("SPOOKY")) biomes.add(Type.SPOOKY);
+			else if (n.equals("DEAD")) biomes.add(Type.DEAD);
+			else if (n.equals("LUSH")) biomes.add(Type.LUSH);
+			else if (n.equals("MESA")) biomes.add(Type.MESA);
+			else if (n.equals("SANDY")) biomes.add(Type.SANDY);
+			else if (n.equals("SNOWY")) biomes.add(Type.SNOWY);
+		}
+		return biomes;
+	}
+
+	/** 从 YAML 字符串列表解析 ThemeType */
+	private static EnumSet<ThemeType> typeParserYaml(List<String> names) {
+		EnumSet<ThemeType> types = EnumSet.noneOf(ThemeType.class);
+		if (names == null) return types;
+		for (String name : names) {
+			String n = name.toUpperCase();
+			if (n.equals("FOREST")) types.add(ThemeType.FOREST);
+			else if (n.equals("PLAINS")) types.add(ThemeType.PLAINS);
+			else if (n.equals("MOUNTAINS")) types.add(ThemeType.MOUNTAIN);
+			else if (n.equals("SWAMP")) types.add(ThemeType.SWAMP);
+			else if (n.equals("WATER")) types.add(ThemeType.WATER);
+			else if (n.equals("DESERT")) types.add(ThemeType.DESERT);
+			else if (n.equals("FROZEN")) types.add(ThemeType.FROZEN);
+			else if (n.equals("JUNGLE")) types.add(ThemeType.JUNGLE);
+			else if (n.equals("WASTELAND")) types.add(ThemeType.WASTELAND);
+			else if (n.equals("NETHER")) types.add(ThemeType.NETHER);
+			else if (n.equals("END")) types.add(ThemeType.END);
+			else if (n.equals("MUSHROOM")) types.add(ThemeType.MUSHROOM);
+			else if (n.equals("MAGICAL")) types.add(ThemeType.MAGICAL);
+			else if (n.equals("DUNGEON")) types.add(ThemeType.DUNGEON);
+			else if (n.equals("URBAN")) types.add(ThemeType.URBAN);
+			else if (n.equals("NECRO")) types.add(ThemeType.NECRO);
+			else if (n.equals("FIERY")) types.add(ThemeType.FIERY);
+			else if (n.equals("SHADOW")) types.add(ThemeType.SHADOW);
+			else if (n.equals("TECH")) types.add(ThemeType.TECH);
+			else if (n.equals("PARADISE")) types.add(ThemeType.PARADISE);
+		}
+		return types;
 	}
 
 }
