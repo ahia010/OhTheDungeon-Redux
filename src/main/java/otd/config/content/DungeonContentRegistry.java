@@ -43,6 +43,14 @@ public class DungeonContentRegistry {
     }
 
     /**
+     * 获取所有已注册的副本名称
+     * @return 副本名称列表
+     */
+    public java.util.Set<String> getRegisteredDungeons() {
+        return registry.keySet();
+    }
+
+    /**
      * 获取已注册的内容
      * @param dungeon 副本标识（如 "maze"）
      * @return 内容对象，未注册返回 null

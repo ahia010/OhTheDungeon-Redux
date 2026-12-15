@@ -87,6 +87,7 @@ public class Otd_Reload implements TabExecutor {
 				WorldConfig.reloadFromYaml();
 				WorldConfig.loadWorldConfig();
 				otd.config.content.DungeonContentRegistry.getInstance(Main.instance).reload();
+				otd.spawn.SpawnerConfigRegistry.getInstance(Main.instance).reload();
 				Bukkit.getScheduler().runTask(Main.instance, () -> {
 					otd.locate.DungeonLog.load();
 					sender.sendMessage(ChatManager.getInstance().formatMessage("World configuration reloaded", MessageType.SUCCESS));
@@ -115,6 +116,7 @@ public class Otd_Reload implements TabExecutor {
 				WorldConfig.reloadFromYaml();
 				WorldConfig.loadWorldConfig();
 				otd.config.content.DungeonContentRegistry.getInstance(Main.instance).reload();
+				otd.spawn.SpawnerConfigRegistry.getInstance(Main.instance).reload();
 				Bukkit.getScheduler().runTask(Main.instance, () -> {
 					otd.locate.DungeonLog.load();
 					sender.sendMessage(ChatManager.getInstance().formatMessage("World configuration reloaded", MessageType.SUCCESS));

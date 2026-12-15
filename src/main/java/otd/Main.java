@@ -184,6 +184,9 @@ public class Main extends JavaPlugin {
 		// 加载副本内容注册表（dungeons/*.yml + loots/*.yml）
 		otd.config.content.DungeonContentRegistry.getInstance(this).loadAll();
 
+		// 加载生成器配置注册表（spawners/*.yml）
+		otd.spawn.SpawnerConfigRegistry.getInstance(this).loadAll();
+
 		I18n.init();
 		ChatManager.getInstance();
 
@@ -240,6 +243,7 @@ public class Main extends JavaPlugin {
 
 		getServer().getPluginManager().registerEvents(new MobListener(), this);
 		getServer().getPluginManager().registerEvents(new SpawnerListener(), this);
+		getServer().getPluginManager().registerEvents(new otd.listener.ChestLockListener(), this);
 		getServer().getPluginManager().registerEvents(new Lich(), this);
 		getServer().getPluginManager().registerEvents(new CastleKing(), this);
 		getServer().getPluginManager().registerEvents(new WorldGenOptimization(), this);
