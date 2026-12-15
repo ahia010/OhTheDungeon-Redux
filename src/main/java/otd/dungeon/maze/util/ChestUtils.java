@@ -226,23 +226,10 @@ public class ChestUtils {
 	}
 
 	public static void addCustomLoots(Block b, Random rand, World world) {
-		String world_name = world.getName();
-		if (!WorldConfig.wc.dict.containsKey(world_name))
-			return;
-		SimpleWorldConfig swc = WorldConfig.wc.dict.get(world_name);
-		List<LootNode> loots = swc.smoofydungeon.loots;
+		// 委托给 Chest 变体，统一逻辑
 		Chest chest = getChest(b);
-		if (chest == null)
-			return;
-		Inventory inv = chest.getInventory();
-		for (LootNode ln : loots) {
-			if (rand.nextDouble() < ln.chance) {
-				int amount = ln.min + rand.nextInt(ln.max - ln.min + 1);
-				ItemStack is = ln.getItem().clone();
-				is.setAmount(amount);
-				inv.addItem(is);
-			}
-		}
+		if (chest == null) return;
+		addCustomLoots(chest, rand, world);
 	}
 
 	/**
