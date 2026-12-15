@@ -27,8 +27,9 @@ import forge_sandbox.jaredbgreat.dldungeons.Difficulty;
 import otd.config.EnumType.ChestType;
 
 /**
- *
- * @author
+ * 每世界配置 —— 对应 worlds/<世界名>.yml。
+ * 包含各副本类型的开关/权重/距离、刷怪笼参数、Boss 类型、世界参数等。
+ * dungeon_distances 支持每种副本类型独立间距（不填用全局 distance）。
  */
 public class SimpleWorldConfig {
 	public class Roguelike {

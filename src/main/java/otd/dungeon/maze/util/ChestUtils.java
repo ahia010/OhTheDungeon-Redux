@@ -32,6 +32,11 @@ import otd.config.SimpleWorldConfig;
 import otd.config.WorldConfig;
 import otd.world.DungeonType;
 
+/**
+ * 宝箱工具类 —— 填充/清空/查询 Chest。
+ * addCustomLoots() 从 SimpleWorldConfig.smoofydungeon.loots 和 DungeonContentRegistry
+ * 读取 dungeons/maze.yml 的 chests 配置填充自定义战利品。
+ */
 public class ChestUtils {
 
 	/**

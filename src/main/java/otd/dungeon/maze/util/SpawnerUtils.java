@@ -30,6 +30,10 @@ import otd.Main;
 import otd.lib.spawner.SpawnerDecryAPI;
 import otd.world.DungeonType;
 
+/**
+ * 刷怪笼工具类 —— 创建/修改/查询 CreatureSpawner。
+ * isXxxAllowed() 从 spawners/maze.yml 读取 enabled 字段控制各怪物开关。
+ */
 public class SpawnerUtils {
 
 	/**
