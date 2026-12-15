@@ -33,8 +33,9 @@ import otd.util.ChatManager.MessageType;
 import otd.script.JSLoader;
 
 /**
- *
- * @author shadow
+ * /otd_reload 命令 —— 热重载配置。
+ * 支持 all/config/chat/lang/scripts 子命令。
+ * config/all 重载时同时重载 DungeonContentRegistry 和 SpawnerConfigRegistry。
  */
 public class Otd_Reload implements TabExecutor {
 	@Override

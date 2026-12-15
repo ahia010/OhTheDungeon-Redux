@@ -117,8 +117,9 @@ import otd.world.DungeonWorld;
 import otd.world.WorldGenOptimization;
 
 /**
- *
- * @author
+ * 插件主类 —— 生命周期管理、监听器/命令注册。
+ * onEnable() 加载 WorldConfig、DungeonContentRegistry、SpawnerConfigRegistry，
+ * 注册所有 GUI 监听器、命令、刷怪笼/宝箱/怪物监听器。
  */
 public class Main extends JavaPlugin {
 	public static JavaPlugin instance;
