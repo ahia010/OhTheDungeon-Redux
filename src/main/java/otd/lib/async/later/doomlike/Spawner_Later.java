@@ -41,13 +41,10 @@ public class Spawner_Later extends Later {
 
 	private static boolean generate(Chunk chunk, Coord pos, EntityType mob) {
 
-		int x = pos.getX() % 16;
+		int[] chunkCoords = toChunkCoords(pos.getX(), pos.getZ());
+		int x = chunkCoords[0];
 		int y = pos.getY();
-		int z = pos.getZ() % 16;
-		if (x < 0)
-			x = x + 16;
-		if (z < 0)
-			z = z + 16;
+		int z = chunkCoords[1];
 		Block b = chunk.getBlock(x, y, z);
 		b.setType(Material.SPAWNER, false);
 		CreatureSpawner sp = (CreatureSpawner) b.getState();

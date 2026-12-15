@@ -45,13 +45,10 @@ public class Spawner_Later extends Later {
 
 	private static boolean generate(final Chunk chunk, final Random random, Coord pos, String mob) {
 
-		int x = pos.getX() % 16;
+		int[] chunkCoords = toChunkCoords(pos.getX(), pos.getZ());
+		int x = chunkCoords[0];
 		int y = pos.getY();
-		int z = pos.getZ() % 16;
-		if (x < 0)
-			x = x + 16;
-		if (z < 0)
-			z = z + 16;
+		int z = chunkCoords[1];
 
 		Block block = chunk.getBlock(x, y, z);
 		block.setType(Material.SPAWNER);

@@ -39,6 +39,20 @@ public abstract class Later {
 		this.z = z;
 	}
 
+	/**
+	 * 将全局坐标转换为区块内坐标（0-15）
+	 * @param globalX 全局 X 坐标
+	 * @param globalZ 全局 Z 坐标
+	 * @return 区块内坐标数组 [x, z]
+	 */
+	protected static int[] toChunkCoords(int globalX, int globalZ) {
+		int x = globalX % 16;
+		int z = globalZ % 16;
+		if (x < 0) x += 16;
+		if (z < 0) z += 16;
+		return new int[] { x, z };
+	}
+
 	public Coord getPosWithOffset() {
 		Coord pos = new Coord(getPos());
 		pos.add(new Coord(x, y, z));

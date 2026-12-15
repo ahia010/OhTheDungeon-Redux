@@ -56,14 +56,10 @@ public class Spawner_Later extends Later {
 
 	@Override
 	public void doSomethingInChunk(Chunk c) {
-		int bx = this.x % 16;
+		int[] chunkCoords = toChunkCoords(this.x, this.z);
+		int bx = chunkCoords[0];
 		int by = this.y;
-		int bz = this.z % 16;
-
-		if (bx < 0)
-			bx = bx + 16;
-		if (bz < 0)
-			bz = bz + 16;
+		int bz = chunkCoords[1];
 
 		Block block = c.getBlock(bx, by, bz);
 		if (isBoss) {

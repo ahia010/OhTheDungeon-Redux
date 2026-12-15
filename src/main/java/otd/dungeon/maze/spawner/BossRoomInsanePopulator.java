@@ -177,9 +177,15 @@ public class BossRoomInsanePopulator extends MazeLayerBlockPopulator {
 		boolean zombie = SpawnerUtils.isZombieAllowed(world.getWorld());
 		boolean pigzombie = SpawnerUtils.isPigZombieAllowed(world.getWorld());
 		boolean skeleton = SpawnerUtils.isSkeletonAllowed(world.getWorld());
+		boolean blaze = SpawnerUtils.isBlazeAllowed(world.getWorld());
 		// Core spawners
 		if (SpawnerUtils.isGhastAllowed(world.getWorld())) {
 			Spawner_Later later = new Spawner_Later(chunkx * 16 + x + 7, y + 2, chunkz * 16 + z + 7, EntityType.GHAST);
+			world.addLater(later);
+		}
+
+		if (blaze) {
+			Spawner_Later later = new Spawner_Later(chunkx * 16 + x + 8, y + 2, chunkz * 16 + z + 8, EntityType.BLAZE);
 			world.addLater(later);
 		}
 

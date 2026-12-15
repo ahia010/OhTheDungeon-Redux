@@ -38,16 +38,12 @@ public class Spawner_Later extends Later {
 
 	@Override
 	public void doSomethingInChunk(Chunk c) {
-		int bx = this.bx % 16;
+		int[] chunkCoords = toChunkCoords(this.bx, this.bz);
+		int localX = chunkCoords[0];
+		int localZ = chunkCoords[1];
 		int by = this.by + this.y;
-		int bz = this.bz % 16;
 
-		if (bx < 0)
-			bx = bx + 16;
-		if (bz < 0)
-			bz = bz + 16;
-
-		Block spawnerBlock = c.getBlock(bx, by, bz);
+		Block spawnerBlock = c.getBlock(localX, by, localZ);
 		spawnerBlock.setType(Material.SPAWNER, true);
 		BlockState blockState = spawnerBlock.getState();
 		CreatureSpawner spawner = ((CreatureSpawner) blockState);

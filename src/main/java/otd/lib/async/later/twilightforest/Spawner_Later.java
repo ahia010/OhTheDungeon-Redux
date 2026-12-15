@@ -64,13 +64,10 @@ public class Spawner_Later extends Later {
 
 	@Override
 	public void doSomethingInChunk(Chunk c) {
-		int x = loc.getX() % 16;
+		int[] chunkCoords = toChunkCoords(loc.getX(), loc.getZ());
+		int x = chunkCoords[0];
 		int y = loc.getY() + this.y;
-		int z = loc.getZ() % 16;
-		if (x < 0)
-			x = x + 16;
-		if (z < 0)
-			z = z + 16;
+		int z = chunkCoords[1];
 
 		Block block = c.getBlock(x, y, z);
 		block.setType(Material.SPAWNER);
