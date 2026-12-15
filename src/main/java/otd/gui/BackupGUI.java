@@ -83,9 +83,9 @@ public class BackupGUI extends Content {
 		backupDir.mkdirs();
 
 		try {
-			File globalFile = new File(Main.instance.getDataFolder(), "global.yml");
+			File globalFile = new File(Main.instance.getDataFolder(), "config.yml");
 			if (globalFile.exists()) {
-				Files.copy(globalFile.toPath(), new File(backupDir, "global.yml").toPath(), StandardCopyOption.REPLACE_EXISTING);
+				Files.copy(globalFile.toPath(), new File(backupDir, "config.yml").toPath(), StandardCopyOption.REPLACE_EXISTING);
 			}
 
 			File worldsDir = new File(Main.instance.getDataFolder(), "worlds");

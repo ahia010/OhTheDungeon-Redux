@@ -32,7 +32,7 @@ public class YamlConfig implements ConfigImpl {
     public YamlConfig(JavaPlugin plugin) {
         this.plugin = plugin;
         this.worldsDir = new File(plugin.getDataFolder(), "worlds");
-        this.globalFile = new File(plugin.getDataFolder(), "global.yml");
+        this.globalFile = new File(plugin.getDataFolder(), "config.yml");
     }
 
     @Override
