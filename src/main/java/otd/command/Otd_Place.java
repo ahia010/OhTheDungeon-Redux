@@ -109,6 +109,24 @@ public class Otd_Place implements TabExecutor {
 					}
 				}
 			}
+			// battletower 参数补全
+			if (args.length == 2 && args[0].equalsIgnoreCase("battletower")) {
+				res.add("up");
+				res.add("down");
+			}
+			if (args.length == 3 && args[0].equalsIgnoreCase("battletower")) {
+				res.add("water");
+				res.add("nowater");
+			}
+			if (args.length == 4 && args[0].equalsIgnoreCase("battletower")) {
+				res.add("cobble");
+				res.add("mossy");
+				res.add("sandstone");
+				res.add("ice");
+				res.add("smooth");
+				res.add("netherrack");
+				res.add("jungle");
+			}
 			// 补全世界名（args[2] 位置）
 			if (args.length == 3) {
 				for (World w : Bukkit.getWorlds()) {
@@ -246,9 +264,11 @@ public class Otd_Place implements TabExecutor {
 			players.remove(p);
 			}
 		} else if (type.equals("battletower")) {
-			// 参数解析：/otd_place battletower [up|down] [water]
+			// 参数解析：/otd_place battletower [up|down] [water] [塔类型]
+			// 塔类型：cobble(默认), mossy, sandstone, ice, smooth, netherrack, jungle
 			boolean underground = false;
 			boolean fillWater = false;
+			int towerchoice = 1; // 默认石塔 CobbleStone
 			if (args.length >= 2) {
 				String dir = args[1].toLowerCase();
 				if (dir.equals("down") || dir.equals("underground")) {
@@ -261,10 +281,22 @@ public class Otd_Place implements TabExecutor {
 					fillWater = true;
 				}
 			}
+			if (args.length >= 4) {
+				String towerType = args[3].toLowerCase();
+				switch (towerType) {
+					case "cobble": case "cobblestone": towerchoice = 1; break;
+					case "mossy": towerchoice = 2; break;
+					case "sandstone": towerchoice = 3; break;
+					case "ice": towerchoice = 4; break;
+					case "smooth": case "smoothstone": towerchoice = 5; break;
+					case "netherrack": towerchoice = 6; break;
+					case "jungle": towerchoice = 7; break;
+					default: towerchoice = 1; break;
+				}
+			}
 			int rx = chunk.getX() * 16 + 7;
 			int rz = chunk.getZ() * 16 + 7;
 			int ry = world.getHighestBlockYAt(rx, rz);
-			int towerchoice = 1; // 默认石塔
 			BattleTower.generate(world, new Random(), rx, ry, rz, towerchoice, underground, fillWater);
 			sender.sendMessage(ChatManager.getInstance().formatMessage("Done", MessageType.SUCCESS));
 		} else if (type.equals("smoofy")) {

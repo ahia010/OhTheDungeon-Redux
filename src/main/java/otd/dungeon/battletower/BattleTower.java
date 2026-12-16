@@ -338,16 +338,20 @@ public class BattleTower {
                 world.getBlockAt(ix + 1, builderHeight + 2, kz - 4).setBlockData(BlockConst.TORCH, false);
                 world.getBlockAt(ix - 2, builderHeight + 2, kz - 4).setBlockData(BlockConst.TORCH, false);
             } else if (towerLightBlockMaterial == Material.GLOW_LICHEN) {
-                // 发光地衣：贴在墙上（与火把同一侧），使用 setType 放置
+                // 发光地衣：贴在墙上（与火把同一侧），低于水面才 Waterlogged
+                int seaLevel = world.getSeaLevel();
+                int lightY = builderHeight + 2;
                 BlockData data = Bukkit.createBlockData(Material.GLOW_LICHEN);
                 MultipleFacing facing = (MultipleFacing) data;
                 facing.setFace(BlockFace.NORTH, true);
-                ((Waterlogged) data).setWaterlogged(true);
+                if (lightY < seaLevel) {
+                    ((Waterlogged) data).setWaterlogged(true);
+                }
 
-                world.getBlockAt(ix + 3, builderHeight + 2, kz - 6).setBlockData(data, false);
-                world.getBlockAt(ix - 4, builderHeight + 2, kz - 6).setBlockData(data, false);
-                world.getBlockAt(ix + 1, builderHeight + 2, kz - 4).setBlockData(data, false);
-                world.getBlockAt(ix - 2, builderHeight + 2, kz - 4).setBlockData(data, false);
+                world.getBlockAt(ix + 3, lightY, kz - 6).setBlockData(data, false);
+                world.getBlockAt(ix - 4, lightY, kz - 6).setBlockData(data, false);
+                world.getBlockAt(ix + 1, lightY, kz - 4).setBlockData(data, false);
+                world.getBlockAt(ix - 2, lightY, kz - 4).setBlockData(data, false);
             } else {
                 world.getBlockAt(ix + 3, builderHeight + 2, kz - 6).setType(towerLightBlockMaterial, false);
                 world.getBlockAt(ix - 4, builderHeight + 2, kz - 6).setType(towerLightBlockMaterial, false);
@@ -431,9 +435,11 @@ public class BattleTower {
         if (underground && fillWater) {
             int seaLevel = world.getSeaLevel();
             // 塔 footprint：ix-8 到 ix+8，kz-8 到 kz+8
+            // 从塔顶向上两格开始填充（覆盖奖励层），到海平面以下 40 格
+            int waterTopY = maximumHeight + 2;
             for (int x = ix - 8; x <= ix + 8; x++) {
                 for (int z = kz - 8; z <= kz + 8; z++) {
-                    for (int y = seaLevel - 1; y >= seaLevel - 40; y--) {
+                    for (int y = waterTopY; y >= seaLevel - 40; y--) {
                         Block b = world.getBlockAt(x, y, z);
                         Material t = b.getType();
                         // 只填充空气和水，不覆盖塔身方块
