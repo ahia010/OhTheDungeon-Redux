@@ -94,8 +94,11 @@ public class SpawnerDecryAPI {
 		SpawnerManager.instance().setOtdSpawnerTag(ts);
 //		ts.getPersistentDataContainer().set(decry, PersistentDataType.BYTE, (byte) 15);
 		ts.getPersistentDataContainer().set(otd, PersistentDataType.BYTE, (byte) 15);
-		NamespacedKey key = new NamespacedKey(plugin, type.toString());
-		ts.getPersistentDataContainer().set(key, PersistentDataType.BYTE, (byte) 15);
+		// type 可能为 null（SpawnerLightRule 调用时不带类型），此时跳过类型标记
+		if (type != null) {
+			NamespacedKey key = new NamespacedKey(plugin, type.toString());
+			ts.getPersistentDataContainer().set(key, PersistentDataType.BYTE, (byte) 15);
+		}
 		if (MultiVersion.spawnerNeedLightUpdate())
 			ts.getPersistentDataContainer().set(lightrule, PersistentDataType.BYTE, (byte) 15);
 

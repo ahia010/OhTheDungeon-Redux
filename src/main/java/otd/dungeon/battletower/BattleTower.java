@@ -122,6 +122,10 @@ public class BattleTower {
                                         Directional dir = (Directional) Bukkit
                                                 .createBlockData(towerChosen.getStairBlockMaterial());
                                         dir.setFacing(BlockFace.EAST);
+                                        // 水下模式：低于海平面的楼梯也含水
+                                        if (underground && fillWater && jCurrent < world.getSeaLevel()) {
+                                            ((Waterlogged) dir).setWaterlogged(true);
+                                        }
                                         world.getBlockAt(iCurrent, jCurrent, zCurrent).setBlockData(dir, false);
                                     }
                                     if (floorIterator == 5) {
@@ -435,8 +439,11 @@ public class BattleTower {
         if (underground && fillWater) {
             int seaLevel = world.getSeaLevel();
             // 塔 footprint：ix-8 到 ix+8，kz-8 到 kz+8
-            // 从塔顶向上两格开始填充（覆盖奖励层），到海平面以下 40 格
-            int waterTopY = maximumHeight + 2;
+            // 从塔顶向上两格开始填充（覆盖奖励层），但不超过海平面，到海平面以下 40 格
+            // 奖励层在 builderHeight + 7，上方 2 格可能到 maximumHeight + 8
+            // waterTopY 需要 maximumHeight + 9 才能覆盖奖励层上方 2 格
+            // 但水只填充到海平面以下（seaLevel - 1），不在海平面那格放水
+            int waterTopY = Math.min(maximumHeight + 9, seaLevel - 1);
             for (int x = ix - 8; x <= ix + 8; x++) {
                 for (int z = kz - 8; z <= kz + 8; z++) {
                     for (int y = waterTopY; y >= seaLevel - 40; y--) {
