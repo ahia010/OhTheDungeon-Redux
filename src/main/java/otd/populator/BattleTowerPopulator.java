@@ -100,14 +100,20 @@ public class BattleTowerPopulator extends IPopulator {
 		}
 
 		boolean under = false;
+		boolean fillWater = false;
 		int bottom = 5;
 		if (WorldConfig.wc.dict.containsKey(world.getName())) {
 			bottom = WorldConfig.wc.dict.get(world.getName()).worldParameter.bottom;
 		}
-		if (ry > bottom + 5)
+		if (ry > bottom + 5) {
 			under = random.nextBoolean();
+			// 向下模式时按概率填充水（config.yml 的 battletower_water_chance，默认 0.3）
+			if (under && random.nextDouble() < WorldConfig.wc.battletower_water_chance) {
+				fillWater = true;
+			}
+		}
 
-		BattleTower.generate(world, random, rx, ry, rz, choose, under);
+		BattleTower.generate(world, random, rx, ry, rz, choose, under, fillWater);
 
 		Set<int[]> chunks0 = new HashSet<>();
 		int cx = chunk.getX(), cz = chunk.getZ();

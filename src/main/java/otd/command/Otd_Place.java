@@ -49,6 +49,7 @@ import forge_sandbox.team.cqr.cqrepoured.BukkitCastleGenerator;
 import forge_sandbox.twilightforest.TFBukkitGenerator;
 import otd.addon.com.ohthedungeon.storydungeon.themes.SettingsBirthdayTheme;
 import otd.dungeon.aether.AetherBukkitGenerator;
+import otd.dungeon.battletower.BattleTower;
 import otd.dungeon.draylar.BattleTowerSchematics;
 import otd.gui.customstruct.CustomDungeonPlaceSelect;
 import otd.lib.async.AsyncRoguelikeDungeon;
@@ -260,28 +261,11 @@ public class Otd_Place implements TabExecutor {
 					fillWater = true;
 				}
 			}
-			BattleTowerPopulator g = new BattleTowerPopulator();
-			g.generateDungeon(world, new Random(), chunk);
-			if (underground && fillWater) {
-				// 向下模式 + 充满水：在海平面以下填充水
-				int seaLevel = world.getSeaLevel();
-				int rx = chunk.getX() * 16 + 7;
-				int rz = chunk.getZ() * 16 + 7;
-				int ry = world.getHighestBlockYAt(rx, rz);
-				if (ry > seaLevel) {
-					// 塔在海平面以上，向下模式时把塔下方填水
-					for (int x = rx - 8; x <= rx + 8; x++) {
-						for (int z = rz - 8; z <= rz + 8; z++) {
-							for (int y = seaLevel; y >= seaLevel - 30; y--) {
-								Block b = world.getBlockAt(x, y, z);
-								if (b.getType() == Material.AIR || b.getType() == Material.WATER) {
-									b.setType(Material.WATER, false);
-								}
-							}
-						}
-					}
-				}
-			}
+			int rx = chunk.getX() * 16 + 7;
+			int rz = chunk.getZ() * 16 + 7;
+			int ry = world.getHighestBlockYAt(rx, rz);
+			int towerchoice = 1; // 默认石塔
+			BattleTower.generate(world, new Random(), rx, ry, rz, towerchoice, underground, fillWater);
 			sender.sendMessage(ChatManager.getInstance().formatMessage("Done", MessageType.SUCCESS));
 		} else if (type.equals("smoofy")) {
 			SmoofyPopulator.halfAsyncGenerate(world, chunk, new Random());

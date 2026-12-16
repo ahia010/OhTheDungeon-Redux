@@ -64,22 +64,44 @@ public class YamlConfig implements ConfigImpl {
         return files != null && files.length > 0;
     }
 
-    /** 首次运行时创建默认 config.yml */
+    /** 首次运行时创建默认 config.yml —— 用 WorldConfig 类字段名和值生成 */
     public void createDefaultConfig() {
         if (globalFile.exists()) return;
         try {
             WorldConfig wc = new WorldConfig();
-            saveAll(wc);
+            // Gson 序列化 WorldConfig，删除嵌套对象字段（dict/dungeon_world/custom_dungeon），只保留简单字段
+            JsonObject json = gson.toJsonTree(wc).getAsJsonObject();
+            json.remove("dict");
+            json.remove("dungeon_world");
+            json.remove("custom_dungeon");
+
+            Map<String, Object> map = jsonToMap(json);
+            YamlConfiguration yaml = new YamlConfiguration();
+            for (Map.Entry<String, Object> entry : map.entrySet()) {
+                yaml.set(entry.getKey(), entry.getValue());
+            }
+            yaml.save(globalFile);
             ConsoleManager.logInfo("Created default config.yml");
         } catch (Exception e) {
-            ConsoleManager.logError("Failed to create default config.yml");
+            ConsoleManager.logError("Failed to create default config.yml: " + e.getMessage());
         }
     }
 
     public void saveAll(WorldConfig wc) {
         try {
-            saveToYaml(wc, globalFile, "dict");
+            // 保存 config.yml（只保存简单字段，删除嵌套对象）
+            JsonObject json = gson.toJsonTree(wc).getAsJsonObject();
+            json.remove("dict");
+            json.remove("dungeon_world");
+            json.remove("custom_dungeon");
+            Map<String, Object> map = jsonToMap(json);
+            YamlConfiguration globalYaml = new YamlConfiguration();
+            for (Map.Entry<String, Object> entry : map.entrySet()) {
+                globalYaml.set(entry.getKey(), entry.getValue());
+            }
+            globalYaml.save(globalFile);
 
+            // 保存每世界配置到 worlds/*.yml
             for (Map.Entry<String, SimpleWorldConfig> entry : wc.dict.entrySet()) {
                 saveToYaml(entry.getValue(), getWorldFile(entry.getKey()), null);
             }

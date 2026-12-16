@@ -94,14 +94,16 @@ public class WorldConfig {
 	public int rollCoolDownInSecond = 11;
 	public int rollRange = 15;
 	public double generation_rate = 0.3; // 每区块生成地牢的基础概率（30%）
+	public double battletower_water_chance = 0.3; // 战斗高塔向下模式时填充水的概率（30%）
+	public double proximity_notify_radius = 500; // 地牢生成完成时通知附近玩家的半径（方块）
 
 	public String diceUUID = "afbe4c67-a6a5-4559-ad06-78a6ed2ab4e9";
 	public String diceTexture = "eyJ0ZXh0dXJlcyI6eyJTS0lOIjp7InVybCI6Imh0dHA6Ly90ZXh0dXJlcy5taW5lY3JhZnQubmV0L3RleHR1cmUvOTE1ZjdjMzEzYmNhOWMyZjk1OGU2OGFiMTRhYjM5Mzg2N2Q2NzUwM2FmZmZmOGYyMGNiMTNmYmU5MTdmZDMxIn19fQ==";
 
 	public DungeonWorldConfig dungeon_world = new DungeonWorldConfig();
 
-	public static transient ConfigImpl db;
-	public static transient YamlConfig yamlStorage;
+	public static ConfigImpl db;
+	public static YamlConfig yamlStorage;
 
 	public static class CustomDungeon {
 		public UUID id = UUID.randomUUID();
