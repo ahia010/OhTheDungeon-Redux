@@ -30,7 +30,6 @@ import org.bukkit.ChunkSnapshot;
 import org.bukkit.Material;
 import org.bukkit.block.Biome;
 
-import io.papermc.lib.PaperLib;
 import otd.Main;
 import otd.MultiVersion;
 import otd.api.event.DungeonGeneratedEvent;
@@ -296,7 +295,7 @@ public class SmoofyDungeonPopulator {
 				delay++;
 
 				Bukkit.getScheduler().runTaskLater(Main.instance, () -> {
-					PaperLib.getChunkAtAsync(w.getWorld(), chunkX, chunkZ, true).thenAccept((Chunk c) -> {
+					w.getWorld().getChunkAtAsync(chunkX, chunkZ, true).thenAccept((Chunk c) -> {
 						for (ZoneWorld.CriticalNode node : cn) {
 							int[] pos = node.pos;
 							if (node.bd != null) {

@@ -127,14 +127,20 @@ public class Otd_Place implements TabExecutor {
 				res.add("netherrack");
 				res.add("jungle");
 			}
-			// 补全世界名（args[2] 位置）
-			if (args.length == 3) {
-				for (World w : Bukkit.getWorlds()) {
-					if (w.getName().toLowerCase().startsWith(args[2].toLowerCase())) {
-						res.add(w.getName());
-					}
+			// roguelike 塔楼类型补全（args[2] 位置，args[1] 是主题时）
+			if (args.length == 3 && args[0].equalsIgnoreCase("roguelike")) {
+				for (Tower t : Tower.values()) {
+					res.add(t.name().toLowerCase());
 				}
 			}
+			// 补全世界名（args[2] 位置）
+//			if (args.length == 3) {
+//				for (World w : Bukkit.getWorlds()) {
+//					if (w.getName().toLowerCase().startsWith(args[2].toLowerCase())) {
+//						res.add(w.getName());
+//					}
+//				}
+//			}
 		}
 		return res;
 	}
@@ -159,7 +165,8 @@ public class Otd_Place implements TabExecutor {
 			return true;
 		}
 
-		// 解析坐标参数：/otd_place <type> [theme] [world] [x] [z]
+		// 解析坐标参数：/otd_place <type> [theme] [tower]
+		// 只在玩家当前位置生成，不支持指定世界/坐标
 		String worldName = null;
 		int coordX = Integer.MIN_VALUE;
 		int coordZ = Integer.MIN_VALUE;
@@ -167,12 +174,20 @@ public class Otd_Place implements TabExecutor {
 
 		if (args.length >= 4) {
 			// 尝试解析 world x z
+			// roguelike 有塔楼类型参数：如果 args[2] 是塔楼类型，world 在 args[3]
+			int worldArgIndex = 2;
+			if (args[0].equalsIgnoreCase("roguelike") && args.length >= 5) {
+				try {
+					Tower.get(args[2]);
+					worldArgIndex = 3;
+				} catch (Exception ignored) {}
+			}
 			try {
-				World w = Bukkit.getWorld(args[2]);
+				World w = Bukkit.getWorld(args[worldArgIndex]);
 				if (w != null) {
-					worldName = args[2];
-					coordX = Integer.parseInt(args[3]);
-					coordZ = Integer.parseInt(args[4]);
+					worldName = args[worldArgIndex];
+					coordX = Integer.parseInt(args[worldArgIndex + 1]);
+					coordZ = Integer.parseInt(args[worldArgIndex + 2]);
 					preciseMode = true;
 				}
 			} catch (NumberFormatException ignored) {}
@@ -236,6 +251,13 @@ public class Otd_Place implements TabExecutor {
 			avg_y /= 9;
 			editor.setVirtualGroundHeight(avg_y);
 			boolean flag;
+			// 解析塔楼类型参数（args[2] 位置，args[1] 是主题时）
+			Tower towerType = Tower.ROGUE;
+			if (args.length >= 3) {
+				try {
+					towerType = Tower.get(args[2]);
+				} catch (Exception ignored) {}
+			}
 			if (args.length >= 2) {
 				String tName = args[1].toUpperCase();
 				if (!Theme.contains(tName)) {
@@ -249,8 +271,9 @@ public class Otd_Place implements TabExecutor {
 				if (override == null) {
 					override = new DungeonSettings();
 					override.inherit.add(SettingsBase.ID);
-					override.towerSettings = new TowerSettings(Tower.ROGUE, theme);
 				}
+				// 覆盖塔楼类型
+				override.towerSettings = new TowerSettings(towerType, theme);
 				flag = AsyncRoguelikeDungeon.generateAsync(rand, editor, x, z, null, override, 0);
 			} else {
 				flag = AsyncRoguelikeDungeon.generateAsync(rand, editor, x, z);

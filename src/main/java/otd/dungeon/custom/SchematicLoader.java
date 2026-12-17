@@ -47,7 +47,6 @@ import com.sk89q.worldedit.world.block.BlockState;
 import com.sk89q.worldedit.world.block.BlockTypes;
 
 import forge_sandbox.greymerk.roguelike.worldgen.Coord;
-import io.papermc.lib.PaperLib;
 import otd.Main;
 import otd.api.event.DungeonGeneratedEvent;
 import otd.config.CustomDungeonType;
@@ -219,7 +218,7 @@ public class SchematicLoader {
 
 			Bukkit.getScheduler().runTaskLater(Main.instance, () -> {
 
-				PaperLib.getChunkAtAsync(w.getWorld(), chunkX, chunkZ, true).thenAccept((Chunk c) -> {
+				w.getWorld().getChunkAtAsync(chunkX, chunkZ, true).thenAccept((Chunk c) -> {
 					for (ZoneWorld.CriticalNode node : cn) {
 						int[] pos = node.pos;
 						if (node.bd != null) {

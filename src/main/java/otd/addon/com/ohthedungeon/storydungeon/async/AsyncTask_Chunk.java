@@ -17,7 +17,6 @@ import org.bukkit.Material;
 import org.bukkit.World;
 import org.bukkit.block.Biome;
 
-import io.papermc.lib.PaperLib;
 import otd.addon.com.ohthedungeon.storydungeon.util.Node;
 
 /**
@@ -56,7 +55,7 @@ public class AsyncTask_Chunk implements AsyncTask {
 			this.remove(r_key);
 		}
 		final List<Node> cc = list;
-		PaperLib.getChunkAtAsync(world, chunkX, chunkZ, true).thenAccept((Chunk c) -> {
+		world.getChunkAtAsync(chunkX, chunkZ, true).thenAccept((Chunk c) -> {
 			if (c != null && cc != null) {
 				Chunk cs = c;
 				for (Node n : cc) {

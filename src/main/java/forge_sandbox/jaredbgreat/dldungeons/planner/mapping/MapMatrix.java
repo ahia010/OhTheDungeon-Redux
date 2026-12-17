@@ -22,7 +22,6 @@ import forge_sandbox.jaredbgreat.dldungeons.planner.Dungeon;
 import forge_sandbox.jaredbgreat.dldungeons.planner.astar.Step;
 import forge_sandbox.jaredbgreat.dldungeons.rooms.Room;
 import forge_sandbox.jaredbgreat.dldungeons.themes.ThemeFlags;
-import io.papermc.lib.PaperLib;
 import otd.Main;
 import otd.MultiVersion;
 import otd.api.event.DungeonGeneratedEvent;
@@ -224,7 +223,7 @@ public class MapMatrix {
 			delay++;
 
 			Bukkit.getScheduler().runTaskLater(Main.instance, () -> {
-				PaperLib.getChunkAtAsync(w.getWorld(), chunkX, chunkZ, true).thenAccept((Chunk c) -> {
+				w.getWorld().getChunkAtAsync(chunkX, chunkZ, true).thenAccept((Chunk c) -> {
 					for (ZoneWorld.CriticalNode node : cn) {
 						int[] pos = node.pos;
 						if (node.bd != null) {

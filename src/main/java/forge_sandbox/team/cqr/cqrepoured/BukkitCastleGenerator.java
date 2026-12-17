@@ -16,7 +16,6 @@ import org.bukkit.World;
 import forge_sandbox.team.cqr.cqrepoured.world.structure.generation.dungeons.DungeonRandomizedCastle;
 import forge_sandbox.team.cqr.cqrepoured.world.structure.generation.generation.GeneratableDungeon;
 import forge_sandbox.team.cqr.cqrepoured.world.structure.generation.generators.AbstractDungeonGenerator;
-import io.papermc.lib.PaperLib;
 import otd.Main;
 import otd.api.event.DungeonGeneratedEvent;
 import otd.lib.ZoneWorld;
@@ -63,7 +62,7 @@ public class BukkitCastleGenerator {
 			delay++;
 
 			Bukkit.getScheduler().runTaskLater(Main.instance, () -> {
-				PaperLib.getChunkAtAsync(w.getWorld(), chunkX, chunkZ, true).thenAccept((Chunk c) -> {
+				w.getWorld().getChunkAtAsync(chunkX, chunkZ, true).thenAccept((Chunk c) -> {
 					for (ZoneWorld.CriticalNode node : cn) {
 						int[] pos = node.pos;
 						if (node.bd != null) {

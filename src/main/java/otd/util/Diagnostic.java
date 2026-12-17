@@ -25,7 +25,6 @@ import org.bukkit.configuration.file.FileConfiguration;
 import org.bukkit.configuration.file.YamlConfiguration;
 import org.bukkit.entity.Player;
 
-import io.papermc.lib.PaperLib;
 import net.md_5.bungee.api.ChatColor;
 import otd.Main;
 import otd.config.SimpleWorldConfig;
@@ -108,11 +107,6 @@ public class Diagnostic {
 			count++;
 			ChatManager.getInstance().sendClickableLink(p, "Click here to learn about world hook issues", 
 				"https://github.com/OhTheDungeon/OhTheDungeon/blob/main/docs/Fail_to_Hook_Minecraft_World_Object.md");
-		}
-		if (!PaperLib.isPaper()) {
-			count++;
-			ChatManager.getInstance().sendClickableLink(p, "Click here to learn about Paper requirements", 
-				"https://github.com/OhTheDungeon/OhTheDungeon/blob/main/docs/Using_Paper.md");
 		}
 		{
 			boolean found = false;

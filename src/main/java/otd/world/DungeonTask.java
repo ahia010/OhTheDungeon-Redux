@@ -29,7 +29,6 @@ import org.bukkit.persistence.PersistentDataContainer;
 import org.bukkit.persistence.PersistentDataType;
 import org.bukkit.scheduler.BukkitRunnable;
 
-import io.papermc.lib.PaperLib;
 import net.md_5.bungee.api.ChatColor;
 import otd.Main;
 import otd.config.WorldConfig;
@@ -213,7 +212,7 @@ public class DungeonTask {
 					if (dwt instanceof DungeonChunkTask) {
 						int[] chunkPos = dwt.getChunkPos();
 						// DungeonWorld.world.getChunkAt(chunkPos[0], chunkPos[1]);
-						PaperLib.getChunkAtAsync(DungeonWorld.world, chunkPos[0], chunkPos[1], true, false);
+						DungeonWorld.world.getChunkAtAsync(chunkPos[0], chunkPos[1], true, false);
 						step += dwt.getDelay();
 						next++;
 					}

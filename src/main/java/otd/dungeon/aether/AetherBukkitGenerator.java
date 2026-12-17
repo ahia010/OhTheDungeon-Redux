@@ -28,7 +28,6 @@ import org.bukkit.Chunk;
 import org.bukkit.Material;
 import org.bukkit.World;
 
-import io.papermc.lib.PaperLib;
 import otd.Main;
 import otd.api.event.DungeonGeneratedEvent;
 import otd.config.SimpleWorldConfig;
@@ -115,7 +114,7 @@ public class AetherBukkitGenerator {
 			delay++;
 
 			Bukkit.getScheduler().runTaskLater(Main.instance, () -> {
-				PaperLib.getChunkAtAsync(w.getWorld(), chunkX, chunkZ, true).thenAccept((Chunk c) -> {
+				w.getWorld().getChunkAtAsync(chunkX, chunkZ, true).thenAccept((Chunk c) -> {
 					for (ZoneWorld.CriticalNode node : cn) {
 						int[] pos = node.pos;
 						if (node.bd != null) {
